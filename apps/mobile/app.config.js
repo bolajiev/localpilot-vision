@@ -2,8 +2,11 @@
 // EAS Update settings only when EXPO_UPDATES_URL / EAS_PROJECT_ID are provided
 // (for example during `eas build` / `eas update`).
 module.exports = ({ config }) => {
-  const updatesUrl = (process.env.EXPO_UPDATES_URL ?? '').trim()
-  const projectId = (process.env.EAS_PROJECT_ID ?? '').trim()
+  const linkedProjectId = config.extra?.eas?.projectId ?? ''
+  const projectId = (process.env.EAS_PROJECT_ID ?? linkedProjectId).trim()
+  const updatesUrl = (
+    process.env.EXPO_UPDATES_URL ?? (projectId ? `https://u.expo.dev/${projectId}` : '')
+  ).trim()
   const extra = { ...(config.extra ?? {}) }
   if (projectId) {
     extra.eas = { ...(extra.eas ?? {}), projectId }

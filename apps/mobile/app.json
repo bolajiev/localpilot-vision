@@ -42,7 +42,11 @@
       "@qvac/sdk/expo-plugin"
     ],
     "extra": {
-      "supportsQvac": true
-    }
+      "supportsQvac": true,
+      "eas": {
+        "projectId": "0a872acd-9d05-4718-96ed-36bc68568912"
+      }
+    },
+    "owner": "lintonsui"
   }
 }
