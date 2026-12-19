@@ -33,8 +33,9 @@ export default defineConfig([
     }
   },
   {
-    files: ['apps/mobile/app.config.js'],
-    languageOptions: { globals: { ...globals.node } }
+    files: ['apps/mobile/app.config.js', 'apps/mobile/plugins/**/*.js'],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { '@typescript-eslint/no-require-imports': 'off' }
   },
   {
     files: ['**/*.jsx'],
