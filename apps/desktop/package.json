@@ -1,0 +1,79 @@
+{
+  "name": "@aura/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.mjs",
+  "description": "AURA desktop client (Electron + React)",
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "node scripts/build-electron.mjs && concurrently -k -s first \"vite --port 5173 --strictPort\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
+    "build": "vite build && node scripts/build-electron.mjs",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dist:win": "npm run build && electron-builder --win --x64",
+    "dist:linux": "npm run build && electron-builder --linux --x64"
+  },
+  "dependencies": {
+    "@aura/ai": "*",
+    "@aura/core": "*",
+    "@aura/schemas": "*",
+    "@aura/sync": "*",
+    "@aura/ui-tokens": "*",
+    "@qvac/sdk": "0.27.0",
+    "@supabase/supabase-js": "^2.87.0",
+    "dotenv": "^17.2.3",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.2.0",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.1",
+    "esbuild": "^0.27.1",
+    "vite": "^7.3.8",
+    "wait-on": "^9.0.3"
+  },
+  "build": {
+    "appId": "io.aura.visualassistant",
+    "productName": "AURA",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../../.models",
+        "to": "models",
+        "filter": ["**/*.gguf"]
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/@qvac/**",
+      "node_modules/bare-*/**",
+      "node_modules/@qvac/sdk/**"
+    ],
+    "win": {
+      "target": ["nsis"],
+      "artifactName": "AURA-${version}-Setup.${ext}"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Utility"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

@@ -1,0 +1,389 @@
+#!/usr/bin/env node
+/**
+ * AURA desktop smoke test.
+ *
+ * Launches the built Electron app (apps/desktop/dist + dist-electron) under
+ * Xvfb on headless Linux (or the current display otherwise), then verifies:
+ *   - the renderer loads with context isolation and no Node globals
+ *   - the narrow preload API is exposed and config resolves the local model
+ *   - session tokens are not persisted when OS secure storage is unavailable
+ *   - IPC rejects unauthorized file paths and malformed requests with the
+ *     shared error envelope, without loading the model
+ *   - explicit safe actions (save note) write only inside app data
+ *   - starting a conversation and switching preset persists to the local store
+ *   - Settings shows the local model/runtime diagnostics
+ *
+ * It does NOT run real model inference (that would add minutes); the real
+ * on-device inference evidence lives in evaluation/RESULTS.md. Screenshots and
+ * a JSON report are written to evaluation/outputs/.
+ *
+ * Usage: npm run build && npm run smoke:desktop
+ */
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const DESKTOP_DIR = join(ROOT, 'apps/desktop')
+const OUT_DIR = join(ROOT, 'evaluation/outputs')
+const require = createRequire(import.meta.url)
+
+// Headless Linux: re-exec under a throwaway Xvfb server.
+if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.AURA_SMOKE_IN_XVFB) {
+  const result = spawnSync(
+    'xvfb-run',
+    ['-a', '-s', '-screen 0 1440x960x24', process.execPath, fileURLToPath(import.meta.url), ...process.argv.slice(2)],
+    { stdio: 'inherit', env: { ...process.env, AURA_SMOKE_IN_XVFB: '1' } }
+  )
+  if (result.error) {
+    console.error(`Could not start xvfb-run: ${result.error.message}`)
+    process.exit(1)
+  }
+  process.exit(result.status ?? 1)
+}
+
+function sleep(ms) {
+  return new Promise((resolvePromise) => setTimeout(resolvePromise, ms))
+}
+
+async function waitFor(predicate, timeoutMs, label) {
+  const deadline = Date.now() + timeoutMs
+  let lastValue
+  while (Date.now() < deadline) {
+    try {
+      lastValue = await predicate()
+      if (lastValue) return lastValue
+    } catch {
+      // keep polling until the deadline
+    }
+    await sleep(100)
+  }
+  throw new Error(`Timed out waiting for ${label}`)
+}
+
+async function main() {
+  const mainBundle = join(DESKTOP_DIR, 'dist-electron/main.mjs')
+  const preloadBundle = join(DESKTOP_DIR, 'dist-electron/preload.cjs')
+  const rendererIndex = join(DESKTOP_DIR, 'dist/index.html')
+  for (const file of [mainBundle, preloadBundle, rendererIndex]) {
+    assert.ok(existsSync(file), `Missing build artifact ${file}. Run "npm run build" first.`)
+  }
+
+  mkdirSync(OUT_DIR, { recursive: true })
+  const { _electron: electron } = await import('playwright-core')
+  const xdgConfig = mkdtempSync(join(tmpdir(), 'aura-smoke-xdg-'))
+  const userDataDir = join(xdgConfig, '@aura', 'desktop')
+  const screenshots = {
+    welcome: join(OUT_DIR, 'desktop-welcome.png'),
+    workspace: join(OUT_DIR, 'desktop-workspace.png'),
+    settings: join(OUT_DIR, 'desktop-settings.png')
+  }
+  const checks = []
+  const consoleErrors = []
+  const pageErrors = []
+  const startedAt = new Date().toISOString()
+  let electronApp = null
+  let page = null
+
+  const check = async (name, fn) => {
+    try {
+      const detail = await fn()
+      checks.push({ name, ok: true, ...(detail === undefined ? {} : { detail }) })
+      console.log(`  ok  ${name}`)
+    } catch (error) {
+      checks.push({ name, ok: false, error: error instanceof Error ? error.message : String(error) })
+      console.error(`FAIL  ${name}: ${error instanceof Error ? error.message : String(error)}`)
+      throw error
+    }
+  }
+
+  try {
+    const env = {
+      ...process.env,
+      XDG_CONFIG_HOME: xdgConfig,
+      AURA_APP_ENV: 'smoke',
+      ELECTRON_DISABLE_SANDBOX: '1'
+    }
+    const launchArgs = [DESKTOP_DIR]
+    if (typeof process.getuid === 'function' && process.getuid() === 0) {
+      launchArgs.push('--no-sandbox')
+    }
+
+    electronApp = await electron.launch({
+      executablePath: require('electron'),
+      args: launchArgs,
+      env,
+      timeout: 30_000
+    })
+    page = await electronApp.firstWindow({ timeout: 20_000 })
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text())
+    })
+    page.on('pageerror', (error) => pageErrors.push(error.message))
+
+    await check('renderer loads the AURA welcome screen', async () => {
+      await page.getByRole('heading', { name: /See it\. Understand it\. Continue on any device\./ }).waitFor({ timeout: 20_000 })
+      assert.equal(await page.title(), 'AURA')
+      return { title: await page.title() }
+    })
+
+    await check('renderer is isolated from Node and exposes only the narrow preload API', async () => {
+      const surface = await page.evaluate(() => ({
+        aura: typeof window.aura,
+        keys: Object.keys(window.aura ?? {}).sort(),
+        requireType: typeof window.require,
+        processType: typeof window.process,
+        bufferType: typeof window.Buffer,
+        ipcRendererType: typeof window.ipcRenderer
+      }))
+      assert.equal(surface.aura, 'object')
+      assert.deepEqual(surface.keys, [
+        'capture',
+        'clearLocalData',
+        'files',
+        'getConfig',
+        'onMenuNewConversation',
+        'safe',
+        'session',
+        'store',
+        'vision'
+      ])
+      assert.equal(surface.requireType, 'undefined')
+      assert.equal(surface.processType, 'undefined')
+      assert.equal(surface.bufferType, 'undefined')
+      assert.equal(surface.ipcRendererType, 'undefined')
+      return surface
+    })
+
+    await page.evaluate(() => document.fonts?.ready)
+    await page.screenshot({ path: screenshots.welcome })
+    console.log(`  screenshot ${screenshots.welcome}`)
+
+    let config
+    await check('config resolves local VisionPsy2-850M with QVAC 0.27 runtime', async () => {
+      config = await page.evaluate(() => window.aura.getConfig())
+      assert.equal(config.vision.local, true)
+      assert.equal(config.vision.modelId, 'VisionPsy2-850M')
+      assert.equal(config.vision.device, 'cpu')
+      assert.match(config.vision.runtime, /@qvac\/sdk@0\.27\.0/)
+      assert.equal(config.vision.license, 'Apache-2.0')
+      const localModelExpected = existsSync(join(ROOT, '.models/VisionPsy2-850M-q4_k_m-imat.gguf'))
+      if (localModelExpected) {
+        assert.equal(config.vision.modelSource, 'local')
+        assert.ok(config.vision.modelPath && existsSync(config.vision.modelPath))
+        assert.ok(config.vision.projectionPath && existsSync(config.vision.projectionPath))
+      }
+      return {
+        modelId: config.vision.modelId,
+        modelSource: config.vision.modelSource,
+        runtime: config.vision.runtime,
+        device: config.vision.device,
+        local: config.vision.local,
+        syncConfigured: config.sync.configured,
+        secureStorageAvailable: config.secureStorageAvailable,
+        platform: config.platform
+      }
+    })
+
+    await check('session tokens stay in memory when OS secure storage is unavailable', async () => {
+      const result = await page.evaluate(async () => {
+        const before = await window.aura.session.load()
+        const saved = await window.aura.session.save({
+          accessToken: 'smoke-access-token-not-real',
+          refreshToken: 'smoke-refresh-token-not-real',
+          userId: '00000000-0000-4000-8000-000000000000'
+        })
+        const loaded = await window.aura.session.load()
+        await window.aura.session.clear()
+        const cleared = await window.aura.session.load()
+        return { before, saved, loaded, cleared }
+      })
+      assert.equal(result.before, null)
+      assert.equal(result.saved.persisted, config.secureStorageAvailable)
+      assert.equal(result.loaded?.userId, '00000000-0000-4000-8000-000000000000')
+      assert.equal(result.cleared, null)
+      await waitFor(() => existsSync(userDataDir), 5000, 'userData directory')
+      const sessionFile = join(userDataDir, 'session.bin')
+      assert.equal(existsSync(sessionFile), Boolean(config.secureStorageAvailable))
+      return { persisted: result.saved.persisted, sessionFileExists: existsSync(sessionFile) }
+    })
+
+    await check('IPC rejects unauthorized paths and malformed analysis requests without loading the model', async () => {
+      const result = await page.evaluate(async () => {
+        const readFile = await window.aura.files
+          .readImageDataUrl('/etc/hostname')
+          .then(() => ({ rejected: false }))
+          .catch((error) => ({ rejected: true, envelope: error }))
+        const analyze = await window.aura.vision
+          .analyze({
+            requestId: 'smoke-unauthorized',
+            preset: 'understand',
+            question: 'What is shown in this image?',
+            imagePaths: ['/etc/hostname'],
+            history: []
+          })
+          .then(() => ({ rejected: false }))
+          .catch((error) => ({ rejected: true, envelope: error }))
+        const status = await window.aura.vision.getStatus()
+        return { readFile, analyze, status }
+      })
+      assert.equal(result.readFile.rejected, true)
+      assert.equal(result.readFile.envelope?.__auraError, true)
+      assert.equal(result.readFile.envelope?.error?.code, 'INVALID_IMAGE')
+      assert.ok(result.readFile.envelope?.error?.userMessage)
+      assert.equal(result.analyze.rejected, true)
+      assert.equal(result.analyze.envelope?.__auraError, true)
+      assert.equal(result.analyze.envelope?.error?.code, 'INVALID_IMAGE')
+      assert.ok(result.analyze.envelope?.error?.userMessage)
+      assert.notEqual(result.analyze.envelope?.error?.userMessage, result.analyze.envelope?.error?.message)
+      assert.equal(result.status.ready, false)
+      assert.equal(result.status.status, null)
+      return {
+        readFileCode: result.readFile.envelope?.error?.code,
+        analyzeCode: result.analyze.envelope?.error?.code,
+        analyzeUserMessage: result.analyze.envelope?.error?.userMessage,
+        modelStillUnloaded: !result.status.ready
+      }
+    })
+
+    await check('explicit safe actions write only a note inside app data and reject multiline commands', async () => {
+      const result = await page.evaluate(async () => {
+        const note = await window.aura.safe.saveNote(
+          'Visible label reads AURA DEV BOARD.\nSmoke note written after explicit request.',
+          'Smoke Note'
+        )
+        const badCommand = await window.aura.safe
+          .copySuggestedCommand('echo one\necho two')
+          .then(() => ({ rejected: false }))
+          .catch((error) => ({ rejected: true, code: error?.error?.code, message: error?.error?.userMessage }))
+        return { note, badCommand }
+      })
+      assert.ok(result.note.path.startsWith(join(userDataDir, 'notes')), 'note must stay inside app data')
+      const body = readFileSync(result.note.path, 'utf8')
+      assert.match(body, /^# Smoke Note\n/)
+      assert.match(body, /Smoke note written after explicit request\./)
+      assert.equal(statSync(result.note.path).mode & 0o777, 0o600)
+      assert.equal(result.badCommand.rejected, true)
+      assert.equal(result.badCommand.code, 'VALIDATION_FAILED')
+      return {
+        notePath: result.note.path.replace(userDataDir, '<userData>'),
+        noteMode: '0600',
+        multilineCommandCode: result.badCommand.code
+      }
+    })
+
+    await check('starting a conversation and switching preset persists to the local store', async () => {
+      await page.getByRole('button', { name: /Start with Understand/i }).click()
+      await page.getByRole('heading', { name: 'New conversation' }).waitFor({ timeout: 10_000 })
+      await page.getByRole('button', { name: 'Read', exact: true }).click()
+      assert.equal(
+        await page.getByRole('button', { name: 'Read', exact: true }).getAttribute('aria-pressed'),
+        'true'
+      )
+      const storeFile = join(userDataDir, 'aura-store.json')
+      const stored = await waitFor(
+        () => {
+          if (!existsSync(storeFile)) return null
+          const data = JSON.parse(readFileSync(storeFile, 'utf8'))
+          return data.conversations?.length === 1 && data.conversations[0]?.activePreset === 'read' && data.messages?.length === 0
+            ? data
+            : null
+        },
+        8000,
+        'local store with the new conversation'
+      )
+      return {
+        storeFile: storeFile.replace(userDataDir, '<userData>'),
+        deviceId: stored.deviceId,
+        conversationId: stored.conversations[0].id,
+        activePreset: stored.conversations[0].activePreset,
+        title: stored.conversations[0].title,
+        storedMode: (statSync(storeFile).mode & 0o777).toString(8)
+      }
+    })
+
+    await page.screenshot({ path: screenshots.workspace })
+    console.log(`  screenshot ${screenshots.workspace}`)
+
+    await check('Settings shows the local model and runtime diagnostics', async () => {
+      await page.getByRole('button', { name: /Settings & diagnostics/i }).first().click()
+      const dialog = page.getByRole('dialog')
+      await dialog.waitFor({ timeout: 5000 })
+      await dialog.getByRole('button', { name: 'Local AI', exact: true }).click()
+      assert.equal(await dialog.getByText('VisionPsy2-850M', { exact: true }).first().isVisible(), true)
+      assert.equal(await dialog.getByText('Local GGUF files', { exact: true }).isVisible(), true)
+      assert.equal(await dialog.getByText(/@qvac\/sdk@0\.27\.0/).first().isVisible(), true)
+      await page.screenshot({ path: screenshots.settings })
+      console.log(`  screenshot ${screenshots.settings}`)
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'detached', timeout: 5000 })
+      return { dialogClosedWithEscape: true }
+    })
+
+    await check('renderer reported no uncaught errors or console errors', async () => {
+      assert.deepEqual(pageErrors, [])
+      assert.deepEqual(consoleErrors, [])
+      return { pageErrors: 0, consoleErrors: 0 }
+    })
+
+    const report = {
+      generatedAt: new Date().toISOString(),
+      startedAt,
+      ok: true,
+      mode: process.env.DISPLAY ? 'electron-playwright (xvfb or display)' : 'electron-playwright',
+      environment: {
+        platform: process.platform,
+        arch: process.arch,
+        display: process.env.DISPLAY ?? null,
+        electron: await electronApp.evaluate(({ app }) => process.versions.electron),
+        chrome: await electronApp.evaluate(({ app }) => process.versions.chrome),
+        node: await electronApp.evaluate(({ app }) => process.versions.node),
+        appVersion: await electronApp.evaluate(({ app }) => app.getVersion())
+      },
+      checks,
+      screenshots: Object.fromEntries(
+        Object.entries(screenshots).map(([key, file]) => [key, file.replace(`${ROOT}/`, '')])
+      )
+    }
+    writeFileSync(join(OUT_DIR, 'desktop-smoke.json'), `${JSON.stringify(report, null, 2)}\n`, 'utf8')
+    console.log(`Smoke passed (${checks.length} checks). Report: evaluation/outputs/desktop-smoke.json`)
+  } catch (error) {
+    if (page && !page.isClosed()) {
+      await page.screenshot({ path: join(OUT_DIR, 'desktop-smoke-failure.png') }).catch(() => undefined)
+    }
+    const report = {
+      generatedAt: new Date().toISOString(),
+      startedAt,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+      checks,
+      consoleErrors,
+      pageErrors
+    }
+    mkdirSync(OUT_DIR, { recursive: true })
+    writeFileSync(join(OUT_DIR, 'desktop-smoke.json'), `${JSON.stringify(report, null, 2)}\n`, 'utf8')
+    process.exitCode = 1
+  } finally {
+    if (electronApp) {
+      await electronApp.close().catch(() => undefined)
+    }
+    rmSync(xdgConfig, { recursive: true, force: true })
+  }
+}
+
+main().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})

@@ -1,0 +1,231 @@
+# Technical Decisions
+
+Recorded as required by the build specification. Each decision lists the choice,
+why, the trade-off, and the current verification status.
+
+## D1 — npm workspaces, TypeScript source exports
+
+- **Choice:** npm workspaces (`packages/*`, `apps/*`) with package `exports`
+  pointing at source `src/index.ts`. No per-package build step for shared
+  packages. Root lockfile committed. Root install documented with
+  `--legacy-peer-deps`.
+- **Why:** one language/schema source across Electron, Expo and Node/Vitest;
+  changes to shared schemas/prompts apply everywhere immediately; fewer build
+  artifacts.
+- **Trade-off:** consumers must transpile workspace TS (Vite, Metro, tsx,
+  Vitest all do); native Node packages cannot import shared packages without a
+  loader. `--legacy-peer-deps` is needed because `@qvac/sdk` declares optional
+  Expo/Electron/Bare peer dependencies spanning workspaces.
+- **Status:** verified by lint/typecheck/test/build and Expo export.
+
+## D2 — Zod schemas as the contract; local owner id
+
+- **Choice:** all persisted/synced records validated by Zod in
+  `@aura/schemas`; `LOCAL_USER_ID = 00000000-0000-4000-8000-000000000000` for
+  local-only data; Supabase writes always use the authenticated user's id.
+- **Why:** one source of truth for desktop, mobile, sync, RLS-aligned fields;
+  local use works without an account.
+- **Trade-off:** local data created before sign-in has a placeholder `userId`
+  that the sync layer must not send as `user_id`; confirmed in `SupabaseSyncService`
+  (server user id used for rows/storage paths).
+- **Status:** schema tests cover validation, bounds, pairing URL round-trip,
+  remote attachment stripping `localUri`, error shape.
+
+## D3 — QVAC provider abstraction with injectable SDK boundary
+
+- **Choice:** UI and services depend on `VisionProvider` (`packages/ai`), not
+  `@qvac/sdk` directly. `QvacVisionProvider` is the only real adapter and
+  accepts an optional `sdk` in tests. `VisionService` composes prompts, manages
+  load/status/errors/cancel.
+- **Why:** testable lifecycle, error mapping, cancellation, streaming, and
+  metadata without loading native binaries in unit tests; easy to audit that
+  no cloud provider is wired.
+- **Trade-off:** test fakes exercise our adapter logic, not the native QVAC
+  kernel; real inference is proven separately by `scripts/run-evaluation.ts`
+  (real model, 3 cases, `evaluation/RESULTS.md`).
+- **Status:** unit tests (`tests/ai.test.ts`), real evaluation (`qvac-eval.json`).
+
+## D4 — Model selection and loading policy
+
+- **Choice:** VisionPsy2-850M (Q4_K_M imatrix GGUF + Q8_0 mmproj) is the fixed
+  primary model. Desktop loads local files from `.models/` (or env paths) when
+  present, otherwise passes the SDK registry constant; mobile relies on the SDK
+  registry constants (download on first use). 490M is a fallback **only** when
+  `AURA_MODEL_ID=VisionPsy2-490M` is set explicitly; never auto-switched.
+- **Why:** matches spec §5.3 and avoids silent quality changes. Downloaded file
+  hashes match the SDK registry constants exactly.
+- **Trade-off:** mobile first-run requires network access to fetch ~577 MB of
+  model data via QVAC registry; offline-only mobile requires pre-provisioning,
+  which was not tested on device.
+- **Status:** 850M real inference verified on Linux CPU. 490M and mobile
+  on-device inference not benchmarked/tested.
+
+## D5 — Desktop puts QVAC in the Electron main process
+
+- **Choice:** `VisionEngine` owns the provider in Electron main; renderer gets
+  status/token events and request/response IPC only, with narrow validated
+  inputs.
+- **Why:** keeps native SDK and filesystem access out of the sandboxed renderer;
+  enforces path allowlist and single in-flight request; allows cancellation and
+  graceful unload on quit.
+- **Trade-off:** streaming/content events are broadcast to the single window;
+  main-process bundling must externalize `@qvac/sdk` and native modules
+  (`asarUnpack` configured).
+- **Status:** Electron smoke verifies isolation and request validation; real
+  inference through the Electron UI not re-run in smoke (raw SDK evaluation).
+
+## D6 — Local storage without native database dependencies
+
+- **Choice:** desktop uses an atomic JSON file (`aura-store.json` under Electron
+  `userData`, mode 0600) validated by Zod, with corrupt-file quarantine;
+  attachments in `attachments/<conversationId>/`, notes in `notes/`; temp
+  captures in `aura-desktop-temp`. Mobile uses Expo 58 `File`/`Paths` under
+  `Paths.document/aura/` with the same validation approach.
+- **Why:** local-first, inspectable, zero native DB build risk for the hackathon;
+  small data volumes (text + image file references).
+- **Trade-off:** no indexed queries or multi-process concurrency; whole-store
+  writes. Adequate for MVP, not for large archives.
+- **Status:** unit/UI tests and Electron smoke verify persistence and clearing;
+  mobile file storage typechecks and bundles (not run on device).
+
+## D7 — Session token storage is honest about OS capability
+
+- **Choice:** desktop uses Electron `safeStorage`; on Linux, `basic_text`
+  backend is explicitly treated as **not** secure, so tokens remain in memory
+  only and the UI/config reports `persisted: false` / `secureStorageAvailable:
+  false`. Mobile uses `expo-secure-store` and reports failure rather than
+  writing plaintext.
+- **Why:** spec requires secure local token storage and no false security
+  claims.
+- **Trade-off:** on headless/plain Linux without a secret service the user must
+  sign in again each launch.
+- **Status:** smoke run on headless Linux verified no `session.bin` file and
+  in-memory behavior; Windows DPAPI/macOS Keychain not tested.
+
+## D8 — Cross-device sync and conflict rules
+
+- **Choice:** sync conversation text/metadata via Supabase Postgres + RLS;
+  attachments are metadata references until the user explicitly shares an image
+  (service-layer `{confirmed:true}`, private bucket, 60 s signed URLs). Merge
+  messages append-only; same-id human edits compare `editedAt` (newer wins;
+  equal timestamps keep server copy deterministically and report a conflict);
+  conversation metadata chooses newer `updatedAt`; remote rows are only written
+  under the authenticated user id. Handoffs are rows polled by targets
+  (desktop 6 s while signed in + sync enabled, mobile 15 s) plus text sync; no
+  real-time guarantee claimed.
+- **Why:** avoids lost edits, preserves originals, matches spec §7.
+- **Trade-off:** polling rather than Realtime subscriptions (simpler and works
+  where Realtime is blocked); `SyncOutbox` exists as a tested primitive but is
+  not yet wired/persisted in clients, so users retry via Sync now/Pull after a
+  visible error; attachment downloads are on demand, so unshared images show as
+  unavailable on other devices.
+- **Status:** merge/consent/outbox/RPC wrappers unit-tested; SQL/RLS static
+  tests. Live Supabase flows not verified (no project/credentials/second device).
+
+## D9 — Pairing token design
+
+- **Choice:** `aura://pair?...` deep link/QR carries only session id, one-time
+  random token, source device id, expiry (5 min). Server stores SHA-256 hash
+  only, enforces single use, expiry, source≠target, revoked-device checks, and
+  rate-limits creation (≤10 per 5 min per user). RPCs are `security definer`
+  with execute restricted to `authenticated`.
+- **Why:** QR codes can be photographed; no permanent tokens/service keys in
+  the payload; server-side validation and throttling.
+- **Trade-off:** genuine device binding still relies on each device having the
+  same authenticated account; token exchange requires network.
+- **Status:** unit + static SQL tests; live scan/prebuild path unverified on
+  device.
+
+## D10 — Preload errors reject with a plain envelope
+
+- **Choice:** Electron's `contextBridge` strips custom properties from Error
+  objects (verified live: only `message` survives). The preload therefore
+  rejects IPC error envelopes with a frozen plain `{__auraError, error}` object;
+  renderer `getErrorInfo()` decodes it (and also supports direct `.aura` shapes
+  used by tests) into `{message: userMessage, code, retryable}`.
+- **Why:** preserves error codes/retryability/cancellation across the bridge
+  without leaking internal messages to users.
+- **Trade-off:** direct consumers of `window.aura` do not get `Error` instances;
+  they must use `getErrorInfo`. The Electron smoke test asserts the envelope
+  shape and user-facing messages.
+- **Status:** unit test (`tests/core.test.ts` renderer error helper) and
+  Electron smoke check.
+
+## D11 — Prompt presets and history policy
+
+- **Choice:** versioned prompt templates (`understand.v1`, `read.v1`, `work.v1`)
+  in `packages/core`; each rule bullet is one line (matching the spec text and
+  the evaluation run); `buildPrompt` appends `User question:` + trimmed question.
+  History passes bounded prior **text** turns (up to 16 turns / 12k chars per
+  turn at desktop IPC; `buildModelHistory` bounds in core) plus current image
+  attachments; prior images are not re-sent automatically — the user explicitly
+  attaches an image for a visual follow-up. On-screen text is explicitly treated
+  as untrusted in prompts.
+- **Why:** consistent behavior across clients and evaluation; avoids unbounded
+  KV-cache growth and accidental re-use of unrelated private images.
+- **Trade-off:** pure visual follow-ups ("what about the left one?") require
+  re-attaching an image unless the model can answer from prior text; structured
+  JSON extraction is offered as a helper prompt, not forced on every natural
+  language answer.
+- **Status:** prompt tests; evaluation prompts verified byte-identical to
+  `buildPrompt` output for all three cases.
+
+## D12 — Safe actions
+
+- **Choice:** allowlist only `copy_text`, `save_note`, `copy_suggested_command`
+  (plus policy metadata for `open_user_selected_file`, not exposed as an action
+  in the desktop IPC). Copying a single-line suggested command never executes;
+  multiline/empty payloads are rejected. Every action requires explicit
+  confirmation and preview. No shell, automation, file deletion outside app
+  temp/attachments, or network action is exposed.
+- **Why:** spec §9.2 and non-negotiable rule 7.
+- **Trade-off:** "copy a command even if it looks destructive" is allowed by
+  policy because copying is not execution; the UI labels it clearly ("copied
+  only, never run"). Unit tests document this.
+- **Status:** policy/extraction unit tests, UI tests, Electron smoke tests
+  (note save + multiline command rejection).
+
+## D13 — Visual design and accessible modals
+
+- **Choice:** custom dark-first `--aura-*` tokens with `#e4b363` accent; custom
+  portal-based `Modal` with focus trap, Escape handled only by the top-most
+  dialog (`modalStack`), focus restoration, backdrop close, and autofocus on the
+  confirm action; mobile custom state navigation with bottom tabs
+  Chats/Devices/Settings and Android back handling.
+- **Why:** both platforms share tokens and interaction patterns without
+  incompatible heavy UI-kit dependencies; desktop dialogs remain keyboard
+  accessible.
+- **Trade-off:** no third-party accessibility audit; automated UI tests cover
+  focus/Escape/labels, not screen-reader traversal on physical devices.
+- **Status:** Testing Library tests; Electron screenshots inspected.
+
+## D14 — Evaluation harness uses committed runner and real SDK
+
+- **Choice:** `scripts/run-evaluation.ts` calls `@qvac/sdk` directly (dynamic
+  import so tsx works with the SDK's package exports and dry-run stays
+  side-effect free) with the app's `buildPrompt` presets and explicit model
+  config, writing JSON with environment, hashes, outputs, timings and stats.
+  A separate ad-hoc capture produced identical text; the committed runner was
+  then executed end-to-end (12 m 12 s) and its artifacts are reported.
+- **Why:** reproducible, no mocks, machine-readable evidence; avoids using the
+  provider's fixed `predict` default by passing per-case `predict` budgets.
+- **Trade-off:** it does not drive the Electron UI; UI-level behavior is covered
+  by tests/smoke. CPU-only shared vCPU inference is slow (median 247 s/case) and
+  does not represent optimized desktop/mobile hardware.
+- **Status:** runner executed successfully (exit 0); results in
+  `evaluation/outputs/qvac-eval.json` and `evaluation/RESULTS.md`.
+
+## D15 — Exposure of account deletion and mobile native build
+
+- **Choice:** account deletion is an Edge Function + `delete_own_data` RPC; no
+  client button calls the Edge Function yet (documented curl/README path).
+  Clients provide local clear, per-conversation delete, and device revocation.
+  Mobile dependencies include QVAC's Expo peers (`expo-device`,
+  `expo-build-properties`, `react-native-bare-kit`) and the `@qvac/sdk/expo-plugin`
+  config plugin for native prebuilds.
+- **Why:** deletion requires server credentials and user JWT; a manual path
+  keeps service-role keys out of clients.
+- **Trade-off:** UX gap for account deletion; mobile native build not verified
+  in this Linux-headless environment.
+- **Status:** Edge Function code committed (not deployed/tested live); Android JS
+  export verified.

@@ -1,0 +1,14 @@
+
+> aura@0.1.0 evaluate
+> tsx scripts/run-evaluation.ts --out evaluation/outputs/qvac-eval.json
+
+Loading VisionPsy2-850M from .models/VisionPsy2-850M-q4_k_m-imat.gguf (cpu)...
+Model ready in 18.3s
+Running case A (understand, predict=180)...
+Case A: 414 chars in 247.3s
+Running case B (read, predict=220)...
+Case B: 440 chars in 215.2s
+Running case C (work, predict=200)...
+Case C: 651 chars in 250.1s
+Wrote evaluation/outputs/qvac-eval.json
+EXIT:0

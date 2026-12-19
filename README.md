@@ -1,0 +1,287 @@
+# AURA
+
+**One visual AI assistant across your phone and computer.** AURA is a local-first
+visual assistant built for the QVAC VisionPsy2 Hackathon (Everyday Apps track).
+It runs **QVAC VisionPsy2-850M** locally for image understanding, document
+reading, and screenshot help, and carries a conversation — with explicit consent
+over images — between Android and Windows/Linux desktop.
+
+> **Verification status in this environment (honest summary).** The repository
+> was built and verified on a headless Linux x64 VPS with no physical Android
+> device, no Windows machine, and no live Supabase project. **Real local
+> VisionPsy2-850M inference, the full test suite, production builds, the
+> Linux Electron smoke test under Xvfb, and an Android JS export were run here.**
+> Physical Android install/launch and on-device inference, Windows packaging/launch,
+> and live Supabase sync/pairing/handoff/revocation/account-deletion were **not**
+> executed. See [Verification status](#verification-status).
+
+## What AURA does
+
+- **Three presets over one vision engine** (`packages/core`):
+  - **Understand** — inspect objects, scenes, diagrams and photos.
+  - **Read** — summarise labels/letters and extract fields with uncertainty
+    marked and a structured extraction helper available.
+  - **Work** — explain desktop screenshots, errors and next steps without
+    claiming to act.
+- **Real local vision inference** through `@qvac/sdk@0.27.0` and the official
+  QVAC VisionPsy2 runtime (`llamacpp-completion`). No cloud vision API, mock, or
+  hardcoded answer path exists. Model/runtime/device/latency are recorded on
+  every answer. On desktop the model runs inside the Electron main process; on
+  mobile it runs in the Expo app via the QVAC React Native runtime.
+- **Reviewable, editable output** — answers can be edited while the raw model
+  output is kept (`content` vs `originalContent`); edits sync as newer
+  timestamps and never silently overwrite a newer edit.
+- **Cross-device handoff** — sign in on both devices, pair with a short-lived
+  one-time QR/deep-link token, and continue a conversation with text context in
+  either direction. Handoff creates a `handoffs` record visible in the other
+  device's inbox. Images are **not** uploaded unless the user explicitly ticks
+  the attachment and confirms upload.
+- **Explicit attachment sharing** — private Supabase Storage bucket, per-user
+  path RLS, short-lived signed URLs (60 s), MIME/size validation, explicit
+  consent gate in the core package and UI.
+- **Safe actions only** — copy answer text, save an AURA note inside app data,
+  and copy a single-line suggested command **without executing it**. Every
+  action is previewed and confirmed; there is no shell execution, UI automation,
+  form submission, or destructive action.
+- **Accessible desktop UI** — dark-first calm visual system, custom focus-trapped
+  modals (Escape closes only the top dialog), mobile bottom-tab navigation.
+
+## Repository layout
+
+```text
+aura/
+├── apps/
+│   ├── desktop/        Electron + React + Vite desktop client (Windows/Linux/macOS)
+│   └── mobile/         Expo + React Native mobile client (Android first)
+├── packages/
+│   ├── schemas/        Shared Zod schemas + inferred TypeScript types
+│   ├── core/           Prompts, presets, conversation/message rules, consent, safety, errors
+│   ├── ai/             VisionProvider interface, QVAC VisionPsy2 provider, VisionService, model catalog
+│   ├── sync/           Sync envelopes, conflict merge, outbox, Supabase client/service
+│   └── ui-tokens/      Shared design tokens
+├── supabase/
+│   ├── migrations/     Postgres tables, RLS, pairing/edit/delete RPCs, private storage bucket
+│   ├── seed.sql        No demo secrets/accounts
+│   └── functions/      delete-account Edge Function (service role stays server-side)
+├── evaluation/         Synthetic cases, real model outputs, RESULTS.md, artifacts
+├── scripts/            run-evaluation.ts, desktop-smoke.mjs, generate-eval-images.py
+├── tests/              Vitest + Testing Library suite
+├── docs/               ARCHITECTURE, DECISIONS, AI_PIPELINE, SECURITY, TEST_PROTOCOL, POST_HACKATHON
+├── .env.example        Placeholder-only environment template
+└── README.md
+```
+
+## Prerequisites
+
+- **Node.js >= 22.17.0** and **npm >= 10.9.0** (uses npm workspaces).
+- **Linux or Windows desktop** for Electron. Building Windows installers with
+  `electron-builder` is intended to run on Windows (or with Wine/CI); it was not
+  run here.
+- **Android build:** Android Studio + Android SDK/NDK + a physical device or
+  emulator, and the Expo/QVAC native prerequisites (`expo-device`,
+  `expo-modules-core`, `expo-build-properties`, `react-native-bare-kit` are
+  declared in `apps/mobile/package.json`).
+- **Model files:** the two VisionPsy2-850M GGUF files below (about 550 MB).
+- Optional: Python 3 + Pillow to regenerate the synthetic evaluation images.
+- Optional: Supabase CLI + a Supabase project for real sync/pairing.
+
+## Setup
+
+### 1. Install dependencies
+
+```bash
+npm install --legacy-peer-deps
+```
+
+`--legacy-peer-deps` is needed because `@qvac/sdk` declares optional
+Expo/Electron/Bare peer dependencies and the workspace spans Electron, Expo and
+Node packages with overlapping peer ranges.
+
+### 2. Download the local VisionPsy2-850M model
+
+The model is Apache-2.0 and published at
+<https://huggingface.co/qvac/VisionPsy2-850M-GGUF>. Download both files into
+`.models/` (gitignored) and verify them:
+
+```bash
+mkdir -p .models
+curl -L --fail -o .models/VisionPsy2-850M-q4_k_m-imat.gguf \
+  https://huggingface.co/qvac/VisionPsy2-850M-GGUF/resolve/main/VisionPsy2-850M-q4_k_m-imat.gguf
+curl -L --fail -o .models/mmproj-VisionPsy2-850M-q8.gguf \
+  https://huggingface.co/qvac/VisionPsy2-850M-GGUF/resolve/main/mmproj-VisionPsy2-850M-q8.gguf
+sha256sum .models/*.gguf
+```
+
+Expected sizes and SHA-256 hashes (these match the `@qvac/sdk@0.27.0` registry
+constants):
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `VisionPsy2-850M-q4_k_m-imat.gguf` | 463,741,120 | `099b4eb34a15721bcc30f0213b8e46de86b2a7a4408b9d3c27cb1770233b4c46` |
+| `mmproj-VisionPsy2-850M-q8.gguf` | 113,564,288 | `fb80f1cd24bc14b359cc19e5507bcd27b002b52bf82efe9e2810fed435cbc5d8` |
+
+The desktop app resolves `.models/` relative to the repository in development
+and `resources/models/` in packaged builds; `AURA_MODEL_PATH` and
+`AURA_MMPROJ_PATH` override the paths. Mobile uses the SDK registry constants
+(`registry://hf/qvac/VisionPsy2-850M-GGUF/...`), downloading on first use.
+
+**Fallback model policy.** `VisionPsy2-850M` is always the default. AURA never
+silently switches models. To evaluate the smaller variant explicitly, set
+`AURA_MODEL_ID=VisionPsy2-490M` and provide
+`VisionPsy2-490M-q4_k_m-imat.gguf` / `mmproj-VisionPsy2-490M-q8.gguf` (from
+<https://huggingface.co/qvac/VisionPsy2-490M-GGUF>) via `AURA_MODEL_PATH` /
+`AURA_MMPROJ_PATH`. 490M was **not** benchmarked in this environment.
+
+### 3. Configure environment (optional sync)
+
+```bash
+cp .env.example .env
+```
+
+- **Local-only use needs no `.env` values.** Sync UI shows "Sync is not
+  configured in this build" and all local features work.
+- For sync, create a Supabase project and fill `SUPABASE_URL`,
+  `SUPABASE_ANON_KEY` (desktop) and `EXPO_PUBLIC_SUPABASE_URL`,
+  `EXPO_PUBLIC_SUPABASE_ANON_KEY` (mobile), or enter the URL/anon key in the
+  mobile Sync settings screen.
+- **Never** put the service-role key in a client or commit `.env`. It belongs
+  only in server-side tooling / the Supabase Edge Function environment. The
+  placeholder in `.env.example` is ignored by client bundles and checked by the
+  repository-hygiene tests.
+
+### 4. Set up Supabase (optional, required for real sync)
+
+```bash
+supabase link --project-ref <your-project-ref>
+supabase db push                       # applies supabase/migrations/0001_init.sql
+supabase functions deploy delete-account
+```
+
+`0001_init.sql` creates `profiles`, `devices`, `conversations`, `messages`,
+`attachments`, `handoffs`, `model_runs`, `pairing_sessions`, `device_pairings`,
+enables RLS on every table with owner-only policies, creates RPCs
+(`create_pairing_session`, `redeem_pairing_session`, `revoke_device`,
+`update_message_content`, `delete_own_data`), and creates the private
+`aura-attachments` bucket (25 MB limit, JPEG/PNG/WebP) with owner-prefix storage
+policies. `seed.sql` seeds nothing except a note: create users through Supabase
+Auth.
+
+**Account deletion.** The `delete-account` Edge Function deletes the caller's
+storage objects, profile and auth user using a server-side service role. It is
+not wired to a client button yet; invoke it yourself with the signed-in user's
+access token:
+
+```bash
+curl -X POST "https://<project-ref>.supabase.co/functions/v1/delete-account" \
+  -H "Authorization: Bearer <user-access-token>"
+```
+
+In-app controls cover clearing local data, deleting individual conversations
+(including cloud copies/objects when signed in), editing, and device revocation.
+
+## Run
+
+### Desktop
+
+```bash
+npm run dev:desktop                     # Vite dev server + Electron
+# or a production build:
+npm run build -w @aura/desktop
+npm run start -w @aura/desktop
+```
+
+The model loads lazily on the first question or from **Load model now** /
+Settings → Local AI. First answers on the tested CPU-only VPS took roughly
+3.5–4.2 minutes (see [evaluation/RESULTS.md](evaluation/RESULTS.md)); the UI
+streams tokens and supports Cancel.
+
+Packaging (not executed in this environment):
+
+```bash
+npm run dist:linux -w @aura/desktop     # AppImage
+npm run dist:win -w @aura/desktop       # NSIS installer (run on Windows/CI)
+```
+
+### Mobile (Expo / React Native)
+
+```bash
+npm run dev:mobile                      # Expo dev server
+npm run typecheck -w @aura/mobile
+cd apps/mobile && npx expo export --platform android   # JS bundle check
+npm run prebuild:android -w @aura/mobile               # generates android/ native project
+npm run android -w @aura/mobile                        # build + install on device/emulator
+```
+
+The native Android build and on-device launch were not run here (no Android
+SDK/device). See [Verification status](#verification-status) for what was run:
+`expo export --platform android` bundles the JS app in this repository.
+
+### Test, verify, evaluate, smoke
+
+```bash
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+npm run verify                          # lint + typecheck + test + build
+
+npm run evaluate                        # real 3-case QVAC evaluation (~12 min CPU)
+npm run evaluate -- --dry-run           # print resolved model/prompts, no inference
+npm run evaluate -- --case B            # run one case
+
+npm run smoke:desktop                   # requires: npm run build; uses xvfb-run on headless Linux
+```
+
+`smoke:desktop` launches the built Electron app, checks renderer isolation,
+preload API surface, local model config, session non-persistence without OS
+keychain, IPC error envelopes/allowlists, safe note action, conversation
+creation/preset persistence, Settings diagnostics, and writes screenshots +
+`evaluation/outputs/desktop-smoke.json`.
+
+## Evaluation summary
+
+See **[evaluation/RESULTS.md](evaluation/RESULTS.md)** for all required fields
+(case IDs, synthetic image provenance/permission, device, model/runtime, exact
+prompts, original outputs, expected answers, final app output, human
+corrections, inference times, uncertainty handling, improvements) and metrics.
+Key real measurements from the committed runner on Linux x64 CPU-only:
+
+- 3/3 cases produced local answers; 9 pass / 1 partial / 1 fail on the
+  expected-answer rubric; **2 of 3** needed human correction.
+- Median inference time **247.3 s**; model load **18.3 s**; **98–119** generated
+  tokens per case at 0.63–0.72 tok/s.
+- **2** unsupported/overstated statements across the 3 responses; no invented
+  numbers, dates, codes, or names.
+- Sync completion rate and failed handoff count: **N/A** (not measured live; no
+  live Supabase/second device in this environment).
+
+## Verification status
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Real local VisionPsy2-850M inference | **Verified on Linux x64 CPU** | `evaluation/outputs/qvac-eval.json`, `RESULTS.md` |
+| Shared schemas, core logic, safety/consent, sync merge/outbox, QVAC provider adapter, Supabase SQL/RLS invariants, desktop UI and app flows | **Verified by automated tests** | `npm run test` (Vitest) |
+| Desktop production build | **Verified (Vite + esbuild)** | `npm run build` |
+| Desktop Electron launch, renderer/IPC/store/diagnostics smoke | **Verified on Linux under Xvfb** | `evaluation/outputs/desktop-smoke.json`, screenshots |
+| Mobile TypeScript typecheck | **Verified** | `npm run typecheck -w @aura/mobile` |
+| Android JS bundle export | **Verified** (Expo export) | `npx expo export --platform android` log (see `docs/TEST_PROTOCOL.md`) |
+| Android native build / install / on-device inference | **Not verified** — no Android SDK/device in environment | — |
+| Windows installer build / launch | **Not verified** — no Windows host/GPU in environment | — |
+| Live Supabase sync, pairing, handoff, revocation, account deletion | **Not verified** — no project credentials/second device | static SQL + unit tests only |
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system components and data flow
+- [docs/DECISIONS.md](docs/DECISIONS.md) — technical decisions and trade-offs
+- [docs/AI_PIPELINE.md](docs/AI_PIPELINE.md) — QVAC provider, prompts, history, errors, evaluation
+- [docs/SECURITY.md](docs/SECURITY.md) — trust model, RLS, token storage, consent, safe actions
+- [docs/TEST_PROTOCOL.md](docs/TEST_PROTOCOL.md) — what was tested, exact commands/results, gaps
+- [docs/POST_HACKATHON.md](docs/POST_HACKATHON.md) — next steps
+- [evaluation/RESULTS.md](evaluation/RESULTS.md) — real evaluation
+- [NOTICE.md](NOTICE.md) and [LICENSE](LICENSE) — licence and attribution
+
+## Licence and attribution
+
+AURA is released under the Apache License 2.0 (see [LICENSE](LICENSE)).
+Third-party models and libraries retain their own licences; see
+[NOTICE.md](NOTICE.md).

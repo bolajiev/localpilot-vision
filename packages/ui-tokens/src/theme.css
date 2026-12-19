@@ -1,0 +1,91 @@
+:root {
+  --aura-canvas: #0d1218;
+  --aura-surface: #141b23;
+  --aura-surface-raised: #1a2430;
+  --aura-surface-hover: #202c3a;
+  --aura-border: #283647;
+  --aura-border-strong: #3a4c61;
+  --aura-text: #e9eef4;
+  --aura-text-muted: #96a6b8;
+  --aura-text-faint: #738497;
+  --aura-accent: #e4b363;
+  --aura-accent-hover: #efc27b;
+  --aura-accent-muted: #3a3020;
+  --aura-on-accent: #21190b;
+  --aura-local: #7fc8a9;
+  --aura-local-muted: #183329;
+  --aura-cloud: #9db4cc;
+  --aura-danger: #ef8a82;
+  --aura-danger-muted: #3a1f1e;
+  --aura-warning: #e7b25f;
+  --aura-info: #87b6e8;
+  --aura-focus: #f0c987;
+  --aura-overlay: rgba(5, 8, 12, 0.72);
+  --aura-radius-sm: 8px;
+  --aura-radius-md: 12px;
+  --aura-radius-lg: 18px;
+  --aura-font-sans: "Inter", "Segoe UI", "Helvetica Neue", system-ui, -apple-system, sans-serif;
+  --aura-font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
+  --aura-shadow: 0 18px 50px rgba(0, 0, 0, 0.34);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --aura-canvas: #f4f1ea;
+  --aura-surface: #fbf9f4;
+  --aura-surface-raised: #ffffff;
+  --aura-surface-hover: #f0ece2;
+  --aura-border: #d9d2c4;
+  --aura-border-strong: #bfb5a3;
+  --aura-text: #1c2430;
+  --aura-text-muted: #586576;
+  --aura-text-faint: #778393;
+  --aura-accent: #9a6413;
+  --aura-accent-hover: #7e500c;
+  --aura-accent-muted: #f4e6cc;
+  --aura-on-accent: #fffaf0;
+  --aura-local: #20745a;
+  --aura-local-muted: #dff2ea;
+  --aura-cloud: #4a5f78;
+  --aura-danger: #b4322a;
+  --aura-danger-muted: #fbe4e2;
+  --aura-warning: #8b5b0a;
+  --aura-info: #285f9c;
+  --aura-focus: #8a5a10;
+  --aura-overlay: rgba(30, 26, 18, 0.5);
+  --aura-shadow: 0 18px 50px rgba(45, 37, 24, 0.16);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--aura-canvas);
+  color: var(--aura-text);
+  font-family: var(--aura-font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--aura-focus);
+  outline-offset: 2px;
+}

@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "AURA",
+    "slug": "aura",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "aura",
+    "newArchEnabled": true,
+    "android": {
+      "package": "io.aura.visualassistant",
+      "versionCode": 1,
+      "permissions": [
+        "CAMERA"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#0d1218"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "io.aura.visualassistant",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "AURA uses the camera only when you take a photo to analyse or scan a pairing code.",
+        "NSPhotoLibraryUsageDescription": "AURA lets you pick an image from your library to analyse; nothing is uploaded unless you explicitly share it."
+      }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "AURA uses the camera only when you take a photo to analyse or scan a pairing code."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AURA lets you pick an image from your library to analyse; nothing is uploaded unless you explicitly share it."
+        }
+      ],
+      "expo-secure-store",
+      "@qvac/sdk/expo-plugin"
+    ],
+    "extra": {
+      "supportsQvac": true
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "jsx": "react-jsx",
+    "types": ["react", "react-native"],
+    "paths": {
+      "@aura/schemas": ["../../packages/schemas/src/index.ts"],
+      "@aura/core": ["../../packages/core/src/index.ts"],
+      "@aura/ai": ["../../packages/ai/src/index.ts"],
+      "@aura/sync": ["../../packages/sync/src/index.ts"],
+      "@aura/ui-tokens": ["../../packages/ui-tokens/src/index.ts"]
+    }
+  },
+  "include": ["index.js", "App.tsx", "src/**/*.ts", "src/**/*.tsx", "src/**/*.d.ts"]
+}

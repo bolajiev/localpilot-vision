@@ -1,0 +1,119 @@
+{
+  "generatedAt": "2026-12-19T15:15:48.647Z",
+  "startedAt": "2026-12-19T15:15:37.640Z",
+  "ok": true,
+  "mode": "electron-playwright (xvfb or display)",
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "display": ":99",
+    "electron": "39.8.10",
+    "chrome": "142.0.7444.265",
+    "node": "22.22.1",
+    "appVersion": "0.1.0"
+  },
+  "checks": [
+    {
+      "name": "renderer loads the AURA welcome screen",
+      "ok": true,
+      "detail": {
+        "title": "AURA"
+      }
+    },
+    {
+      "name": "renderer is isolated from Node and exposes only the narrow preload API",
+      "ok": true,
+      "detail": {
+        "aura": "object",
+        "keys": [
+          "capture",
+          "clearLocalData",
+          "files",
+          "getConfig",
+          "onMenuNewConversation",
+          "safe",
+          "session",
+          "store",
+          "vision"
+        ],
+        "requireType": "undefined",
+        "processType": "undefined",
+        "bufferType": "undefined",
+        "ipcRendererType": "undefined"
+      }
+    },
+    {
+      "name": "config resolves local VisionPsy2-850M with QVAC 0.27 runtime",
+      "ok": true,
+      "detail": {
+        "modelId": "VisionPsy2-850M",
+        "modelSource": "local",
+        "runtime": "@qvac/sdk@0.27.0 (llama.cpp local)",
+        "device": "cpu",
+        "local": true,
+        "syncConfigured": false,
+        "secureStorageAvailable": false,
+        "platform": "linux"
+      }
+    },
+    {
+      "name": "session tokens stay in memory when OS secure storage is unavailable",
+      "ok": true,
+      "detail": {
+        "persisted": false,
+        "sessionFileExists": false
+      }
+    },
+    {
+      "name": "IPC rejects unauthorized paths and malformed analysis requests without loading the model",
+      "ok": true,
+      "detail": {
+        "readFileCode": "INVALID_IMAGE",
+        "analyzeCode": "INVALID_IMAGE",
+        "analyzeUserMessage": "Add the image again before asking AURA to analyse it.",
+        "modelStillUnloaded": true
+      }
+    },
+    {
+      "name": "explicit safe actions write only a note inside app data and reject multiline commands",
+      "ok": true,
+      "detail": {
+        "notePath": "<userData>/notes/Smoke-Note-2026-12-19T15-15-44-039Z.md",
+        "noteMode": "0600",
+        "multilineCommandCode": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "name": "starting a conversation and switching preset persists to the local store",
+      "ok": true,
+      "detail": {
+        "storeFile": "<userData>/aura-store.json",
+        "deviceId": "2fb020f7-dbd2-44cc-9bf5-d84f50e3ae5a",
+        "conversationId": "f1cadcff-8ad1-44d2-9a99-ad771a8106af",
+        "activePreset": "read",
+        "title": "New conversation",
+        "storedMode": "600"
+      }
+    },
+    {
+      "name": "Settings shows the local model and runtime diagnostics",
+      "ok": true,
+      "detail": {
+        "dialogClosedWithEscape": true
+      }
+    },
+    {
+      "name": "renderer reported no uncaught errors or console errors",
+      "ok": true,
+      "detail": {
+        "pageErrors": 0,
+        "consoleErrors": 0
+      }
+    }
+  ],
+  "screenshots": {
+    "welcome": "evaluation/outputs/desktop-welcome.png",
+    "workspace": "evaluation/outputs/desktop-workspace.png",
+    "settings": "evaluation/outputs/desktop-settings.png"
+  }
+}

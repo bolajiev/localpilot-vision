@@ -1,0 +1,40 @@
+{
+  "name": "@aura/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "description": "AURA mobile client (Expo + React Native)",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "prebuild:android": "expo prebuild --platform android",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@aura/ai": "*",
+    "@aura/core": "*",
+    "@aura/schemas": "*",
+    "@aura/sync": "*",
+    "@aura/ui-tokens": "*",
+    "@qvac/sdk": "0.27.0",
+    "@supabase/supabase-js": "^2.87.0",
+    "expo": "~58.1.4",
+    "expo-build-properties": "~58.0.12",
+    "expo-camera": "~58.0.15",
+    "expo-clipboard": "~58.0.4",
+    "expo-device": "~58.0.5",
+    "expo-file-system": "~58.0.18",
+    "expo-image-picker": "~58.0.10",
+    "expo-secure-store": "~58.0.4",
+    "expo-sharing": "~58.0.24",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.1",
+    "react-native": "0.89.1",
+    "react-native-bare-kit": "^0.17.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.7",
+    "typescript": "^5.9.3"
+  }
+}
