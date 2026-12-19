@@ -17,3 +17,6 @@ evaluation/outputs/*.mp4
 evaluation/outputs/tmp/
 artifacts/
 *.log
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/qvac/

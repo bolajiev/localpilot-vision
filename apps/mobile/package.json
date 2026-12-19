@@ -21,6 +21,8 @@
     "@aura/schemas": "*",
     "@aura/sync": "*",
     "@aura/ui-tokens": "*",
+    "@qvac/fabric-android-arm64": "0.38.0",
+    "@qvac/fabric-ios": "0.38.0",
     "@qvac/sdk": "0.27.0",
     "@supabase/supabase-js": "^2.87.0",
     "expo": "~58.1.4",
