@@ -54,6 +54,12 @@ describe('model catalog', () => {
       modelFilename: 'VisionPsy2-850M-q4_k_m-imat.gguf',
       projectionFilename: 'mmproj-VisionPsy2-850M-q8.gguf'
     })
+    expect(getModelSpec('VisionPsy2-850M')).toMatchObject({
+      modelBytes: 463741120,
+      projectionBytes: 113564288,
+      modelSha256: '099b4eb34a15721bcc30f0213b8e46de86b2a7a4408b9d3c27cb1770233b4c46',
+      projectionSha256: 'fb80f1cd24bc14b359cc19e5507bcd27b002b52bf82efe9e2810fed435cbc5d8'
+    })
     expect(MODEL_CATALOG['VisionPsy2-490M'].role).toBe('fallback')
     expect(() => getModelSpec('not-a-model')).toThrow(/Unknown AURA model id/)
   })

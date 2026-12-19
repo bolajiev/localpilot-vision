@@ -49,11 +49,18 @@ export function platformLabel(): 'windows' | 'macos' | 'linux' {
   return 'linux'
 }
 
-export function loadAppConfig(options: { secureStorageAvailable: boolean }): AppConfig {
+export function loadAppConfig(options: {
+  secureStorageAvailable: boolean
+  resolvedModel?: { modelPath: string | null; projectionPath: string | null }
+}): AppConfig {
   const modelId = resolveModelId()
   const spec = getModelSpec(modelId)
-  const modelPath = resolveModelFile(process.env.AURA_MODEL_PATH, spec.modelFilename)
-  const projectionPath = resolveModelFile(process.env.AURA_MMPROJ_PATH, spec.projectionFilename)
+  const modelPath = options.resolvedModel
+    ? options.resolvedModel.modelPath
+    : resolveModelFile(process.env.AURA_MODEL_PATH, spec.modelFilename)
+  const projectionPath = options.resolvedModel
+    ? options.resolvedModel.projectionPath
+    : resolveModelFile(process.env.AURA_MMPROJ_PATH, spec.projectionFilename)
   const url = (process.env.SUPABASE_URL ?? '').trim()
   const anonKey = (process.env.SUPABASE_ANON_KEY ?? '').trim()
   const platform = platformLabel()

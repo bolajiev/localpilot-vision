@@ -1,8 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   AppConfig,
+  AppUpdateStatePayload,
   CaptureResult,
   DesktopApi,
+  ModelStatePayload,
   IpcResult,
   LocalStoreData,
   PickedImage,
@@ -71,7 +73,22 @@ const api: DesktopApi = {
     save: (data: LocalStoreData) => invoke<void>('store:save', data)
   },
   clearLocalData: () => invoke<LocalStoreData>('app:clear-local-data'),
-  onMenuNewConversation: (listener: () => void) => subscribe<null>('menu:new-conversation', () => listener())
+  onMenuNewConversation: (listener: () => void) => subscribe<null>('menu:new-conversation', () => listener()),
+  models: {
+    getState: () => invoke<ModelStatePayload>('models:get-state'),
+    download: () => invoke<ModelStatePayload>('models:download'),
+    cancel: () => invoke<void>('models:cancel'),
+    onState: (listener: (state: ModelStatePayload) => void) =>
+      subscribe<ModelStatePayload>('models:state', listener)
+  },
+  updates: {
+    getState: () => invoke<AppUpdateStatePayload>('updates:get-state'),
+    check: () => invoke<AppUpdateStatePayload>('updates:check'),
+    download: () => invoke<AppUpdateStatePayload>('updates:download'),
+    install: () => invoke<void>('updates:install'),
+    onState: (listener: (state: AppUpdateStatePayload) => void) =>
+      subscribe<AppUpdateStatePayload>('updates:state', listener)
+  }
 }
 
 contextBridge.exposeInMainWorld('aura', api)

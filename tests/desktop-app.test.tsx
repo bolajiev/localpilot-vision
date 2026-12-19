@@ -106,7 +106,70 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
       })
     },
     clearLocalData: vi.fn(),
-    onMenuNewConversation: vi.fn(() => () => undefined)
+    onMenuNewConversation: vi.fn(() => () => undefined),
+    models: {
+      getState: vi.fn().mockResolvedValue({
+        modelId: 'VisionPsy2-850M',
+        ready: true,
+        source: 'development',
+        cacheDirectory: '/tmp/aura-models',
+        totalBytes: 577305408,
+        cachedBytes: 577305408,
+        downloading: false,
+        progress: null,
+        error: null,
+        files: [
+          {
+            role: 'model',
+            filename: 'VisionPsy2-850M-q4_k_m-imat.gguf',
+            url: 'https://example.invalid/model.gguf',
+            cachePath: '/tmp/aura-models/VisionPsy2-850M-q4_k_m-imat.gguf',
+            activePath: '/models/VisionPsy2-850M-q4_k_m-imat.gguf',
+            source: 'development',
+            expectedBytes: 463741120,
+            expectedSha256: '0'.repeat(64),
+            present: true,
+            bytes: 463741120
+          },
+          {
+            role: 'projector',
+            filename: 'mmproj-VisionPsy2-850M-q8.gguf',
+            url: 'https://example.invalid/mmproj.gguf',
+            cachePath: '/tmp/aura-models/mmproj-VisionPsy2-850M-q8.gguf',
+            activePath: '/models/mmproj-VisionPsy2-850M-q8.gguf',
+            source: 'development',
+            expectedBytes: 113564288,
+            expectedSha256: '1'.repeat(64),
+            present: true,
+            bytes: 113564288
+          }
+        ]
+      }),
+      download: vi.fn(),
+      cancel: vi.fn().mockResolvedValue(undefined),
+      onState: vi.fn(() => () => undefined)
+    },
+    updates: {
+      getState: vi.fn().mockResolvedValue({
+        enabled: false,
+        configured: false,
+        currentVersion: '0.1.0',
+        status: 'disabled',
+        version: null,
+        releaseName: null,
+        releaseNotes: null,
+        percent: null,
+        transferred: null,
+        total: null,
+        message: 'Auto-update applies to packaged builds.',
+        detail: null,
+        lastCheckedAt: null
+      }),
+      check: vi.fn(),
+      download: vi.fn(),
+      install: vi.fn().mockResolvedValue(undefined),
+      onState: vi.fn(() => () => undefined)
+    }
   }
   return { api, analyze, persistence, saved, picked, getStored: () => stored }
 }

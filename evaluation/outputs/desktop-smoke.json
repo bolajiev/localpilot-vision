@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-19T15:52:47.440Z",
-  "startedAt": "2026-12-19T15:52:34.442Z",
+  "generatedAt": "2026-12-19T16:16:08.535Z",
+  "startedAt": "2026-12-19T16:15:54.227Z",
   "ok": true,
   "mode": "electron-playwright (xvfb or display)",
   "environment": {
@@ -30,10 +30,12 @@
           "clearLocalData",
           "files",
           "getConfig",
+          "models",
           "onMenuNewConversation",
           "safe",
           "session",
           "store",
+          "updates",
           "vision"
         ],
         "requireType": "undefined",
@@ -54,6 +56,22 @@
         "syncConfigured": false,
         "secureStorageAvailable": false,
         "platform": "linux"
+      }
+    },
+    {
+      "name": "model cache state is exposed and desktop auto-update is disabled in dev builds",
+      "ok": true,
+      "detail": {
+        "modelReady": true,
+        "modelSource": "development",
+        "cacheDirectory": "<userData>/@aura/desktop/models",
+        "modelFiles": [
+          "model",
+          "projector"
+        ],
+        "totalBytes": 577305408,
+        "updatesEnabled": false,
+        "updatesStatus": "disabled"
       }
     },
     {
@@ -78,7 +96,7 @@
       "name": "explicit safe actions write only a note inside app data and reject multiline commands",
       "ok": true,
       "detail": {
-        "notePath": "<userData>/notes/Smoke-Note-2026-12-19T15-52-40-048Z.md",
+        "notePath": "<userData>/notes/Smoke-Note-2026-12-19T16-15-59-954Z.md",
         "noteMode": "0600",
         "multilineCommandCode": "VALIDATION_FAILED"
       }
@@ -88,8 +106,8 @@
       "ok": true,
       "detail": {
         "storeFile": "<userData>/aura-store.json",
-        "deviceId": "1b35c18e-a1b9-434b-9db8-8012e3b89472",
-        "conversationId": "d968cb88-c984-4d8a-855c-339621f543ab",
+        "deviceId": "9872eb21-cf73-480f-96c5-f4e15b6ed764",
+        "conversationId": "0ed0d324-180a-489b-8751-3528ac71a40f",
         "activePreset": "read",
         "title": "New conversation",
         "storedMode": "600"

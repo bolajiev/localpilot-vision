@@ -232,3 +232,32 @@ why, the trade-off, and the current verification status.
   in this Linux-headless environment.
 - **Status:** Edge Function code committed (not deployed/tested live); Android JS
   export verified.
+
+## D16 — Expo EAS/OTA builds, desktop auto-update and persistent model cache
+
+- **Choice:** mobile uses EAS Build profiles (`preview` APK, `production` AAB)
+  plus `expo-updates` (enabled through `app.config.js` when `EXPO_UPDATES_URL`
+  and `EAS_PROJECT_ID` are set) with `runtimeVersion.policy = appVersion` and a
+  manual check/reload card in Settings. Desktop uses `electron-updater` in
+  packaged builds (`AURA_UPDATE_URL` or `app-update.yml`; launch check unless
+  `AURA_AUTO_UPDATE_CHECK=0`) with check → download → restart/install in
+  Settings. Models are not bundled in installers; `ModelManager` downloads
+  pinned GGUFs once into `<userData>/models` with SHA-256 verification and
+  resolves env → cache → legacy resources → dev. Mobile relies on QVAC's
+  `Paths.document` `.qvac` cache, untouched by OTA updates or AURA's clear
+  local data.
+- **Why:** JS/UI changes ship without store rebuilds on Android; desktop users
+  get shell updates without manual reinstall; the ~550 MB model is fetched at
+  most once and survives both update paths. Desktop keeps CSP/preload isolation
+  with no remote HTML loading.
+- **Trade-off:** OTA works only for JS changes within the same runtime version;
+  native changes need a new build/bumped version. Desktop still needs a new
+  packaged release per shell change (published to a feed; signing/hosting are
+  user responsibilities). Model downloads need network once; QVAC registry
+  fallback remains if the user skips the in-app download. Live EAS/feed flows
+  were not testable here (no accounts/hardware/signing); unit tests cover
+  ModelManager cache/verify/cancel/reuse and dev smoke verifies the IPC/disabled
+  state.
+- **Status:** `tests/model-manager.test.ts` (5 tests), typecheck, build, desktop
+  smoke 11/11, Expo config (with/without OTA env) and Android export pass;
+  live `eas build`/`eas update`/packaged auto-update not executed.

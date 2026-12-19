@@ -3,6 +3,7 @@ import { PROMPTS } from '@aura/core'
 import type { LocalStoreData } from '../../electron/shared/ipc'
 import type { AppConfig } from '../../electron/shared/ipc'
 import type { SaveState } from '../hooks/useLocalStore'
+import type { AppUpdatesController, ModelsController } from '../hooks/useRuntime'
 import type { SyncController } from '../hooks/useSync'
 import type { VisionController } from '../hooks/useVision'
 import { formatBytes, formatClock, formatDuration, getErrorInfo } from '../lib/format'
@@ -17,6 +18,8 @@ interface SettingsModalProps {
   update: (updater: (previous: LocalStoreData) => LocalStoreData) => LocalStoreData | null
   sync: SyncController
   vision: VisionController
+  models: ModelsController
+  updates: AppUpdatesController
   initialTab: SettingsTab
   onClose: () => void
   onOpenPair: () => void
@@ -50,6 +53,8 @@ export function SettingsModal({
   update,
   sync,
   vision,
+  models,
+  updates,
   initialTab,
   onClose,
   onOpenPair,
@@ -74,6 +79,27 @@ export function SettingsModal({
   const theme = data.settings.theme
   const syncEnabled = data.settings.syncEnabled
   const status = vision.status
+  const modelState = models.state
+  const updateState = updates.state
+
+  const modelSourceLabel = (source: string | undefined): string => {
+    if (source === 'env') return 'Environment override (AURA_MODEL_PATH)'
+    if (source === 'userData') return 'Persistent cache in app data (kept across updates)'
+    if (source === 'resources') return 'Legacy bundled resources'
+    if (source === 'development') return 'Repository .models (development)'
+    return 'Not cached yet'
+  }
+
+  const updateBadgeLabel: Record<string, string> = {
+    disabled: 'Not available',
+    idle: 'Ready',
+    checking: 'Checking',
+    available: 'Update available',
+    'not-available': 'Up to date',
+    downloading: 'Downloading',
+    downloaded: 'Ready to install',
+    error: 'Update error'
+  }
 
   const setTheme = (next: 'dark' | 'light') => {
     update((previous) => ({ ...previous, settings: { ...previous.settings, theme: next } }))
@@ -136,6 +162,22 @@ export function SettingsModal({
       message: status?.message ?? null,
       errorCode: status?.errorCode ?? null
     },
+    modelCache: {
+      ready: modelState?.ready ?? null,
+      source: modelState?.source ?? null,
+      cacheDirectory: modelState?.cacheDirectory ?? null,
+      downloading: modelState?.downloading ?? false,
+      error: modelState?.error ?? null
+    },
+    updates: updateState
+      ? {
+          enabled: updateState.enabled,
+          configured: updateState.configured,
+          status: updateState.status,
+          currentVersion: updateState.currentVersion,
+          availableVersion: updateState.version
+        }
+      : null,
     sync: {
       configured: sync.configured,
       configSource: sync.configSource,
@@ -243,6 +285,62 @@ export function SettingsModal({
               </section>
 
               <section className="settings-card">
+                <div className="settings-card-head">
+                  <h3>App updates (over the air)</h3>
+                  <span className={`badge ${updateState?.status === 'error' ? 'badge-danger' : updateState?.status === 'downloaded' || updateState?.status === 'available' ? 'badge-accent' : 'badge-muted'}`}>
+                    {updateBadgeLabel[updateState?.status ?? 'disabled'] ?? 'Idle'}
+                  </span>
+                </div>
+                <p>
+                  {updateState?.message ??
+                    'Update status is not available yet. Packaged builds can check an update feed without rebuilding.'}
+                </p>
+                {updateState?.status === 'downloading' && updateState.percent !== null ? (
+                  <div className="progress" aria-label="Update download progress">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${Math.max(0, Math.min(100, updateState.percent))}%` }}
+                    />
+                  </div>
+                ) : null}
+                {updates.error || (updateState?.status === 'error' && updateState.detail) ? (
+                  <p className="inline-error">{updates.error ?? updateState?.detail}</p>
+                ) : null}
+                <div className="button-row">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => void updates.check()}
+                    disabled={
+                      !updateState?.enabled ||
+                      !updateState?.configured ||
+                      updateState.status === 'checking' ||
+                      updateState.status === 'downloading'
+                    }
+                  >
+                    <Icon name="refresh" size={15} /> Check for updates
+                  </button>
+                  {updateState?.status === 'available' ? (
+                    <button type="button" className="btn btn-primary" onClick={() => void updates.download()}>
+                      <Icon name="download" size={15} /> Download{updateState.version ? ` ${updateState.version}` : ' update'}
+                    </button>
+                  ) : null}
+                  {updateState?.status === 'downloaded' ? (
+                    <button type="button" className="btn btn-primary" onClick={() => void updates.install()}>
+                      <Icon name="check" size={15} /> Restart &amp; install update
+                    </button>
+                  ) : null}
+                </div>
+                <p className="form-note">
+                  Version {updateState?.currentVersion ?? config.appVersion}
+                  {updateState?.version ? ` → ${updateState.version}` : ''}. Updates replace the app
+                  shell only; your conversations and the VisionPsy2 model cache in app data are kept.
+                  Packaged builds use an electron-builder publish feed or AURA_UPDATE_URL (HTTPS
+                  directory with latest.yml and installers).
+                </p>
+              </section>
+
+              <section className="settings-card">
                 <h3>Saving</h3>
                 <p>
                   Changes save automatically on this computer.{' '}
@@ -310,6 +408,79 @@ export function SettingsModal({
                     </dd>
                   </div>
                 </dl>
+              </section>
+
+              <section className="settings-card">
+                <div className="settings-card-head">
+                  <h3>Model cache (one-time download)</h3>
+                  <span className={`badge ${modelState?.ready ? 'badge-local' : modelState?.downloading ? 'badge-accent' : 'badge-muted'}`}>
+                    {modelState?.downloading
+                      ? 'Downloading'
+                      : modelState?.ready
+                        ? 'Cached'
+                        : 'Not cached'}
+                  </span>
+                </div>
+                <p>
+                  Model files live in your application data folder, outside the installed app. App
+                  updates (installer or auto-update) reuse this cache and never re-download the model.
+                </p>
+                <dl className="kv-list">
+                  <div>
+                    <dt>Cache source</dt>
+                    <dd>{modelSourceLabel(modelState?.source)}</dd>
+                  </div>
+                  <div>
+                    <dt>Cache folder</dt>
+                    <dd className="path-value" title={modelState?.cacheDirectory ?? ''}>
+                      {modelState?.cacheDirectory ?? 'Resolving…'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Cached size</dt>
+                    <dd>
+                      {formatBytes(modelState?.cachedBytes ?? 0)} / {formatBytes(modelState?.totalBytes ?? 0)}
+                    </dd>
+                  </div>
+                </dl>
+                {modelState?.downloading && modelState.progress ? (
+                  <>
+                    <div className="progress" aria-label="Model download progress">
+                      <div
+                        className="progress-fill"
+                        style={{ width: `${Math.max(0, Math.min(100, modelState.progress.percent))}%` }}
+                      />
+                    </div>
+                    <p className="form-note">
+                      Downloading {modelState.progress.filename} · {Math.round(modelState.progress.percent)}% ·{' '}
+                      {formatBytes(modelState.progress.receivedBytes)} / {formatBytes(modelState.progress.totalBytes)}
+                    </p>
+                  </>
+                ) : null}
+                {models.error ? <p className="inline-error">{models.error}</p> : null}
+                <div className="button-row">
+                  {modelState && !modelState.ready && !modelState.downloading ? (
+                    <button type="button" className="btn btn-primary" onClick={() => void models.download()}>
+                      <Icon name="download" size={15} /> Download model ({formatBytes(modelState.totalBytes)})
+                    </button>
+                  ) : null}
+                  {modelState?.downloading ? (
+                    <button type="button" className="btn btn-secondary" onClick={() => void models.cancel()}>
+                      Cancel download
+                    </button>
+                  ) : null}
+                  {modelState?.ready ? (
+                    <span className="form-note">
+                      Active files: {modelState.files.filter((file) => file.present).map((file) => file.filename).join(', ')}
+                    </span>
+                  ) : null}
+                </div>
+                {modelState && !modelState.ready && !modelState.downloading ? (
+                  <p className="form-note">
+                    One-time download from Hugging Face (about {formatBytes(modelState.totalBytes)}), verified
+                    with SHA-256. Until cached, AURA can still use the QVAC registry fallback when you load the model.
+                  </p>
+                ) : null}
               </section>
 
               <section className="settings-card">
@@ -701,6 +872,21 @@ export function SettingsModal({
                     <dt>Projector path</dt>
                     <dd className="path-value" title={config.vision.projectionPath ?? ''}>
                       {config.vision.projectionPath ?? 'not found'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Model cache</dt>
+                    <dd className="path-value" title={modelState?.cacheDirectory ?? ''}>
+                      {modelState?.source ?? 'unknown'} · {modelState?.ready ? 'ready' : 'missing'} ·{' '}
+                      {modelState?.cacheDirectory ?? 'not resolved'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>App updates</dt>
+                    <dd>
+                      {updateState?.status ?? 'unknown'} · configured {updateState?.configured ? 'yes' : 'no'} ·
+                      current v{updateState?.currentVersion ?? config.appVersion}
+                      {updateState?.version ? ` → v${updateState.version}` : ''}
                     </dd>
                   </div>
                   <div>

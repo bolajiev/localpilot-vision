@@ -130,10 +130,14 @@ constants):
 | `VisionPsy2-850M-q4_k_m-imat.gguf` | 463,741,120 | `099b4eb34a15721bcc30f0213b8e46de86b2a7a4408b9d3c27cb1770233b4c46` |
 | `mmproj-VisionPsy2-850M-q8.gguf` | 113,564,288 | `fb80f1cd24bc14b359cc19e5507bcd27b002b52bf82efe9e2810fed435cbc5d8` |
 
-The desktop app resolves `.models/` relative to the repository in development
-and `resources/models/` in packaged builds; `AURA_MODEL_PATH` and
-`AURA_MMPROJ_PATH` override the paths. Mobile uses the SDK registry constants
-(`registry://hf/qvac/VisionPsy2-850M-GGUF/...`), downloading on first use.
+The desktop app resolves model files in this order: `AURA_MODEL_PATH` /
+`AURA_MMPROJ_PATH` env overrides → persistent `<userData>/models` cache
+(downloaded once in-app with SHA-256 verification) → legacy
+`resources/models/` fallback → development `.models/` folders. Packaged
+installers do not embed the ~550 MB model, so app updates never re-download or
+re-bundle it; development and evaluation scripts still use `.models/`. Mobile
+uses the SDK registry constants (`registry://hf/qvac/VisionPsy2-850M-GGUF/...`),
+cached by QVAC under persistent app documents on first use.
 
 **Fallback model policy.** `VisionPsy2-850M` is always the default. AURA never
 silently switches models. To evaluate the smaller variant explicitly, set
@@ -222,9 +226,34 @@ npm run prebuild:android -w @aura/mobile               # generates android/ nati
 npm run android -w @aura/mobile                        # build + install on device/emulator
 ```
 
-The native Android build and on-device launch were not run here (no Android
+**Expo builds + OTA updates.** `apps/mobile/eas.json` defines `preview` (APK)
+and `production` (AAB) profiles; `expo-updates` is wired with a Settings →
+**App updates (over the air)** check/reload flow. With your Expo account:
+`cd apps/mobile && npx eas-cli@latest login && npx eas-cli@latest init`, export
+`EXPO_UPDATES_URL=https://u.expo.dev/<project-id>` and
+`EAS_PROJECT_ID=<project-id>`, then run `npm run eas:build:preview` and publish
+JS/UI-only updates with `npx eas-cli@latest update --branch preview --message "..."`.
+Native dependency changes still need a new build + bumped app version. Full
+guide: [docs/UPDATES.md](docs/UPDATES.md).
+
+The native Android build/on-device launch were not run here (no Android
 SDK/device). See [Verification status](#verification-status) for what was run:
 `expo export --platform android` bundles the JS app in this repository.
+
+### Desktop updates + one-time model cache
+
+- **Models are no longer bundled in installers.** On a fresh packaged install
+  AURA downloads VisionPsy2-850M once (~550.6 MB) into `<userData>/models`,
+  verifies SHA-256, and reuses it after every app update. Welcome and
+  Settings → Local AI show progress, cache folder/source, and a download/cancel
+  button. Development `.models/` and env overrides still work.
+- **Packaged builds auto-update** via `electron-updater`: Settings → General →
+  **App updates (over the air)** checks your HTTPS feed (`latest.yml` +
+  installer), downloads, and restarts/installs while keeping userData and the
+  model cache. Configure `AURA_UPDATE_URL` or replace the placeholder
+  `build.publish` URL in `apps/desktop/package.json`; set
+  `AURA_AUTO_UPDATE_CHECK=0` to skip launch checks. Full guide:
+  [docs/UPDATES.md](docs/UPDATES.md).
 
 ### Test, verify, evaluate, smoke
 
@@ -273,7 +302,9 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Real local VisionPsy2-850M inference | **Verified on Linux x64 CPU** | `evaluation/outputs/qvac-eval.json`, `RESULTS.md` |
 | Shared schemas, core logic, safety/consent, sync merge/outbox, QVAC provider adapter, Supabase SQL/RLS invariants, desktop UI and app flows | **Verified by automated tests** | `npm run test` (Vitest) |
 | Desktop production build | **Verified (Vite + esbuild)** | `npm run build` |
-| Desktop Electron launch, renderer/IPC/store/diagnostics smoke | **Verified on Linux under Xvfb — 10/10 checks** | `evaluation/outputs/desktop-smoke.json`, dark + light screenshots |
+| Desktop Electron launch, renderer/IPC/store/diagnostics smoke | **Verified on Linux under Xvfb — 11/11 checks** | `evaluation/outputs/desktop-smoke.json`, dark + light screenshots |
+| Model cache manager (one-time download, SHA-256, reuse across updates) | **Verified by unit tests** | `tests/model-manager.test.ts` |
+| Desktop auto-update feed, EAS cloud build/OTA | **Not verified here** — needs release feed/Expo account/hardware | mechanism + docs in `docs/UPDATES.md`; dev smoke verifies disabled state |
 | Mobile TypeScript typecheck | **Verified** | `npm run typecheck -w @aura/mobile` |
 | Android JS bundle export | **Verified** (Expo export) | `npx expo export --platform android` log (see `docs/TEST_PROTOCOL.md`) |
 | Android native build / install / on-device inference | **Not verified** — no Android SDK/device in environment | — |
@@ -283,6 +314,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 ## Documentation
 
 - [docs/HACKATHON.md](docs/HACKATHON.md) — VisionPsy Hackathon track alignment, judging map, demo script, submission checklist
+- [docs/UPDATES.md](docs/UPDATES.md) — Expo/EAS builds, mobile OTA, PC auto-update, and persistent model cache
 - [RESULTS.md](RESULTS.md) — short hackathon results summary; full report in [evaluation/RESULTS.md](evaluation/RESULTS.md)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system components and data flow
 - [docs/DECISIONS.md](docs/DECISIONS.md) — technical decisions and trade-offs

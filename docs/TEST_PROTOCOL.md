@@ -11,14 +11,14 @@ claim tests or device checks that did not run.
 | --- | --- | --- |
 | `npm run lint` | **pass** (0 errors, 0 warnings) | ESLint 9 + typescript-eslint across repo |
 | `npm run typecheck` | **pass** | All packages + desktop + mobile `tsc --noEmit` |
-| `npm run test` | **pass — 7 files, 78/78 tests** | Vitest 4, jsdom for desktop UI tests |
+| `npm run test` | **pass — 8 files, 83/83 tests** | Vitest 4, jsdom for desktop UI tests |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
-| `npm run smoke:desktop` | **pass — 10/10 checks** | Electron 39.8.10 built app under Xvfb; report + dark/light screenshots |
+| `npm run smoke:desktop` | **pass — 11/11 checks** | Electron 39.8.10 built app under Xvfb; report + dark/light screenshots |
 | `npm run evaluate` | **pass (exit 0)** | Real QVAC VisionPsy2-850M CPU inference, 3 cases, 12 m 12 s |
 | `npm run evaluate -- --dry-run` | **pass** | Prints resolved model paths/settings/prompts, no inference |
-| `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | 1090 modules → 5.2 MB Hermes bundle; warnings only (see §5) |
-| `cd apps/mobile && npx expo config --type public` | **pass** | Config resolves including `@qvac/sdk/expo-plugin` |
+| `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | 1090 modules → 5.2 MB Hermes bundle with expo-updates; warnings only (see §5) |
+| `cd apps/mobile && npx expo config --type public` | **pass** | Config resolves including `@qvac/sdk/expo-plugin`; with `EXPO_UPDATES_URL`/`EAS_PROJECT_ID` adds `expo-updates`, `updates`, `runtimeVersion` |
 
 ### Not executed (no hardware/credentials)
 
@@ -28,12 +28,13 @@ claim tests or device checks that did not run.
 - Live Supabase project: actual RLS enforcement, pairing QR scan, two-device
   sync/handoff, revocation, Edge Function account deletion.
 - 490M fallback benchmark.
+- Live `eas build`/`eas update` (no Expo account), live packaged `electron-updater` download/install (no signed release feed), and real on-device QVAC model-cache persistence.
 
 A protocol for these is in §7.
 
 ## 2. Automated tests (`npm test`)
 
-78 tests across 7 files, all passing. Tests never call a real model (except the
+83 tests across 8 files, all passing. Tests never call a real model (except the
 evaluation runner) or a real Supabase project; network and native boundaries are
 faked at module/service boundaries, and the real boundaries are verified
 separately by the evaluation runner, SQL static checks, and Electron smoke.
@@ -46,6 +47,7 @@ separately by the evaluation runner, SQL static checks, and Electron smoke.
 | `tests/sync.test.ts` | 17 | Sync envelope excludes `localUri`/bytes and filters by conversation; `mergeMessages` one-sided append ordering, newer human edit wins, equal timestamp server-copy deterministic resolution with conflict record, `mergeConversation` newer metadata/title/preset; `SyncOutbox` dedupe, ordered retry from failed op, attempt count, state events, empty flush; unconfigured client error; `shareAttachment` refuses without consent before any storage/db call, uploads only confirmed image under authenticated user path with MIME/upsert and metadata, rejects unsupported/zero-size image; pairing RPC URL carries no user id and only token payload, expiry/invalid mapping, local reject of expired payload before server call; revoked device cannot re-register; attachment signed URL lookup uses signed-in user's row. |
 | `tests/supabase-static.test.ts` | 11 | Reads the migration/seed/.env/client sources: RLS enabled on all 9 tables; every table has an `auth.uid()` policy; private `aura-attachments` bucket MIME/size + owner folder policies with no `anon` grants; pairing/edit/delete RPC execute revoked from `public` granted to `authenticated`; pairing single-use/expiry/source≠target checks, token hash only, rate limit; attachment/message constraints and edit timestamp guard/original preserved; message/handoff/conversation inserts gated on non-revoked devices; `.env.example` placeholders only, `.env` and `.models/` ignored; no service-role variable in client code; no cloud vision API endpoints in AI/app code; seed creates no accounts/secrets. |
 | `tests/desktop-ui.test.tsx` | 11 | jsdom + Testing Library: custom modal focus trap/initial confirm focus/Escape/restore focus and inline error recovery; `MessageItem` edited metadata, original-output toggle, edit submission, copy/save-note/copy-command confirmations, suggested command labels, local image preview + explicit share request (no "Shared" badge), synced-not-downloaded state + download; `HandoffDialog` active targets only, text-only default without upload warning, explicit image tick shows upload consent and only includes selected id, unconfigured sync state; `SafeActionDialog` exact payload/never-executes notice + confirm; `AuthForm` validation without calling sign-in then valid submit. |
+| `tests/model-manager.test.ts` | 5 | Desktop model cache: downloads missing GGUFs once into `<userData>/models`, verifies byte size + SHA-256, writes mode 0600, emits progress, reuses cache on a new manager instance (simulated updated launch) without network, reuses dev `.models` without network, env override precedence, corrupt download discarded with friendly `MODEL_LOAD_FAILED`, cancel cleans up and keeps state clean. |
 | `tests/desktop-app.test.tsx` | 1 | Full jsdom `App` flow with mock `window.aura`: welcome → start Understand → switch to Read preset → attach image → send → simulated inference failure shows error + run recorded failed → Retry → streamed/complete answer with model/duration metadata → human edit → original still available → persisted store retains edit + original + successful run. |
 
 `@testing-library/react-native` is not installed; mobile logic is covered through
@@ -61,7 +63,7 @@ itself under `xvfb-run -a -s "-screen 0 1440x960x24"`. It launches
 On root it passes `--no-sandbox` only for Chromium's Chromium-sandbox limitation
 (renderer retains `sandbox: true`).
 
-Result: **10/10 checks passed** (`evaluation/outputs/desktop-smoke.json`):
+Result: **11/11 checks passed** (`evaluation/outputs/desktop-smoke.json`):
 
 1. Renderer loads the AURA welcome screen (`title AURA`).
 2. Renderer is isolated from Node (`require`, `process`, `Buffer`, `ipcRenderer`
@@ -70,20 +72,24 @@ Result: **10/10 checks passed** (`evaluation/outputs/desktop-smoke.json`):
    `modelSource: "local"` with existing `.models` paths.
 4. Session tokens stay in memory when OS secure storage is unavailable
    (`secureStorageAvailable: false`, `persisted: false`, no `session.bin`).
-5. IPC rejects unauthorized file reads (`/etc/hostname`) and unauthorized
+5. Model cache state is exposed over IPC (`vision` model 850M, two present files,
+   `<userData>/models` cache directory, 577,305,408 expected bytes) and desktop
+   auto-update is safely disabled in unpackaged dev builds (`enabled: false`,
+   `configured: false`, `status: "disabled"`).
+6. IPC rejects unauthorized file reads (`/etc/hostname`) and unauthorized
    analysis requests with `INVALID_IMAGE`, distinct user/internal messages, and
    does not load the model (`ready: false`, `status: null`).
-6. Explicit `saveNote` writes markdown under app data mode 0600 with sanitized
+7. Explicit `saveNote` writes markdown under app data mode 0600 with sanitized
    title; multiline suggested command is rejected (`VALIDATION_FAILED`).
-7. Clicking "Start with Understand" creates a conversation, switching to Read
+8. Clicking "Start with Understand" creates a conversation, switching to Read
    updates `aria-pressed` and persists to `aura-store.json` (exactly 1
    conversation, preset `read`, 0 messages) with mode `600`.
-8. Settings → Local AI shows `VisionPsy2-850M`, `Local GGUF files`, and runtime
-   `@qvac/sdk@0.27.0`; Escape closes the dialog.
-9. Light theme switches to the monochrome paper palette (`--aura-canvas
-   #f6f6f3`, `--aura-accent #0d0d0d`, `--aura-text #0b0b0b`, `data-theme=light`)
-   and back to dark, proving both monochrome themes render and persist.
-10. Zero uncaught page errors and zero console errors (CSP `frame-ancestors`
+9. Settings → Local AI shows `VisionPsy2-850M`, `Local GGUF files`, runtime
+   `@qvac/sdk@0.27.0`, and the Model cache card; Escape closes the dialog.
+10. Light theme switches to the monochrome paper palette (`--aura-canvas
+    #f6f6f3`, `--aura-accent #0d0d0d`, `--aura-text #0b0b0b`, `data-theme=light`)
+    and back to dark, proving both monochrome themes render and persist.
+11. Zero uncaught page errors and zero console errors (CSP `frame-ancestors`
     meta warning was removed).
 
 Environment captured: Electron 39.8.10, Chromium 142.0.7444.265, Electron Node
@@ -140,9 +146,13 @@ Executed in `apps/mobile`:
 CI=1 npx expo export --platform android --output-dir /tmp/opencode/aura-expo-export
 ```
 
-Result: **exit 0** (first run 83.1 s; final re-run after adding the QVAC plugin
-67.3 s). `Android Bundled ... apps/mobile/index.js (1090 modules)`; emitted
-`_expo/static/js/android/index-*.hbc` (5.2 MB) and `metadata.json`.
+Result: **exit 0** (67–98 s depending on cache). `Android Bundled ... apps/mobile/index.js
+(1090 modules)`; emitted `_expo/static/js/android/index-*.hbc` (5.2 MB) and
+`metadata.json`, now including `expo-updates@58.0.24`. `npx expo config --type
+public --json` was also verified: without OTA env there is no `updates` block;
+with `EXPO_UPDATES_URL` and `EAS_PROJECT_ID` set it emits `updates.url`,
+`runtimeVersion: { policy: 'appVersion' }`, `extra.eas.projectId`, and the
+`expo-updates` plugin. See `docs/UPDATES.md`.
 Required QVAC Expo peers (`expo-device@~58.0.5`,
 `expo-build-properties@~58.0.12`, `react-native-bare-kit@^0.17.1`) were added to
 `apps/mobile/package.json`; previously bundling failed resolving `expo-device`.
@@ -195,8 +205,9 @@ in this environment.
 
 1. On Windows x64 with Node 22.17+: `npm install --legacy-peer-deps`,
    `npm run build -w @aura/desktop`, `npm run dist:win -w @aura/desktop`; install
-   `AURA-0.1.0-Setup.exe` or run unpacked build; confirm `.models` ships under
-   resources/models (or set env paths).
+   `AURA-0.1.0-Setup.exe` or run unpacked build; confirm the installer is small
+   (no GGUF bundled) and Welcome offers **Download model (550.6 MB)** into
+   `<userData>/models` with SHA-256 verification (or set env paths).
 2. Launch: verify window, CSP console free of errors, no Node globals in
    devtools renderer, Local AI diagnostics shows local files; run a real image
    through Understand/Read/Work (first CPU inference may take minutes; test GPU
@@ -211,6 +222,14 @@ in this environment.
    `session.bin` created encrypted); restart app and confirm session restored;
    then test handoff pairing with physical Android both directions, revocation,
    offline sync failure/retry, explicit image upload/download/delete.
+6. **Model cache + auto-update:** on a fresh profile download the model once
+   (Settings → Local AI cache card shows source userData and cache folder);
+   verify files in `<userData>/models` and that relaunch does not download.
+   Publish v0.1.1 to a real HTTPS generic feed (`latest.yml` + installer) or
+   GitHub Releases, set `AURA_UPDATE_URL` if overriding, then Check for updates
+   → Download → Restart & install. Confirm conversations/settings/model cache
+   survive and no model re-download occurs. Test cancel during a model download
+   and an interrupted/corrupt download (checksum rejection).
 
 **C. Live Supabase**
 

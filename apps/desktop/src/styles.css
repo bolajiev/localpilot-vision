@@ -3065,3 +3065,19 @@ textarea:focus-visible {
     position: static;
   }
 }
+
+/* ---------- Progress (model cache + OTA) ---------- */
+.progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--aura-surface-hover);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--aura-accent);
+  transition: width 0.18s ease;
+}

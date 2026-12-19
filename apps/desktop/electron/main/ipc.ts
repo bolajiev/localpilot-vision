@@ -23,15 +23,19 @@ import {
   copyTextAction,
   saveNoteAction
 } from './safe-actions'
+import type { ModelManager } from './model-manager'
 import type { SessionStore } from './session-store'
 import type { LocalStore } from './store'
+import type { UpdateManager } from './update-manager'
 import type { VisionEngine } from './vision-engine'
 
 interface IpcDependencies {
-  config: AppConfig
+  getConfig: () => AppConfig
   vision: VisionEngine
   store: LocalStore
   session: SessionStore
+  models: ModelManager
+  updates: UpdateManager
 }
 
 function errorEnvelope(error: unknown): IpcErrorEnvelope {
@@ -73,9 +77,22 @@ function asString(value: unknown, label: string): string {
 }
 
 export function registerIpcHandlers(deps: IpcDependencies): void {
-  const { config, vision, store, session } = deps
+  const { getConfig, vision, store, session, models, updates } = deps
 
-  register('app:get-config', () => config)
+  register('app:get-config', () => getConfig())
+
+  register('models:get-state', () => models.getStatus())
+  register('models:download', () => models.download())
+  register('models:cancel', () => {
+    models.cancelDownload()
+  })
+
+  register('updates:get-state', () => updates.getState())
+  register('updates:check', () => updates.check())
+  register('updates:download', () => updates.download())
+  register('updates:install', () => {
+    updates.install()
+  })
 
   register('vision:get-status', () => vision.getStatus())
   register('vision:prepare', () => vision.prepare())

@@ -132,6 +132,70 @@ export interface LocalStoreData {
   settings: LocalSettings
 }
 
+export type ModelSourceKind = 'env' | 'userData' | 'resources' | 'development' | 'missing'
+
+export interface ModelFileState {
+  role: 'model' | 'projector'
+  filename: string
+  url: string
+  /** Where this file would be cached/reused across app updates. */
+  cachePath: string
+  /** Currently resolved readable file (cache, env, legacy resources or dev). */
+  activePath: string | null
+  source: ModelSourceKind
+  expectedBytes: number
+  expectedSha256: string
+  present: boolean
+  bytes: number | null
+}
+
+export interface ModelDownloadProgress {
+  role: 'model' | 'projector'
+  filename: string
+  receivedBytes: number
+  totalBytes: number
+  percent: number
+}
+
+export interface ModelStatePayload {
+  modelId: string
+  ready: boolean
+  source: ModelSourceKind
+  cacheDirectory: string
+  totalBytes: number
+  cachedBytes: number
+  downloading: boolean
+  progress: ModelDownloadProgress | null
+  error: string | null
+  files: ModelFileState[]
+}
+
+export type AppUpdateStatus =
+  | 'disabled'
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'not-available'
+  | 'downloading'
+  | 'downloaded'
+  | 'error'
+
+export interface AppUpdateStatePayload {
+  enabled: boolean
+  configured: boolean
+  currentVersion: string
+  status: AppUpdateStatus
+  version: string | null
+  releaseName: string | null
+  releaseNotes: string | null
+  percent: number | null
+  transferred: number | null
+  total: number | null
+  message: string | null
+  detail: string | null
+  lastCheckedAt: string | null
+}
+
 export interface DesktopApi {
   getConfig(): Promise<AppConfig>
   vision: {
@@ -171,4 +235,17 @@ export interface DesktopApi {
   }
   clearLocalData(): Promise<LocalStoreData>
   onMenuNewConversation(listener: () => void): () => void
+  models: {
+    getState(): Promise<ModelStatePayload>
+    download(): Promise<ModelStatePayload>
+    cancel(): Promise<void>
+    onState(listener: (state: ModelStatePayload) => void): () => void
+  }
+  updates: {
+    getState(): Promise<AppUpdateStatePayload>
+    check(): Promise<AppUpdateStatePayload>
+    download(): Promise<AppUpdateStatePayload>
+    install(): Promise<void>
+    onState(listener: (state: AppUpdateStatePayload) => void): () => void
+  }
 }

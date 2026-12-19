@@ -11,8 +11,10 @@
     "build": "vite build && node scripts/build-electron.mjs",
     "start": "electron .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "dist:win": "npm run build && electron-builder --win --x64",
-    "dist:linux": "npm run build && electron-builder --linux --x64"
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never",
+    "dist:linux": "npm run build && electron-builder --linux --x64 --publish never",
+    "release:win": "npm run build && electron-builder --win --x64 --publish always",
+    "release:linux": "npm run build && electron-builder --linux --x64 --publish always"
   },
   "dependencies": {
     "@aura/ai": "*",
@@ -23,6 +25,7 @@
     "@qvac/sdk": "0.27.0",
     "@supabase/supabase-js": "^2.87.0",
     "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.11",
     "qrcode": "^1.5.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
@@ -51,29 +54,33 @@
       "dist-electron/**/*",
       "package.json"
     ],
-    "extraResources": [
-      {
-        "from": "../../.models",
-        "to": "models",
-        "filter": ["**/*.gguf"]
-      }
-    ],
     "asarUnpack": [
       "node_modules/@qvac/**",
       "node_modules/bare-*/**",
       "node_modules/@qvac/sdk/**"
     ],
     "win": {
-      "target": ["nsis"],
+      "target": [
+        "nsis"
+      ],
       "artifactName": "AURA-${version}-Setup.${ext}"
     },
     "linux": {
-      "target": ["AppImage"],
+      "target": [
+        "AppImage"
+      ],
       "category": "Utility"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
-    }
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://updates.example.invalid/aura",
+        "channel": "latest"
+      }
+    ]
   }
 }

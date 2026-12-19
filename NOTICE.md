@@ -27,11 +27,13 @@ Version 2.0 (see [LICENSE](LICENSE)); the root licence carries
   are optional and governed by the user's Supabase project terms.
 - **Expo / React Native** (`expo`, `expo-camera`, `expo-file-system`,
   `expo-image-picker`, `expo-secure-store`, `expo-sharing`, `expo-clipboard`,
-  `expo-status-bar`, `expo-device`, `expo-build-properties`, `react-native`,
-  `react-native-bare-kit`): MIT (Expo/React Native packages) and Apache-2.0
-  (`react-native-bare-kit`); see each package's licence in `node_modules`.
+  `expo-status-bar`, `expo-device`, `expo-build-properties`, `expo-updates`,
+  `react-native`, `react-native-bare-kit`): MIT (Expo/React Native packages) and
+  Apache-2.0 (`react-native-bare-kit`); see each package's licence in
+  `node_modules`.
 - **Electron**: MIT (Electron contributors / GitHub Inc.). **electron-builder**:
-  MIT. **React / React DOM**: MIT. **Zod**: MIT. **Vite**, **Vitest**,
+  MIT. **electron-updater**: MIT. **React / React DOM**: MIT. **Zod**: MIT.
+  **Vite**, **Vitest**,
   **esbuild**, **tsx**, **Testing Library**, **jsdom**, **ESLint**: MIT.
   **Playwright-core**: Apache-2.0. **TypeScript**: Apache-2.0. **qrcode**:
   MIT. **dotenv**: BSD-2-Clause.

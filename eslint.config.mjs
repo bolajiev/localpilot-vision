@@ -33,6 +33,10 @@ export default defineConfig([
     }
   },
   {
+    files: ['apps/mobile/app.config.js'],
+    languageOptions: { globals: { ...globals.node } }
+  },
+  {
     files: ['**/*.jsx'],
     languageOptions: { globals: { ...globals.browser }, parserOptions: { ecmaFeatures: { jsx: true } } }
   }

@@ -155,10 +155,12 @@ async function main() {
         'clearLocalData',
         'files',
         'getConfig',
+        'models',
         'onMenuNewConversation',
         'safe',
         'session',
         'store',
+        'updates',
         'vision'
       ])
       assert.equal(surface.requireType, 'undefined')
@@ -195,6 +197,31 @@ async function main() {
         syncConfigured: config.sync.configured,
         secureStorageAvailable: config.secureStorageAvailable,
         platform: config.platform
+      }
+    })
+
+    await check('model cache state is exposed and desktop auto-update is disabled in dev builds', async () => {
+      const runtime = await page.evaluate(async () => ({
+        models: await window.aura.models.getState(),
+        updates: await window.aura.updates.getState()
+      }))
+      assert.equal(runtime.models.modelId, 'VisionPsy2-850M')
+      assert.equal(runtime.models.ready, true)
+      assert.equal(runtime.models.files.length, 2)
+      assert.equal(runtime.models.files.every((file) => file.present), true)
+      assert.ok(runtime.models.cacheDirectory.endsWith('/models'))
+      assert.equal(runtime.updates.enabled, false)
+      assert.equal(runtime.updates.configured, false)
+      assert.equal(runtime.updates.status, 'disabled')
+      assert.equal(runtime.updates.currentVersion, '0.1.0')
+      return {
+        modelReady: runtime.models.ready,
+        modelSource: runtime.models.source,
+        cacheDirectory: runtime.models.cacheDirectory.replace(/^.*(\/@aura\/desktop\/models)$/, '<userData>$1'),
+        modelFiles: runtime.models.files.map((file) => file.role),
+        totalBytes: runtime.models.totalBytes,
+        updatesEnabled: runtime.updates.enabled,
+        updatesStatus: runtime.updates.status
       }
     })
 

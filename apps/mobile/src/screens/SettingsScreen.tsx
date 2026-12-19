@@ -1,10 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { isAuraError } from '@aura/core'
 import { theme } from '../theme'
 import { formatBytes, formatDuration } from '../lib/format'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { ACTIVE_MODEL, MOBILE_RUNTIME_LABEL } from '../services/vision'
+import {
+  checkForOtaUpdate,
+  getUpdateInfo,
+  reloadAfterUpdate,
+  type MobileUpdateInfo
+} from '../services/updates'
 import { AppButton, Badge, Banner, Card, ConfirmSheet, ProgressBar, SectionTitle } from '../components/ui'
 
 const c = theme.colors
@@ -20,6 +26,38 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
   const [clearOpen, setClearOpen] = useState(false)
   const [clearBusy, setClearBusy] = useState(false)
   const [clearError, setClearError] = useState<string | null>(null)
+  const [updateInfo, setUpdateInfo] = useState<MobileUpdateInfo>(() => getUpdateInfo())
+  const [otaBusy, setOtaBusy] = useState(false)
+  const [otaReady, setOtaReady] = useState(false)
+  const [otaMessage, setOtaMessage] = useState<string | null>(null)
+  const [otaError, setOtaError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setUpdateInfo(getUpdateInfo())
+  }, [])
+
+  const checkUpdates = async () => {
+    setOtaBusy(true)
+    setOtaError(null)
+    setOtaMessage(null)
+    const result = await checkForOtaUpdate()
+    setOtaBusy(false)
+    setUpdateInfo(result.info)
+    setOtaMessage(result.message)
+    if (result.status === 'downloaded') setOtaReady(true)
+    if (result.status === 'error') setOtaError(result.message)
+  }
+
+  const applyUpdate = async () => {
+    setOtaBusy(true)
+    setOtaError(null)
+    try {
+      await reloadAfterUpdate()
+    } catch (error) {
+      setOtaBusy(false)
+      setOtaError(errorText(error, 'Could not reload into the new update. Close and reopen AURA to apply it.'))
+    }
+  }
 
   const status = aura.visionStatus
   const loadingModel = status?.phase === 'loading' || status?.phase === 'checking'
@@ -100,8 +138,9 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
             <AppButton label="Prepare model now" variant="secondary" onPress={() => void aura.prepareLocalModel()} />
           ) : null}
           <Text style={styles.finePrint}>
-            Model files are distributed by the QVAC runtime from {ACTIVE_MODEL.source.replace('https://', '')}. Images
-            sent for analysis stay on this phone; the runtime reads them from AURA’s private app storage.
+            Model files are distributed once by the QVAC runtime from {ACTIVE_MODEL.source.replace('https://', '')} and
+            cached in AURA’s private app documents. App updates and OTA JS updates reuse this cache, so you do not
+            re-download the model for every update. Images sent for analysis stay on this phone.
           </Text>
         </Card>
 
@@ -199,6 +238,41 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
           </Text>
         </Card>
 
+        <Card style={{ gap: 12 }}>
+          <SectionTitle
+            title="App updates (over the air)"
+            subtitle="JS and UI updates via EAS Update, without rebuilding."
+            right={
+              <Badge
+                label={updateInfo.enabled ? 'OTA ON' : 'OTA OFF'}
+                tone={updateInfo.enabled ? 'info' : 'offline'}
+              />
+            }
+          />
+          <Text style={styles.smallText}>
+            {updateInfo.enabled
+              ? `Channel ${updateInfo.channel ?? 'default'}${updateInfo.runtimeVersion ? ` · runtime ${updateInfo.runtimeVersion}` : ''}${updateInfo.updateId ? ` · update ${updateInfo.updateId.slice(0, 8)}` : ' · embedded build'}. Updates replace only the JS bundle; the cached model and conversations are kept.`
+              : 'This build has no update channel configured (local/development or embedded build). Add EXPO_UPDATES_URL and EAS_PROJECT_ID when building with EAS to enable over-the-air JS updates.'}
+          </Text>
+          {otaMessage ? <Text style={styles.smallText}>{otaMessage}</Text> : null}
+          {otaReady ? (
+            <AppButton label="Reload to apply update" onPress={() => void applyUpdate()} loading={otaBusy} />
+          ) : (
+            <AppButton
+              label="Check for updates"
+              variant="secondary"
+              onPress={() => void checkUpdates()}
+              loading={otaBusy}
+              disabled={!updateInfo.enabled}
+            />
+          )}
+          {otaError ? <Text style={styles.errorText}>{otaError}</Text> : null}
+          <Text style={styles.finePrint}>
+            Native dependency changes still require a new EAS build with a higher app version. JavaScript, styling,
+            copy and prompt changes ship as OTA updates on the same runtime version.
+          </Text>
+        </Card>
+
         <Card tone="canvas" style={{ gap: 8 }}>
           <Text style={styles.rowTitle}>About AURA</Text>
           <Text style={styles.smallText}>
@@ -265,6 +339,7 @@ const styles = StyleSheet.create({
   keyLabel: { color: c.textFaint, fontSize: 12, width: 96, paddingTop: 1 },
   keyValue: { color: c.text, fontSize: 12.5, lineHeight: 18, flex: 1, fontWeight: '600' },
   smallText: { color: c.textMuted, fontSize: 13, lineHeight: 19 },
+  errorText: { color: c.danger, fontSize: 12.5, lineHeight: 18 },
   finePrint: { color: c.textFaint, fontSize: 11.5, lineHeight: 17 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowTitle: { color: c.text, fontSize: 14, fontWeight: '700' },

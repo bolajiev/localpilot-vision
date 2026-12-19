@@ -1,12 +1,14 @@
 import { app, BrowserWindow, Menu, shell } from 'electron'
 import { existsSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
-import { loadAppConfig, repositoryRoot } from './config'
+import { loadAppConfig, repositoryRoot, resolveModelId } from './config'
 import { registerIpcHandlers } from './ipc'
+import { ModelManager } from './model-manager'
 import { SessionStore } from './session-store'
 import { LocalStore, ensureDir, tempDir } from './store'
+import { UpdateManager } from './update-manager'
 import { VisionEngine } from './vision-engine'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -139,19 +141,47 @@ async function start(): Promise<void> {
   ensureDir(tempDir())
 
   const sessionStore = new SessionStore()
-  const config = loadAppConfig({ secureStorageAvailable: sessionStore.secureStorageAvailable() })
+  const modelManager = new ModelManager({
+    modelId: resolveModelId(),
+    userDataDir: app.getPath('userData'),
+    resourcesDir: app.isPackaged ? process.resourcesPath : null,
+    devDirs: app.isPackaged
+      ? []
+      : [
+          join(repositoryRoot(), '.models'),
+          resolve(process.cwd(), '.models'),
+          resolve(process.cwd(), '../../.models')
+        ],
+    broadcast
+  })
+  const buildConfig = () =>
+    loadAppConfig({
+      secureStorageAvailable: sessionStore.secureStorageAvailable(),
+      resolvedModel: modelManager.getResolvedPaths()
+    })
+  const config = buildConfig()
   const localStore = new LocalStore()
-  engine = new VisionEngine(config, broadcast)
+  engine = new VisionEngine(config, broadcast, () => modelManager.getResolvedPaths())
+  const updates = new UpdateManager({
+    currentVersion: config.appVersion,
+    isPackaged: app.isPackaged,
+    updateUrl: process.env.AURA_UPDATE_URL,
+    resourcesDir: app.isPackaged ? process.resourcesPath : null,
+    broadcast
+  })
 
   registerIpcHandlers({
-    config,
+    getConfig: buildConfig,
     vision: engine,
     store: localStore,
-    session: sessionStore
+    session: sessionStore,
+    models: modelManager,
+    updates
   })
 
   configureMenu()
   mainWindow = createWindow()
+  updates.scheduleAutoCheck()
 }
 
 const gotLock = app.requestSingleInstanceLock()

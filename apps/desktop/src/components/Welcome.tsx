@@ -1,6 +1,8 @@
 import { CAPABILITIES, CAPABILITY_ORDER } from '@aura/core'
 import type { CapabilityPreset } from '@aura/schemas'
 import type { VisionStatusPayload } from '../../electron/shared/ipc'
+import type { ModelsController } from '../hooks/useRuntime'
+import { formatBytes } from '../lib/format'
 import { Icon, type IconName } from './Icons'
 
 interface WelcomeProps {
@@ -9,6 +11,7 @@ interface WelcomeProps {
   preparing: boolean
   prepareError: string | null
   onPrepare: () => void
+  models: ModelsController
   onStart: (preset: CapabilityPreset) => void
   onOpenSync: () => void
   syncConfigured: boolean
@@ -28,6 +31,7 @@ export function Welcome({
   preparing,
   prepareError,
   onPrepare,
+  models,
   onStart,
   onOpenSync,
   syncConfigured,
@@ -35,6 +39,10 @@ export function Welcome({
   modelId
 }: WelcomeProps) {
   const loading = preparing || visionStatus?.phase === 'loading'
+  const modelState = models.state
+  const needsDownload = Boolean(modelState && !modelState.ready)
+  const downloading = Boolean(modelState?.downloading)
+  const progress = modelState?.progress
 
   return (
     <div className="welcome">
@@ -90,34 +98,63 @@ export function Welcome({
             </div>
             <p>
               Analysis runs on this machine with QVAC and {modelId}. Images are not sent to a cloud
-              vision API. The model loads the first time you ask a question.
+              vision API. Model files are downloaded once into your app data folder and reused after
+              app updates — they are never bundled into every update.
             </p>
             <div className="setup-status">
               <span
                 className={`status-dot ${
-                  visionReady ? 'status-dot-on' : visionStatus?.phase === 'error' ? 'status-dot-error' : 'status-dot-idle'
+                  downloading || needsDownload
+                    ? 'status-dot-idle'
+                    : visionReady
+                      ? 'status-dot-on'
+                      : visionStatus?.phase === 'error'
+                        ? 'status-dot-error'
+                        : 'status-dot-idle'
                 }`}
                 aria-hidden="true"
               />
               <span>
-                {loading
-                  ? visionStatus?.message || 'Loading the local model…'
-                  : visionReady
-                    ? `${modelId} is loaded and ready`
-                    : visionStatus?.phase === 'error' && visionStatus.errorCode
-                      ? visionStatus.message
-                      : `${modelId} is not loaded yet`}
+                {downloading
+                  ? `${modelId} downloading${progress ? ` · ${Math.round(progress.percent)}%` : ''} (${progress ? `${formatBytes(progress.receivedBytes)} / ${formatBytes(progress.totalBytes)}` : formatBytes(modelState?.totalBytes ?? 0)})`
+                  : loading
+                    ? visionStatus?.message || 'Loading the local model…'
+                    : visionReady
+                      ? `${modelId} is loaded and ready`
+                      : needsDownload
+                        ? `${modelId} is not cached yet · one-time download ${formatBytes(modelState?.totalBytes ?? 0)}`
+                        : visionStatus?.phase === 'error' && visionStatus.errorCode
+                          ? visionStatus.message
+                          : `${modelId} is not loaded yet`}
               </span>
             </div>
+            {progress ? (
+              <div className="progress" aria-label="Model download progress">
+                <div className="progress-fill" style={{ width: `${Math.max(0, Math.min(100, progress.percent))}%` }} />
+              </div>
+            ) : null}
             {prepareError ? <p className="inline-error">{prepareError}</p> : null}
-            <button
-              type="button"
-              className="btn btn-secondary btn-small"
-              onClick={onPrepare}
-              disabled={loading || visionReady}
-            >
-              {loading ? 'Loading model…' : visionReady ? 'Model ready' : 'Load model now'}
-            </button>
+            {models.error ? <p className="inline-error">{models.error}</p> : null}
+            {needsDownload ? (
+              downloading ? (
+                <button type="button" className="btn btn-secondary btn-small" onClick={() => void models.cancel()}>
+                  Cancel download
+                </button>
+              ) : (
+                <button type="button" className="btn btn-primary btn-small" onClick={() => void models.download()}>
+                  Download model ({formatBytes(modelState?.totalBytes ?? 0)})
+                </button>
+              )
+            ) : (
+              <button
+                type="button"
+                className="btn btn-secondary btn-small"
+                onClick={onPrepare}
+                disabled={loading || visionReady || downloading}
+              >
+                {loading ? 'Loading model…' : visionReady ? 'Model ready' : 'Load model now'}
+              </button>
+            )}
           </section>
 
           <section className="setup-card" aria-label="Cross-device handoff">

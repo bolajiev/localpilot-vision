@@ -32,7 +32,8 @@ export class VisionEngine {
 
   constructor(
     private readonly config: AppConfig,
-    private readonly broadcast: Broadcast
+    private readonly broadcast: Broadcast,
+    private readonly resolveModelPaths?: () => { modelPath: string | null; projectionPath: string | null }
   ) {
     this.deviceLabel = `${config.platform}-${config.vision.device}`
     this.runtimeLabel = config.vision.runtime
@@ -41,11 +42,15 @@ export class VisionEngine {
   private ensureService(): VisionService {
     if (this.service) return this.service
     const vision = this.config.vision
-    const useLocalFiles = Boolean(vision.modelPath && vision.projectionPath)
+    const modelPaths = this.resolveModelPaths?.() ?? {
+      modelPath: vision.modelPath,
+      projectionPath: vision.projectionPath
+    }
+    const useLocalFiles = Boolean(modelPaths.modelPath && modelPaths.projectionPath)
     const provider = new QvacVisionProvider({
       modelId: vision.modelId as AuraModelId,
-      modelSrc: useLocalFiles ? (vision.modelPath ?? undefined) : undefined,
-      projectionModelSrc: useLocalFiles ? (vision.projectionPath ?? undefined) : undefined,
+      modelSrc: useLocalFiles ? (modelPaths.modelPath ?? undefined) : undefined,
+      projectionModelSrc: useLocalFiles ? (modelPaths.projectionPath ?? undefined) : undefined,
       device: vision.device === 'gpu' ? 'gpu' : 'cpu',
       ctxSize: MODEL_CONTEXT_SIZE,
       imageMinTokens: 64,

@@ -63,9 +63,11 @@ SDK handles, filesystem tokens, or Node APIs.
 | Module | Responsibility |
 | --- | --- |
 | `index.ts` | Single-instance Electron lifecycle, 1360×880 window, menu (`New Conversation` broadcast), navigation/webview blocking, graceful `before-quit` engine disposal with an 8 s deadline. Loads `.env` if present. |
-| `config.ts` | Resolves app config: local model/projection paths (`.models/` in dev, `resources/models/` packaged, env overrides), `AURA_MODEL_ID` (850M default, 490M explicit), device (`cpu` default, `gpu` opt-in), sync configured flag, device name/platform, OS secure-storage availability. |
+| `config.ts` | Resolves app config: local model/projection paths supplied by `ModelManager` (env → persistent `<userData>/models` → legacy resources → dev `.models`), `AURA_MODEL_ID` (850M default, 490M explicit), device (`cpu` default, `gpu` opt-in), sync configured flag, device name/platform, OS secure-storage availability. |
+| `model-manager.ts` | Resolves model files (env → persistent `<userData>/models` cache → legacy `resources/models` → dev `.models`); one-time HTTPS download with streaming progress, byte/SHA-256 verification, atomic rename, cancel; emits `models:state`. |
+| `update-manager.ts` | Packaged-build desktop auto-update via `electron-updater` (`AURA_UPDATE_URL` generic feed or packaged `app-update.yml`); check/download/restart-and-install state and events (`updates:state`); disabled safely in dev. |
 | `vision-engine.ts` | Owns one `QvacVisionProvider`/`VisionService`; validates analysis requests (preset, question length ≤ 4000, 1–4 image paths, ≤16 history items, path allowlist), broadcasts status/token events, supports cancel/dispose. Uses 8192 context, 1024 image max tokens, predict 640, 600 s timeout. |
-| `ipc.ts` | Registers all `ipcMain.handle` channels and wraps errors in `{__auraError, error: AuraErrorShape}` envelopes; rejects malformed inputs. |
+| `ipc.ts` | Registers all `ipcMain.handle` channels (`app`, `vision`, `capture`, `files`, `safe`, `session`, `store`, `models`, `updates`) and wraps errors in `{__auraError, error: AuraErrorShape}` envelopes; rejects malformed inputs. |
 | `store.ts` | Atomic JSON local store (`aura-store.json`, mode 0600) validated with Zod; corrupt files are quarantined (`*.corrupt-<ts>`) and recreated; attachments in `attachments/<conversationId>/`, notes in `notes/`, cleared by `clearLocalData` preserving device id. |
 | `session-store.ts` | Persists Supabase session tokens with Electron `safeStorage` only when a real OS backend exists; Linux `basic_text` is treated as insecure and tokens stay memory-only (`{persisted:false}`). Files are written mode 0600. |
 | `file-access.ts` | Allowlist set populated only by user picks/captures/persisted attachments; MIME sniffed from magic bytes (PNG/JPEG/WebP), 25 MB limit, filename sanitizing, temp capture cleanup; rejects arbitrary path reads/deletes. |
@@ -74,7 +76,8 @@ SDK handles, filesystem tokens, or Node APIs.
 
 **Preload** (`electron/preload/index.ts`) exposes `getConfig`, `vision`,
 `capture`, `files`, `safe`, `session`, `store`, `clearLocalData`,
-`onMenuNewConversation`. On an IPC error envelope it rejects with the plain
+`onMenuNewConversation`, `models` (cache state/download/cancel), and `updates`
+(OTA check/download/install). On an IPC error envelope it rejects with the plain
 frozen envelope rather than a custom Error, because Electron's `contextBridge`
 does not preserve custom Error properties; `getErrorInfo()` in the renderer
 decodes it into `{message (user-facing), code, retryable}`.
@@ -100,8 +103,11 @@ runtime, device, duration, error code) are stored in `runs` for Diagnostics.
 **Build.** Vite builds the renderer (`dist/`, sourcemaps, `base: './'`);
 `scripts/build-electron.mjs` bundles main (ESM `.mjs`) and preload (CJS `.cjs`)
 with esbuild, externalizing `electron` and `@qvac/sdk`. `electron-builder`
-config targets NSIS (Windows) and AppImage (Linux), shipping `.models/**/*.gguf`
-under `resources/models/` and unpacking `@qvac`/bare native modules.
+config targets NSIS (Windows) and AppImage (Linux) with a generic auto-update
+publish feed (placeholder URL overridable by `AURA_UPDATE_URL`). Model GGUF files
+are intentionally **not** bundled: `ModelManager` downloads them once into
+`<userData>/models` with SHA-256 verification. `@qvac`/bare native modules are
+unpacked from asar. `electron-updater` is bundled into the main process bundle.
 
 ## Mobile architecture
 
@@ -129,6 +135,11 @@ under `resources/models/` and unpacking `@qvac`/bare native modules.
   downloads shared images via short-lived signed URLs. `expo-clipboard` handles
   explicit text copy from a message; `expo-sharing` is declared as a peer for
   future export flows but is not currently invoked.
+- **Updates** (`src/services/updates.ts`) wraps `expo-updates`
+  (`checkForUpdateAsync`, `fetchUpdateAsync`, `reloadAsync`); `app.config.js`
+  adds the update URL/runtimeVersion/channel config from env when building with
+  EAS, and `eas.json` defines preview (APK) and production (AAB) profiles. The
+  QVAC model cache lives under `Paths.document` and survives OTA JS updates.
 - **Pairing** scans an `aura://pair?...` QR payload that carries only a
   short-lived one-time pairing token + session metadata (never access tokens or
   service keys).

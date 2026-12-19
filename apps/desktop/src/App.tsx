@@ -22,6 +22,7 @@ import { Sidebar } from './components/Sidebar'
 import { Toasts } from './components/Toasts'
 import { Welcome } from './components/Welcome'
 import { useLocalStore } from './hooks/useLocalStore'
+import { useAppUpdates, useModelManager } from './hooks/useRuntime'
 import { useSync } from './hooks/useSync'
 import { useVision } from './hooks/useVision'
 import { formatBytes, getErrorInfo, uiId } from './lib/format'
@@ -79,6 +80,8 @@ function LoadingScreen({ label }: { label: string }) {
 export function App() {
   const { data, dataRef, update, replace, saveState, loadError } = useLocalStore()
   const vision = useVision()
+  const models = useModelManager()
+  const updates = useAppUpdates()
   const [config, setConfig] = useState<AppConfig | null>(null)
   const [configError, setConfigError] = useState<string | null>(null)
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -155,6 +158,13 @@ export function App() {
   useEffect(() => {
     loadConfig()
   }, [loadConfig])
+
+  const modelReadyRef = useRef(false)
+  useEffect(() => {
+    const ready = Boolean(models.state?.ready)
+    if (ready && !modelReadyRef.current) loadConfig()
+    modelReadyRef.current = ready
+  }, [models.state?.ready, loadConfig])
 
   // --- Theme + document title ---------------------------------------------
   useEffect(() => {
@@ -935,6 +945,7 @@ export function App() {
             preparing={false}
             prepareError={vision.prepareError}
             onPrepare={() => void vision.prepare()}
+            models={models}
             onStart={startConversation}
             onOpenSync={() => openSettings('sync')}
             syncConfigured={sync.configured}
@@ -1006,6 +1017,8 @@ export function App() {
           update={update}
           sync={sync}
           vision={vision}
+          models={models}
+          updates={updates}
           initialTab={settingsState.tab}
           onClose={() => setSettingsState((previous) => ({ ...previous, open: false }))}
           onOpenPair={() => {

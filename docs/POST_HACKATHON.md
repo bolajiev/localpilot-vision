@@ -13,7 +13,7 @@ currently unverified or intentionally narrow.
   handoff, and explicit attachment sharing. Record model/runtime/latency per
   device as required by the spec's "prove inference early".
 - **Windows:** build and sign the NSIS installer on Windows CI, install and
-  launch it, verify bundled `.models` resolution, DPAPI session persistence,
+  launch it, verify the one-time `<userData>/models` cache/download and that updates keep it, live auto-update from a signed `latest.yml` feed, DPAPI session persistence,
   GPU/CPU backend options, screen capture over multi-monitor/DPI, clipboard
   behavior, and handoff with a physical Android device.
 - **Live Supabase:** deploy migrations + Edge Function to a staging project and

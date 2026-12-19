@@ -76,10 +76,17 @@ is in this repo; the remaining actions are listed in the checklist below.
 > a cropped error screenshot—show original model output, corrections, timings
 > and honest failure notes.
 >
+> **Update path:** Android builds use Expo/EAS with `expo-updates` OTA JS
+> updates and QVAC's persistent app-document model cache; the Electron desktop
+> app downloads VisionPsy2 once into user data (SHA-256 verified, no model in
+> installers) and auto-updates via electron-updater (`latest.yml` feed) while
+> keeping conversations and the model cache.
+>
 > **What we reused:** QVAC SDK 0.27.0 and VisionPsy2-850M (Q4_K_M + Q8_0
 > projector, Apache-2.0); Supabase (Auth, Postgres + RLS, private Storage);
-> Expo/React Native; Electron; React; Zod; Vite/Vitest; standard testing and
-> packaging tools. Synthetic evaluation images were authored for this project.
+> Expo/React Native + EAS Update; Electron + electron-updater; React; Zod;
+> Vite/Vitest; standard testing and packaging tools. Synthetic evaluation
+> images were authored for this project.
 
 ## What each tool did
 
@@ -91,13 +98,13 @@ is in this repo; the remaining actions are listed in the checklist below.
 | **Electron + React + Vite** | Windows/Linux/macOS desktop app: main-process QVAC engine, narrow preload IPC, local JSON store, safeStorage session handling, explicit screen capture, accessible modals, diagnostics. |
 | **Zod + shared TypeScript packages** | Single schema/validation contract, versioned prompts, conversation/edit rules, attachment consent, safe-action policy, sync conflict merge/outbox. |
 | **Python + Pillow** | Generates the three original synthetic evaluation images deterministically (`scripts/generate-eval-images.py`). |
-| **Vitest, Testing Library, Playwright + Xvfb** | Automated tests (78), desktop Electron smoke (10 checks), reproducible evaluation runner (`scripts/run-evaluation.ts`). |
+| **Vitest, Testing Library, Playwright + Xvfb** | Automated tests (83), desktop Electron smoke (11 checks), reproducible evaluation runner (`scripts/run-evaluation.ts`). |
 
 ## Judging rubric mapping (100 points)
 
 | Criterion | Points | How AURA addresses it | Evidence |
 | --- | --- | --- | --- |
-| Task completion | 40 | End-to-end phone/desktop flow: attach photo/document/screenshot → local VisionPsy2 answer → edit/original → follow-up → optional handoff. 78 automated tests, Electron smoke 10/10, real 3-case model run. | `tests/`, `evaluation/outputs/desktop-smoke.json`, `README.md` |
+| Task completion | 40 | End-to-end phone/desktop flow: attach photo/document/screenshot → local VisionPsy2 answer → edit/original → follow-up → optional handoff. 83 automated tests, Electron smoke 11/11, real 3-case model run. | `tests/`, `evaluation/outputs/desktop-smoke.json`, `README.md` |
 | What VisionPsy2 contributes | 25 | VisionPsy2 is the sole reasoning engine; versioned honesty/uncertainty prompts, streaming/cancel, real metadata, no fallback model or cloud vision. | `packages/ai`, `docs/AI_PIPELINE.md`, `evaluation/outputs/qvac-eval.json` |
 | Repeatability | 20 | Clean npm workspaces setup, pinned SDK/model hashes, `.env.example`, SQL migrations, reproducible evaluation runner and smoke command, documented devices/settings/limitations. | `README.md`, `docs/TEST_PROTOCOL.md`, `scripts/` |
 | Difficult cases | 10 | Blurry label (B) and cropped/incomplete screenshot (C); real failures preserved, human corrections and rubric counts shown; no invented numbers/names. | `evaluation/RESULTS.md`, root `RESULTS.md` |
