@@ -341,7 +341,7 @@ export function useSync(deps: SyncDeps) {
       errorCorrectionLevel: 'M',
       margin: 1,
       width: 340,
-      color: { dark: '#0d1218', light: '#ffffff' }
+      color: { dark: '#080808', light: '#ffffff' }
     })
     setPairing({
       session: created.session,

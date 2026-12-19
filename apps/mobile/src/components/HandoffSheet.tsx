@@ -230,7 +230,7 @@ export function HandoffSheet({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(5, 8, 12, 0.82)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.82)', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: c.surface,
     borderTopLeftRadius: 24,
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
     borderColor: c.border,
     backgroundColor: c.canvas
   },
-  optionRowSelected: { borderColor: 'rgba(228, 179, 99, 0.6)', backgroundColor: 'rgba(228, 179, 99, 0.08)' },
+  optionRowSelected: { borderColor: 'rgba(245, 245, 243, 0.6)', backgroundColor: 'rgba(245, 245, 243, 0.08)' },
   optionTitle: { color: c.text, fontSize: 13.5, fontWeight: '600' },
   optionSub: { color: c.textFaint, fontSize: 11.5, lineHeight: 16, marginTop: 1 },
   radio: {
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     padding: 11,
     borderRadius: 12,
     backgroundColor: c.accentMuted,
-    borderColor: 'rgba(228, 179, 99, 0.3)',
+    borderColor: 'rgba(245, 245, 243, 0.3)',
     borderWidth: 1
   },
   consentText: { color: c.text, fontSize: 12.5, lineHeight: 18 },
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   gateText: { color: c.textMuted, fontSize: 13, lineHeight: 19 },
   errorBox: {
     backgroundColor: c.dangerMuted,
-    borderColor: 'rgba(239, 138, 130, 0.3)',
+    borderColor: 'rgba(245, 245, 243, 0.3)',
     borderWidth: 1,
     borderRadius: 10,
     padding: 10

@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: c.accentMuted,
     borderWidth: 1,
-    borderColor: 'rgba(228, 179, 99, 0.35)',
+    borderColor: 'rgba(245, 245, 243, 0.35)',
     marginBottom: 6
   },
   bootTitle: { color: c.text, fontSize: 22, fontWeight: '800', letterSpacing: 3 },
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(239, 138, 130, 0.3)',
+    borderColor: 'rgba(245, 245, 243, 0.3)',
     backgroundColor: c.dangerMuted,
     maxWidth: 320
   },

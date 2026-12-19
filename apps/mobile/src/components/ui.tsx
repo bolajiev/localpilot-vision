@@ -66,7 +66,7 @@ export function AppButton({
     variant === 'primary'
       ? c.onAccent
       : variant === 'danger'
-        ? '#1f0705'
+        ? c.onAccent
         : variant === 'dangerGhost'
           ? c.danger
           : variant === 'ghost'
@@ -109,9 +109,9 @@ export function Card({
       : tone === 'canvas'
         ? { backgroundColor: c.canvas }
         : tone === 'accent'
-          ? { backgroundColor: c.accentMuted, borderColor: 'rgba(228, 179, 99, 0.32)' }
+          ? { backgroundColor: c.accentMuted, borderColor: 'rgba(245, 245, 243, 0.32)' }
           : tone === 'danger'
-            ? { backgroundColor: c.dangerMuted, borderColor: 'rgba(239, 138, 130, 0.32)' }
+            ? { backgroundColor: c.dangerMuted, borderColor: 'rgba(245, 245, 243, 0.32)' }
             : {}
   return <View style={[styles.card, toneStyle, style]}>{children}</View>
 }
@@ -120,12 +120,12 @@ type BadgeTone = 'local' | 'accent' | 'muted' | 'danger' | 'info' | 'offline'
 
 export function Badge({ label, tone = 'muted' }: { label: string; tone?: BadgeTone }) {
   const palette: Record<BadgeTone, { bg: string; fg: string; border: string }> = {
-    local: { bg: c.localMuted, fg: c.local, border: 'rgba(127, 200, 169, 0.3)' },
-    accent: { bg: c.accentMuted, fg: c.accent, border: 'rgba(228, 179, 99, 0.34)' },
+    local: { bg: c.localMuted, fg: c.local, border: 'rgba(217, 217, 213, 0.3)' },
+    accent: { bg: c.accentMuted, fg: c.accent, border: 'rgba(245, 245, 243, 0.34)' },
     muted: { bg: c.surfaceHover, fg: c.textMuted, border: c.border },
-    danger: { bg: c.dangerMuted, fg: c.danger, border: 'rgba(239, 138, 130, 0.34)' },
-    info: { bg: 'rgba(135, 182, 232, 0.14)', fg: c.info, border: 'rgba(135, 182, 232, 0.3)' },
-    offline: { bg: 'rgba(115, 132, 151, 0.16)', fg: c.textMuted, border: 'rgba(115, 132, 151, 0.3)' }
+    danger: { bg: c.dangerMuted, fg: c.danger, border: 'rgba(245, 245, 243, 0.34)' },
+    info: { bg: 'rgba(207, 207, 203, 0.14)', fg: c.info, border: 'rgba(207, 207, 203, 0.3)' },
+    offline: { bg: 'rgba(118, 118, 114, 0.16)', fg: c.textMuted, border: 'rgba(118, 118, 114, 0.3)' }
   }
   const tonePalette = palette[tone]
   return (
@@ -172,9 +172,9 @@ export function Banner({
 }) {
   const palette = {
     info: { bg: c.surfaceRaised, border: c.border, fg: c.info },
-    success: { bg: c.localMuted, border: 'rgba(127, 200, 169, 0.32)', fg: c.local },
-    warning: { bg: 'rgba(231, 178, 95, 0.12)', border: 'rgba(231, 178, 95, 0.34)', fg: c.warning },
-    danger: { bg: c.dangerMuted, border: 'rgba(239, 138, 130, 0.34)', fg: c.danger }
+    success: { bg: c.localMuted, border: 'rgba(217, 217, 213, 0.32)', fg: c.local },
+    warning: { bg: 'rgba(232, 232, 228, 0.12)', border: 'rgba(232, 232, 228, 0.34)', fg: c.warning },
+    danger: { bg: c.dangerMuted, border: 'rgba(245, 245, 243, 0.34)', fg: c.danger }
   }[tone]
   return (
     <View style={[styles.banner, { backgroundColor: palette.bg, borderColor: palette.border }]}>
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
   presetCaption: { color: c.textFaint, fontSize: 12, lineHeight: 17 },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(5, 8, 12, 0.78)',
+    backgroundColor: 'rgba(0, 0, 0, 0.78)',
     justifyContent: 'center',
     padding: 20
   },
@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 10,
     borderWidth: 1,
-    borderColor: 'rgba(239, 138, 130, 0.3)'
+    borderColor: 'rgba(245, 245, 243, 0.3)'
   },
   sheetActions: { flexDirection: 'row', gap: 10 },
   toastStack: {

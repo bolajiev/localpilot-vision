@@ -124,7 +124,7 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
               value={syncEnabled}
               disabled={!aura.syncConfigured}
               onValueChange={aura.setSyncEnabled}
-              trackColor={{ false: c.surfaceHover, true: 'rgba(228, 179, 99, 0.45)' }}
+              trackColor={{ false: c.surfaceHover, true: 'rgba(245, 245, 243, 0.45)' }}
               thumbColor={syncEnabled ? c.accent : c.textMuted}
             />
           </View>

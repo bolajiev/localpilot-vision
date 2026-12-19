@@ -1,10 +1,16 @@
 # AURA
 
 **One visual AI assistant across your phone and computer.** AURA is a local-first
-visual assistant built for the QVAC VisionPsy2 Hackathon (Everyday Apps track).
-It runs **QVAC VisionPsy2-850M** locally for image understanding, document
-reading, and screenshot help, and carries a conversation — with explicit consent
-over images — between Android and Windows/Linux desktop.
+visual assistant built for the **[VisionPsy Hackathon: Build Agents That See](https://dorahacks.io/hackathon/visionpsy/detail)**
+(Tether, online 11–17 January 2027) — **Track 01 · Everyday apps**. It runs
+**QVAC VisionPsy2-850M** locally for image understanding, document reading, and
+screenshot help, and carries a conversation — with explicit consent over images
+— between Android and Windows/Linux desktop.
+
+Submission alignment, the ready-to-paste project blurb, a two-minute demo
+storyboard, and remaining user actions (public repo link + demo video upload)
+are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
+**[RESULTS.md](RESULTS.md)**.
 
 > **Verification status in this environment (honest summary).** The repository
 > was built and verified on a headless Linux x64 VPS with no physical Android
@@ -43,8 +49,10 @@ over images — between Android and Windows/Linux desktop.
   and copy a single-line suggested command **without executing it**. Every
   action is previewed and confirmed; there is no shell execution, UI automation,
   form submission, or destructive action.
-- **Accessible desktop UI** — dark-first calm visual system, custom focus-trapped
-  modals (Escape closes only the top dialog), mobile bottom-tab navigation.
+- **Polished monochrome UI** — black-and-white design tokens shared by desktop
+  and mobile (near-black ink default + light paper theme, white accent, hairline
+  borders, no colour reliance), custom focus-trapped modals (Escape closes only
+  the top dialog), mobile bottom-tab navigation.
 
 ## Repository layout
 
@@ -58,7 +66,7 @@ aura/
 │   ├── core/           Prompts, presets, conversation/message rules, consent, safety, errors
 │   ├── ai/             VisionProvider interface, QVAC VisionPsy2 provider, VisionService, model catalog
 │   ├── sync/           Sync envelopes, conflict merge, outbox, Supabase client/service
-│   └── ui-tokens/      Shared design tokens
+│   └── ui-tokens/      Shared monochrome black-and-white design tokens (dark + light)
 ├── supabase/
 │   ├── migrations/     Postgres tables, RLS, pairing/edit/delete RPCs, private storage bucket
 │   ├── seed.sql        No demo secrets/accounts
@@ -66,7 +74,9 @@ aura/
 ├── evaluation/         Synthetic cases, real model outputs, RESULTS.md, artifacts
 ├── scripts/            run-evaluation.ts, desktop-smoke.mjs, generate-eval-images.py
 ├── tests/              Vitest + Testing Library suite
-├── docs/               ARCHITECTURE, DECISIONS, AI_PIPELINE, SECURITY, TEST_PROTOCOL, POST_HACKATHON
+├── docs/               HACKATHON, ARCHITECTURE, DECISIONS, AI_PIPELINE, SECURITY, TEST_PROTOCOL, POST_HACKATHON
+├── RESULTS.md          Short DoraHacks results entry (links to evaluation/RESULTS.md)
+├── evaluation/RESULTS.md  Full three-case report with images, outputs, corrections, metrics
 ├── .env.example        Placeholder-only environment template
 └── README.md
 ```
@@ -235,12 +245,13 @@ npm run smoke:desktop                   # requires: npm run build; uses xvfb-run
 `smoke:desktop` launches the built Electron app, checks renderer isolation,
 preload API surface, local model config, session non-persistence without OS
 keychain, IPC error envelopes/allowlists, safe note action, conversation
-creation/preset persistence, Settings diagnostics, and writes screenshots +
-`evaluation/outputs/desktop-smoke.json`.
+creation/preset persistence, Settings diagnostics, monochrome dark/light theme
+switching, and writes screenshots + `evaluation/outputs/desktop-smoke.json`.
 
 ## Evaluation summary
 
-See **[evaluation/RESULTS.md](evaluation/RESULTS.md)** for all required fields
+Start with **[RESULTS.md](RESULTS.md)** for the short hackathon-facing summary
+and see **[evaluation/RESULTS.md](evaluation/RESULTS.md)** for all required fields
 (case IDs, synthetic image provenance/permission, device, model/runtime, exact
 prompts, original outputs, expected answers, final app output, human
 corrections, inference times, uncertainty handling, improvements) and metrics.
@@ -262,7 +273,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Real local VisionPsy2-850M inference | **Verified on Linux x64 CPU** | `evaluation/outputs/qvac-eval.json`, `RESULTS.md` |
 | Shared schemas, core logic, safety/consent, sync merge/outbox, QVAC provider adapter, Supabase SQL/RLS invariants, desktop UI and app flows | **Verified by automated tests** | `npm run test` (Vitest) |
 | Desktop production build | **Verified (Vite + esbuild)** | `npm run build` |
-| Desktop Electron launch, renderer/IPC/store/diagnostics smoke | **Verified on Linux under Xvfb** | `evaluation/outputs/desktop-smoke.json`, screenshots |
+| Desktop Electron launch, renderer/IPC/store/diagnostics smoke | **Verified on Linux under Xvfb — 10/10 checks** | `evaluation/outputs/desktop-smoke.json`, dark + light screenshots |
 | Mobile TypeScript typecheck | **Verified** | `npm run typecheck -w @aura/mobile` |
 | Android JS bundle export | **Verified** (Expo export) | `npx expo export --platform android` log (see `docs/TEST_PROTOCOL.md`) |
 | Android native build / install / on-device inference | **Not verified** — no Android SDK/device in environment | — |
@@ -271,6 +282,8 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 
 ## Documentation
 
+- [docs/HACKATHON.md](docs/HACKATHON.md) — VisionPsy Hackathon track alignment, judging map, demo script, submission checklist
+- [RESULTS.md](RESULTS.md) — short hackathon results summary; full report in [evaluation/RESULTS.md](evaluation/RESULTS.md)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system components and data flow
 - [docs/DECISIONS.md](docs/DECISIONS.md) — technical decisions and trade-offs
 - [docs/AI_PIPELINE.md](docs/AI_PIPELINE.md) — QVAC provider, prompts, history, errors, evaluation

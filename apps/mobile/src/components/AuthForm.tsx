@@ -148,14 +148,14 @@ const styles = StyleSheet.create({
   help: { color: c.textMuted, fontSize: 13, lineHeight: 19 },
   errorBox: {
     backgroundColor: c.dangerMuted,
-    borderColor: 'rgba(239, 138, 130, 0.3)',
+    borderColor: 'rgba(245, 245, 243, 0.3)',
     borderWidth: 1,
     borderRadius: 10,
     padding: 10
   },
   noticeBox: {
     backgroundColor: c.localMuted,
-    borderColor: 'rgba(127, 200, 169, 0.3)',
+    borderColor: 'rgba(217, 217, 213, 0.3)',
     borderWidth: 1,
     borderRadius: 10,
     padding: 10

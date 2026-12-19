@@ -187,11 +187,14 @@ why, the trade-off, and the current verification status.
 
 ## D13 — Visual design and accessible modals
 
-- **Choice:** custom dark-first `--aura-*` tokens with `#e4b363` accent; custom
-  portal-based `Modal` with focus trap, Escape handled only by the top-most
-  dialog (`modalStack`), focus restoration, backdrop close, and autofocus on the
-  confirm action; mobile custom state navigation with bottom tabs
-  Chats/Devices/Settings and Android back handling.
+- **Choice:** polished black-and-white visual system using `--aura-*` tokens
+  (near-black ink default with white accent, light paper theme with black
+  accent, grayscale semantic tones; no hue-dependent status signalling — labels
+  and icons always accompany state). Custom portal-based `Modal` with focus
+  trap, Escape handled only by the top-most dialog (`modalStack`), focus
+  restoration, backdrop close, and autofocus on the confirm action; mobile
+  custom state navigation with bottom tabs Chats/Devices/Settings and Android
+  back handling. Destructive buttons use an outlined monochrome treatment.
 - **Why:** both platforms share tokens and interaction patterns without
   incompatible heavy UI-kit dependencies; desktop dialogs remain keyboard
   accessible.

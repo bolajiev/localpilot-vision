@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: c.accentMuted,
     borderWidth: 1,
-    borderColor: 'rgba(228, 179, 99, 0.35)'
+    borderColor: 'rgba(245, 245, 243, 0.35)'
   },
   brandName: { color: c.text, fontSize: 15, fontWeight: '800', letterSpacing: 2 },
   brandSub: { color: c.textFaint, fontSize: 11.5, marginTop: 1 },
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: c.accentMuted,
     borderWidth: 1,
-    borderColor: 'rgba(228, 179, 99, 0.28)'
+    borderColor: 'rgba(245, 245, 243, 0.28)'
   },
   presetLabel: { color: c.text, fontSize: 17, fontWeight: '700' },
   presetTagline: { color: c.accent, fontSize: 12.5, fontWeight: '600' },

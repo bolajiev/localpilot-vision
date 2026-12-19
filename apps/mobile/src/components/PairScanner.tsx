@@ -210,7 +210,7 @@ export function PairScanner({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(5, 8, 12, 0.9)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.9)', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: c.surface,
     borderTopLeftRadius: 24,
@@ -243,14 +243,14 @@ const styles = StyleSheet.create({
     height: 190,
     borderRadius: 22,
     borderWidth: 2,
-    borderColor: 'rgba(228, 179, 99, 0.85)'
+    borderColor: 'rgba(245, 245, 243, 0.85)'
   },
   metaLabel: { color: c.textFaint, fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   metaValue: { color: c.text, fontSize: 14, fontWeight: '600' },
   note: { color: c.textMuted, fontSize: 13, lineHeight: 19 },
   errorBox: {
     backgroundColor: c.dangerMuted,
-    borderColor: 'rgba(239, 138, 130, 0.3)',
+    borderColor: 'rgba(245, 245, 243, 0.3)',
     borderWidth: 1,
     borderRadius: 10,
     padding: 10
@@ -263,6 +263,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: c.localMuted,
     borderWidth: 1,
-    borderColor: 'rgba(127, 200, 169, 0.35)'
+    borderColor: 'rgba(217, 217, 213, 0.35)'
   }
 })

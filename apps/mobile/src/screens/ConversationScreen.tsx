@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: c.accentMuted,
     borderWidth: 1,
-    borderColor: 'rgba(228, 179, 99, 0.3)'
+    borderColor: 'rgba(245, 245, 243, 0.3)'
   },
   emptyTitle: { color: c.text, fontSize: 20, fontWeight: '700', textAlign: 'center', letterSpacing: -0.3 },
   emptyText: { color: c.textMuted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
   emptyPrivacy: { color: c.textFaint, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 4 },
   streamingBubble: {
     backgroundColor: c.surface,
-    borderColor: 'rgba(228, 179, 99, 0.35)',
+    borderColor: 'rgba(245, 245, 243, 0.35)',
     borderWidth: 1,
     borderRadius: 16,
     padding: 14,
@@ -609,7 +609,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: 'rgba(5, 8, 12, 0.82)',
+    backgroundColor: 'rgba(0, 0, 0, 0.82)',
     alignItems: 'center',
     justifyContent: 'center'
   },

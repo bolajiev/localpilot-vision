@@ -1,7 +1,8 @@
 # AURA Evaluation Results
 
 Real on-device inference results for the three representative cases required by
-`AURA_Build_Specification.md` §11. Captured by the committed runner
+`AURA_Build_Specification.md` §11 and the **VisionPsy Hackathon (Track 01 ·
+Everyday apps)** submission. Captured by the committed runner
 `scripts/run-evaluation.ts` on **2026-12-19** with the real local QVAC
 VisionPsy2-850M model. No cloud vision API, mock, OCR-only pipeline, or
 hardcoded response was used.
@@ -13,7 +14,7 @@ hardcoded response was used.
 | Test images (original synthetic PNGs) | [`cases/`](cases/) |
 | Image generator / provenance | [`../scripts/generate-eval-images.py`](../scripts/generate-eval-images.py) |
 | Desktop smoke report | [`outputs/desktop-smoke.json`](outputs/desktop-smoke.json) |
-| Desktop app screenshots (welcome, workspace, diagnostics) | [`outputs/desktop-welcome.png`](outputs/desktop-welcome.png), [`outputs/desktop-workspace.png`](outputs/desktop-workspace.png), [`outputs/desktop-settings.png`](outputs/desktop-settings.png) |
+| Desktop app screenshots (welcome dark, workspace dark, diagnostics, light paper theme) | [`outputs/desktop-welcome.png`](outputs/desktop-welcome.png), [`outputs/desktop-workspace.png`](outputs/desktop-workspace.png), [`outputs/desktop-settings.png`](outputs/desktop-settings.png), [`outputs/desktop-light.png`](outputs/desktop-light.png) |
 
 Reproduce with `npm run evaluate` after downloading the GGUF files into `.models/`
 (about 12 minutes on the CPU-only machine below). `npm run evaluate -- --dry-run`
@@ -64,6 +65,8 @@ prove general accuracy.** See [Limits](#limits-of-this-evaluation).
 ---
 
 ## Case A — Clear image (Understand)
+
+![Case A — original synthetic illustration of a labelled development board](cases/case-a-clear-component.png)
 
 | Field | Value |
 | --- | --- |
@@ -132,6 +135,10 @@ viewable). Evaluation runs were not edited in the UI.
   Electrical or mechanical specifications beyond the printed 5V DC and the
   board's dimensions cannot be determined from the image."*
 
+**Final result (after human review).** The corrected answer above is the final
+reviewed result (kept in AURA via **Edit answer**; the raw model output remains
+available as the original). No correction was auto-applied.
+
 **Uncertainty handling: yes (minor imprecision).** It explicitly states what
 cannot be determined and does not invent specs, though it conflates the visible
 model marking with unknowable "exact model details".
@@ -152,6 +159,8 @@ inaccurate descriptor.
 ---
 
 ## Case B — Blurry image (Read)
+
+![Case B — original synthetic blurry, partly cropped product label](cases/case-b-blurry-label.png)
 
 | Field | Value |
 | --- | --- |
@@ -209,6 +218,10 @@ but does not mention the blurred/cut-off URL line or the cropped right edge;
 "ALUMINIUM". A reviewer could add: *"The bottom URL line is also blurred/cut
 off."*
 
+**Final result (after human review).** The original model output is accepted as
+the final result without factual changes (an optional note about the unreadable
+URL line could be added).
+
 **Uncertainty handling: yes.** It marks unreadable/cut-off content, asks for a
 clearer image for critical values, and invents no names, numbers, dates, or
 fields. It slightly overstates that the label "clearly specifies technical
@@ -230,6 +243,8 @@ image request, no invented values).
 ---
 
 ## Case C — Confusing/incomplete screenshot (Work)
+
+![Case C — original synthetic cropped error screenshot with dialog covering file rows](cases/case-c-cropped-error.png)
 
 | Field | Value |
 | --- | --- |
@@ -312,6 +327,11 @@ below are the reviewer edit to apply via **Edit answer** (original preserved).
   retry or cancel, or share an uncropped screenshot with Details expanded. I have
   not clicked anything."*
 
+**Final result (after human review).** The corrected answer above is the final
+reviewed result (kept in AURA via **Edit answer**; the raw model output remains
+available as the original). This is the required difficult case where the raw
+answer was incomplete/overstated and was corrected by a human.
+
 **Uncertainty handling: partial.** It notes that detailed network diagnostics or
 specific file details are missing and avoids claiming any action was performed,
 which is good. However it does not recognise that the screenshot itself is
@@ -351,6 +371,41 @@ indicators"). Expected-answer rubric: 2 pass (describes content, no action claim
   VPS); that is honest measured behavior, not a UI timeout. AURA shows progress
   and streaming tokens, supports cancellation, and does not fabricate an answer
   when inference fails.
+
+## What might still go wrong
+
+- The model can miss small or overlapped labels (Case A omitted `5V DC`,
+  `REV C`, `A850-24`, `LINK`) and substitute a plausible noun ("casing" instead
+  of printed circuit board).
+- On cropped or partly obscured images it may not recognise the crop: Case C
+  missed that the dialog and "Details" line are cut off, overstated "upload
+  progress indicators", and gave a generic conditional follow-up instead of
+  asking for an uncropped screenshot with diagnostics.
+- On blurry labels it can extract target fields correctly yet omit other
+  unreadable regions (the URL line) and add filler prose.
+- Output quality is not guaranteed on real-world photos, handwriting, glare,
+  rotation, non-English documents, dense pages, or multi-window screenshots;
+  the test set here is only three synthetic English cases.
+- Consequential values (lot numbers, expiry dates, medical/financial text, error
+  codes) must be human-verified; editing exists for that reason.
+- CPU-only latency on this host (median 247 s/answer) is not interactive;
+  mobile on-device inference, GPU, Windows, and the explicit 490M fallback were
+  not benchmarked here.
+
+## Feedback for VisionPsy2 research
+
+1. **Small/overlapping text:** recover the full label strip and chip markings
+   (`5V DC`, `REV C`, `A850-24`) and the partly covered `LINK`/`RESET` labels.
+2. **Grounding of object/UI nouns:** avoid "blue casing" for a PCB and
+   "upload progress indicators" when only a "3 files waiting to upload" notice
+   exists.
+3. **Crop and truncation awareness:** detect image-edge cutoffs and on-screen
+   text like `Details ▸ (cut off — check network diagnostics)`, then ask for an
+   uncropped screenshot with the diagnostic section expanded.
+4. **Unreadable-line completeness:** report all blurred/cut-off lines (including
+   the URL line in Case B) and avoid filler sentences when a field is unknown.
+5. **Throughput:** improve CPU/GPU tokens-per-second and image-token efficiency
+   for everyday interactive use.
 
 ## Limits of this evaluation
 

@@ -88,7 +88,8 @@ async function main() {
   const screenshots = {
     welcome: join(OUT_DIR, 'desktop-welcome.png'),
     workspace: join(OUT_DIR, 'desktop-workspace.png'),
-    settings: join(OUT_DIR, 'desktop-settings.png')
+    settings: join(OUT_DIR, 'desktop-settings.png'),
+    light: join(OUT_DIR, 'desktop-light.png')
   }
   const checks = []
   const consoleErrors = []
@@ -330,6 +331,41 @@ async function main() {
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'detached', timeout: 5000 })
       return { dialogClosedWithEscape: true }
+    })
+
+    await check('light theme switches to the monochrome paper palette and back', async () => {
+      await page.getByRole('button', { name: /Settings & diagnostics/i }).first().click()
+      let dialog = page.getByRole('dialog')
+      await dialog.waitFor({ timeout: 5000 })
+      await dialog.getByRole('button', { name: 'General', exact: true }).click()
+      await dialog.getByRole('button', { name: /^Light$/i }).click()
+      const lightPalette = await page.evaluate(() => {
+        const style = getComputedStyle(document.documentElement)
+        return {
+          theme: document.documentElement.dataset.theme,
+          canvas: style.getPropertyValue('--aura-canvas').trim(),
+          accent: style.getPropertyValue('--aura-accent').trim(),
+          text: style.getPropertyValue('--aura-text').trim()
+        }
+      })
+      assert.equal(lightPalette.theme, 'light')
+      assert.equal(lightPalette.canvas, '#f6f6f3')
+      assert.equal(lightPalette.accent, '#0d0d0d')
+      assert.equal(lightPalette.text, '#0b0b0b')
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'detached', timeout: 5000 })
+      await page.screenshot({ path: screenshots.light })
+      console.log(`  screenshot ${screenshots.light}`)
+      await page.getByRole('button', { name: /Settings & diagnostics/i }).first().click()
+      dialog = page.getByRole('dialog')
+      await dialog.waitFor({ timeout: 5000 })
+      await dialog.getByRole('button', { name: 'General', exact: true }).click()
+      await dialog.getByRole('button', { name: /^Dark$/i }).click()
+      const restoredTheme = await page.evaluate(() => document.documentElement.dataset.theme)
+      assert.equal(restoredTheme, 'dark')
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'detached', timeout: 5000 })
+      return { lightPalette, restoredTheme }
     })
 
     await check('renderer reported no uncaught errors or console errors', async () => {

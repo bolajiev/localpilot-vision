@@ -31,7 +31,7 @@ function createWindow(): BrowserWindow {
     minHeight: 660,
     show: false,
     title: 'AURA',
-    backgroundColor: '#0d1218',
+    backgroundColor: '#080808',
     autoHideMenuBar: process.platform !== 'darwin',
     webPreferences: {
       preload: preloadPath,

@@ -149,13 +149,15 @@ kbd {
 }
 
 .btn-danger {
-  background: var(--aura-danger);
-  border-color: var(--aura-danger);
-  color: #1f0705;
+  background: transparent;
+  border-color: var(--aura-border-strong);
+  color: var(--aura-text);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--aura-danger) 86%, white);
+  background: var(--aura-text);
+  border-color: var(--aura-text);
+  color: var(--aura-canvas);
 }
 
 .btn-danger-text {
@@ -2127,8 +2129,8 @@ textarea:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(5, 8, 12, 0.72);
-  color: #f3f6fa;
+  background: var(--aura-overlay);
+  color: var(--aura-text);
   font-size: 13px;
   font-weight: 600;
 }

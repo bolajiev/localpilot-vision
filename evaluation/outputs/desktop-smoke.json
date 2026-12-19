@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-19T15:15:48.647Z",
-  "startedAt": "2026-12-19T15:15:37.640Z",
+  "generatedAt": "2026-12-19T15:52:47.440Z",
+  "startedAt": "2026-12-19T15:52:34.442Z",
   "ok": true,
   "mode": "electron-playwright (xvfb or display)",
   "environment": {
@@ -78,7 +78,7 @@
       "name": "explicit safe actions write only a note inside app data and reject multiline commands",
       "ok": true,
       "detail": {
-        "notePath": "<userData>/notes/Smoke-Note-2026-12-19T15-15-44-039Z.md",
+        "notePath": "<userData>/notes/Smoke-Note-2026-12-19T15-52-40-048Z.md",
         "noteMode": "0600",
         "multilineCommandCode": "VALIDATION_FAILED"
       }
@@ -88,8 +88,8 @@
       "ok": true,
       "detail": {
         "storeFile": "<userData>/aura-store.json",
-        "deviceId": "2fb020f7-dbd2-44cc-9bf5-d84f50e3ae5a",
-        "conversationId": "f1cadcff-8ad1-44d2-9a99-ad771a8106af",
+        "deviceId": "1b35c18e-a1b9-434b-9db8-8012e3b89472",
+        "conversationId": "d968cb88-c984-4d8a-855c-339621f543ab",
         "activePreset": "read",
         "title": "New conversation",
         "storedMode": "600"
@@ -100,6 +100,19 @@
       "ok": true,
       "detail": {
         "dialogClosedWithEscape": true
+      }
+    },
+    {
+      "name": "light theme switches to the monochrome paper palette and back",
+      "ok": true,
+      "detail": {
+        "lightPalette": {
+          "theme": "light",
+          "canvas": "#f6f6f3",
+          "accent": "#0d0d0d",
+          "text": "#0b0b0b"
+        },
+        "restoredTheme": "dark"
       }
     },
     {
@@ -114,6 +127,7 @@
   "screenshots": {
     "welcome": "evaluation/outputs/desktop-welcome.png",
     "workspace": "evaluation/outputs/desktop-workspace.png",
-    "settings": "evaluation/outputs/desktop-settings.png"
+    "settings": "evaluation/outputs/desktop-settings.png",
+    "light": "evaluation/outputs/desktop-light.png"
   }
 }

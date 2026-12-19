@@ -14,7 +14,7 @@ claim tests or device checks that did not run.
 | `npm run test` | **pass — 7 files, 78/78 tests** | Vitest 4, jsdom for desktop UI tests |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
-| `npm run smoke:desktop` | **pass — 9/9 checks** | Electron 39.8.10 built app under Xvfb; report + screenshots |
+| `npm run smoke:desktop` | **pass — 10/10 checks** | Electron 39.8.10 built app under Xvfb; report + dark/light screenshots |
 | `npm run evaluate` | **pass (exit 0)** | Real QVAC VisionPsy2-850M CPU inference, 3 cases, 12 m 12 s |
 | `npm run evaluate -- --dry-run` | **pass** | Prints resolved model paths/settings/prompts, no inference |
 | `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | 1090 modules → 5.2 MB Hermes bundle; warnings only (see §5) |
@@ -61,7 +61,7 @@ itself under `xvfb-run -a -s "-screen 0 1440x960x24"`. It launches
 On root it passes `--no-sandbox` only for Chromium's Chromium-sandbox limitation
 (renderer retains `sandbox: true`).
 
-Result: **9/9 checks passed** (`evaluation/outputs/desktop-smoke.json`):
+Result: **10/10 checks passed** (`evaluation/outputs/desktop-smoke.json`):
 
 1. Renderer loads the AURA welcome screen (`title AURA`).
 2. Renderer is isolated from Node (`require`, `process`, `Buffer`, `ipcRenderer`
@@ -80,16 +80,20 @@ Result: **9/9 checks passed** (`evaluation/outputs/desktop-smoke.json`):
    conversation, preset `read`, 0 messages) with mode `600`.
 8. Settings → Local AI shows `VisionPsy2-850M`, `Local GGUF files`, and runtime
    `@qvac/sdk@0.27.0`; Escape closes the dialog.
-9. Zero uncaught page errors and zero console errors (CSP `frame-ancestors`
-   meta warning was removed).
+9. Light theme switches to the monochrome paper palette (`--aura-canvas
+   #f6f6f3`, `--aura-accent #0d0d0d`, `--aura-text #0b0b0b`, `data-theme=light`)
+   and back to dark, proving both monochrome themes render and persist.
+10. Zero uncaught page errors and zero console errors (CSP `frame-ancestors`
+    meta warning was removed).
 
 Environment captured: Electron 39.8.10, Chromium 142.0.7444.265, Electron Node
 22.22.1, Xvfb display `:99`.
 
 Screenshots (real app under Xvfb, empty conversation state — not staged model
-outputs): `evaluation/outputs/desktop-welcome.png`,
-`evaluation/outputs/desktop-workspace.png`,
-`evaluation/outputs/desktop-settings.png`.
+outputs): `evaluation/outputs/desktop-welcome.png` (dark),
+`evaluation/outputs/desktop-workspace.png` (dark),
+`evaluation/outputs/desktop-settings.png` (diagnostics),
+`evaluation/outputs/desktop-light.png` (light paper theme).
 
 Notes: the smoke does not load or run the model (that would add minutes and is
 covered by the evaluation runner). Native file picker/capture dialogs are not

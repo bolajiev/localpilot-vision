@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1
   },
-  avatarAssistant: { backgroundColor: c.accentMuted, borderColor: 'rgba(228, 179, 99, 0.3)' },
+  avatarAssistant: { backgroundColor: c.accentMuted, borderColor: 'rgba(245, 245, 243, 0.3)' },
   avatarUser: { backgroundColor: c.surfaceHover, borderColor: c.border },
   avatarText: { fontSize: 10, fontWeight: '800' },
   author: { color: c.text, fontSize: 13, fontWeight: '700' },

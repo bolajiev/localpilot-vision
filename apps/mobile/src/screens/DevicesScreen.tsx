@@ -542,13 +542,13 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(228, 179, 99, 0.3)',
-    backgroundColor: 'rgba(228, 179, 99, 0.06)'
+    borderColor: 'rgba(245, 245, 243, 0.3)',
+    backgroundColor: 'rgba(245, 245, 243, 0.06)'
   },
   handoffTitle: { color: c.text, fontSize: 14.5, fontWeight: '700', flexShrink: 1 },
   errorBox: {
     backgroundColor: c.dangerMuted,
-    borderColor: 'rgba(239, 138, 130, 0.3)',
+    borderColor: 'rgba(245, 245, 243, 0.3)',
     borderWidth: 1,
     borderRadius: 10,
     padding: 10
