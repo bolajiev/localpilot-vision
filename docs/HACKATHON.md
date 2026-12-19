@@ -112,9 +112,10 @@ is in this repo; the remaining actions are listed in the checklist below.
 
 **Honest gaps to state in the submission (do not hide):** in the build
 environment there was no physical Android device, no Windows host, and no live
-Supabase project. Real inference, tests, builds, Linux Electron smoke and
-Android JS bundle export were executed; physical-device install/launch, Windows
-packaging and live two-device sync are unverified and documented in
+Supabase project. Real inference, tests, builds, Linux Electron smoke, Android
+JS bundle export, and a successful **EAS cloud preview APK build** were
+executed; physical-device install/launch/on-device inference, Windows packaging
+and live two-device sync are unverified and documented in
 `docs/TEST_PROTOCOL.md` §1/§7 and `docs/POST_HACKATHON.md`.
 
 ## Two-minute demo video storyboard (user must record)
@@ -171,8 +172,11 @@ From the three real cases in `evaluation/RESULTS.md`:
 - [ ] **User:** record and upload the ≤ 2 minute demo video (public, no login
       required), including the tricky case and correction, and attach it with
       "+ Video".
-- [ ] **User:** verify physical Android/Windows/live Supabase flows on your own
-      devices and add screenshots/results if available (see
+- [ ] **User:** install `artifacts/aura-preview-0.1.0.apk` (or rebuild with
+      `npm run eas:build:preview -w @aura/mobile`) on a physical Android device
+      via `adb install -r`, verify local inference, and confirm the published
+      preview EAS Update is picked up; verify Windows/live Supabase flows on
+      your own hardware/account and add screenshots/results if available (see
       `docs/TEST_PROTOCOL.md` §7); do not claim unverified results in the form.
 - [ ] **User:** submit the project on DoraHacks between **2027-01-11 12:00 UTC**
       and **2027-01-17 16:00 UTC**.

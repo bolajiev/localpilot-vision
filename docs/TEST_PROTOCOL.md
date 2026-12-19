@@ -17,18 +17,21 @@ claim tests or device checks that did not run.
 | `npm run smoke:desktop` | **pass — 11/11 checks** | Electron 39.8.10 built app under Xvfb; report + dark/light screenshots |
 | `npm run evaluate` | **pass (exit 0)** | Real QVAC VisionPsy2-850M CPU inference, 3 cases, 12 m 12 s |
 | `npm run evaluate -- --dry-run` | **pass** | Prints resolved model paths/settings/prompts, no inference |
-| `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | 1090 modules → 5.2 MB Hermes bundle with expo-updates; warnings only (see §5) |
+| `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | 1108 modules → 18.5 MB Hermes bundle with RN 0.88.2/expo-updates (68.7 s); warnings only (see §5) |
+| `eas init` / `eas build -p android --profile preview` (EAS cloud) | **pass — build FINISHED** | `@lintonsui/aura` (`0a872acd-9d05-4718-96ed-36bc68568912`), build `5dda86e8-5767-4b5a-adda-963fc6d90926`; 207 MB arm64 APK saved at `artifacts/aura-preview-0.1.0.apk` (gitignored) |
+| `eas update --branch preview --message ...` (EAS Update) | **pass — Published!** | Android update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2`, iOS `01a2901c-caaa-7e75-9572-7201a367c433`, group `bab3fc80-814d-4797-8a1b-3213ee7712fc`, branch `preview`, runtimeVersion `0.1.0`, commit `5e2f752`; manifest `https://u.expo.dev/update/01a2901c-caaa-7e3d-9c91-01e3b1070fc2` |
 | `cd apps/mobile && npx expo config --type public` | **pass** | Config resolves including `@qvac/sdk/expo-plugin`; with `EXPO_UPDATES_URL`/`EAS_PROJECT_ID` adds `expo-updates`, `updates`, `runtimeVersion` |
 
 ### Not executed (no hardware/credentials)
 
-- Physical Android install/launch and on-device QVAC inference.
-- Android native Gradle build (`expo prebuild` + `expo run:android`).
+- Physical Android install/launch and on-device QVAC inference (the EAS cloud APK built successfully, but no device was attached).
+- Direct local `expo run:android` on a physical device (local `expo prebuild --platform android --no-install` was validated; EAS ran the full prebuild + Gradle build).
 - Windows NSIS installer build and Windows launch/GPU behavior.
 - Live Supabase project: actual RLS enforcement, pairing QR scan, two-device
   sync/handoff, revocation, Edge Function account deletion.
 - 490M fallback benchmark.
-- Live `eas build`/`eas update` (no Expo account), live packaged `electron-updater` download/install (no signed release feed), and real on-device QVAC model-cache persistence.
+- Live packaged `electron-updater` download/install from a hosted feed and real on-device QVAC model-cache persistence.
+- Receiving/applying the published EAS Update on a physical device (no device attached); the update was published successfully to the `preview` branch.
 
 A protocol for these is in §7.
 
@@ -146,13 +149,54 @@ Executed in `apps/mobile`:
 CI=1 npx expo export --platform android --output-dir /tmp/opencode/aura-expo-export
 ```
 
-Result: **exit 0** (67–98 s depending on cache). `Android Bundled ... apps/mobile/index.js
-(1090 modules)`; emitted `_expo/static/js/android/index-*.hbc` (5.2 MB) and
-`metadata.json`, now including `expo-updates@58.0.24`. `npx expo config --type
+Result: **exit 0** (69–98 s depending on cache). After aligning RN to 0.88.2 and
+adding the QVAC tree-shaken config/fabric packages, `Android Bundled ... apps/mobile/index.js
+(1108 modules)`; emitted `_expo/static/js/android/index-*.hbc` (18,537,594 bytes)
+and `metadata.json`, including `expo-updates@58.0.24`. `npx expo config --type
 public --json` was also verified: without OTA env there is no `updates` block;
 with `EXPO_UPDATES_URL` and `EAS_PROJECT_ID` set it emits `updates.url`,
 `runtimeVersion: { policy: 'appVersion' }`, `extra.eas.projectId`, and the
 `expo-updates` plugin. See `docs/UPDATES.md`.
+
+### EAS cloud prebuild/build and OTA publish (live)
+
+The Expo token supplied by the user (account `lintonsui`) was used through
+`EXPO_TOKEN` only; it was never written to repository files. Results:
+
+- `eas init --account lintonsui --json --non-interactive` linked project
+  `@lintonsui/aura` (`0a872acd-9d05-4718-96ed-36bc68568912`), wrote
+  `extra.eas.projectId` + `owner` to `apps/mobile/app.json`.
+- **Preview APK build FINISHED** (`5dda86e8-5767-4b5a-adda-963fc6d90926`,
+  2026-12-19T20:54:22Z): EAS created the remote keystore and `preview`
+  channel/branch, ran prebuild (tree-shaken QVAC worker, 39 android-arm64 native
+  addon files), Metro (1106 modules), Gradle `assembleRelease` (R8/lint) and
+  uploaded the artifact. Downloaded APK: **207 MB**, SHA-256
+  `9c51c39103af8d1b695701ea2123f17e8f577cc010973483d8e159172ff146bd`,
+  632 zip entries including `lib/arm64-v8a/libbare-kit.so` and QVAC addon libs.
+  Local copy: `artifacts/aura-preview-0.1.0.apk` (gitignored).
+- Fixes discovered across cloud attempts and committed:
+  1. Tree-shaken `apps/mobile/qvac.config.json` (`@qvac/sdk/llamacpp-completion/plugin`
+     only, `includeAudioDecoder: false`) + exact-pinned
+     `@qvac/fabric-android-arm64@0.38.0` / `@qvac/fabric-ios@0.38.0` (missing
+     host platform packages had failed prebuild).
+  2. `apps/mobile/plugins/withBareKitCompileSdk.js` config plugin raises
+     `react-native-bare-kit@0.17.1` `compileSdk 34 → 37` (AGP 9 required ≥36);
+     local `expo prebuild --platform android --no-install` passed first to
+     confirm.
+  3. Aligned React Native to Expo SDK 58's expected `0.88.2` (and React
+     `19.3.0`); `0.89.1`'s generated `MainActivity.kt` referenced the removed
+     `DefaultNewArchitectureEntryPoint.fabricEnabled`.
+- **EAS Update published**: `eas update --branch preview --message "AURA preview
+  OTA update (first publish)" --non-interactive --json` exited 0 after bundling
+  iOS (79.8 s) and Android and uploading 2 app bundles. Android update
+  `01a2901c-caaa-7e3d-9c91-01e3b1070fc2`, iOS update
+  `01a2901c-caaa-7e75-9572-7201a367c433`, group
+  `bab3fc80-814d-4797-8a1b-3213ee7712fc`, branch `preview`, runtimeVersion
+  `0.1.0`, manifest
+  `https://u.expo.dev/update/01a2901c-caaa-7e3d-9c91-01e3b1070fc2`.
+  The npm update scripts now pass `--platform android` to skip the iOS bundle
+  for Android-only updates. **Not verified:** installing the APK on a physical
+  device and watching it fetch/reload the published update (no device attached).
 Required QVAC Expo peers (`expo-device@~58.0.5`,
 `expo-build-properties@~58.0.12`, `react-native-bare-kit@^0.17.1`) were added to
 `apps/mobile/package.json`; previously bundling failed resolving `expo-device`.

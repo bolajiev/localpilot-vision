@@ -227,18 +227,22 @@ npm run android -w @aura/mobile                        # build + install on devi
 ```
 
 **Expo builds + OTA updates.** `apps/mobile/eas.json` defines `preview` (APK)
-and `production` (AAB) profiles; `expo-updates` is wired with a Settings →
-**App updates (over the air)** check/reload flow. With your Expo account:
-`cd apps/mobile && npx eas-cli@latest login && npx eas-cli@latest init`, export
-`EXPO_UPDATES_URL=https://u.expo.dev/<project-id>` and
-`EAS_PROJECT_ID=<project-id>`, then run `npm run eas:build:preview` and publish
-JS/UI-only updates with `npx eas-cli@latest update --branch preview --message "..."`.
-Native dependency changes still need a new build + bumped app version. Full
-guide: [docs/UPDATES.md](docs/UPDATES.md).
+and `production` (AAB) profiles; the project is linked to EAS as
+`@lintonsui/aura` (project ID in `apps/mobile/app.json`) and `expo-updates` is
+wired with a Settings → **App updates (over the air)** check/reload flow. Log
+in with your Expo account/token, then `npm run eas:build:preview -w @aura/mobile`
+and publish JS/UI-only updates with `npx eas-cli@latest update --branch preview --message "..."`
+(both run from `apps/mobile`). Native dependency changes still need a new build
++ bumped app version. Full guide: [docs/UPDATES.md](docs/UPDATES.md).
 
-The native Android build/on-device launch were not run here (no Android
-SDK/device). See [Verification status](#verification-status) for what was run:
-`expo export --platform android` bundles the JS app in this repository.
+**Verified so far:** an EAS **preview APK build finished successfully** (build
+`5dda86e8-5767-4b5a-adda-963fc6d90926`, 207 MB arm64 APK saved locally at
+`artifacts/aura-preview-0.1.0.apk`, gitignored) with the QVAC native worker
+linked, and an **EAS Update was published** to the `preview` branch (Android
+update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2`, runtime `0.1.0`). Installing the
+APK and watching it fetch/reload the update on a physical Android device were
+not run here (no device attached). See
+[Verification status](#verification-status).
 
 ### Desktop updates + one-time model cache
 
@@ -307,7 +311,9 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Desktop auto-update feed, EAS cloud build/OTA | **Not verified here** — needs release feed/Expo account/hardware | mechanism + docs in `docs/UPDATES.md`; dev smoke verifies disabled state |
 | Mobile TypeScript typecheck | **Verified** | `npm run typecheck -w @aura/mobile` |
 | Android JS bundle export | **Verified** (Expo export) | `npx expo export --platform android` log (see `docs/TEST_PROTOCOL.md`) |
-| Android native build / install / on-device inference | **Not verified** — no Android SDK/device in environment | — |
+| Android preview APK via EAS Build (cloud) | **Verified — build finished** | EAS build `5dda86e8-5767-4b5a-adda-963fc6d90926`; `@lintonsui/aura`; `artifacts/aura-preview-0.1.0.apk` (gitignored) |
+| Mobile OTA publish via EAS Update | **Verified — published to `preview`** | Android update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2` (group `bab3fc80-814d-4797-8a1b-3213ee7712fc`, runtime `0.1.0`); device fetch/reload not verified |
+| Install / launch / on-device inference on physical Android | **Not verified** — no Android device attached | manual protocol in `docs/TEST_PROTOCOL.md` §7 |
 | Windows installer build / launch | **Not verified** — no Windows host/GPU in environment | — |
 | Live Supabase sync, pairing, handoff, revocation, account deletion | **Not verified** — no project credentials/second device | static SQL + unit tests only |
 

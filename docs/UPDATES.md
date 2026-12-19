@@ -8,12 +8,12 @@ both the Android app and the desktop app.
 
 | Question | Answer |
 | --- | --- |
-| Can we build the Android app with Expo? | Yes — EAS Build profiles are configured in `apps/mobile/eas.json` (`preview` APK, `production` AAB). A local Android JS export already succeeds here. |
-| Can mobile updates ship without rebuilding? | Yes, for JS/UI/copy/prompt changes via **EAS Update** (`expo-updates` + `app.config.js`). Settings → **App updates (over the air)** checks/downloads/reloads. Native changes require a new build with a higher app version. |
+| Can we build the Android app with Expo? | **Yes — an EAS cloud preview APK build has finished successfully** (`@lintonsui/aura`, build `5dda86e8-5767-4b5a-adda-963fc6d90926`, 207 MB arm64 APK). `eas.json` also defines `production` (AAB). |
+| Can mobile updates ship without rebuilding? | **Yes — verified publishing to EAS**: for JS/UI/copy/prompt changes via **EAS Update** (`expo-updates` + `app.config.js`). Settings → **App updates (over the air)** checks/downloads/reloads. Native changes require a new build with a higher app version. |
 | Does mobile re-download the model on updates? | No for Android app updates/OTA JS updates: QVAC stores its `.qvac` cache under `Paths.document` (persistent app documents) and OTA replaces only the JS bundle. Uninstalling or clearing app data removes it. |
 | Can PC updates arrive without manual reinstall? | Yes in packaged builds via **electron-updater**: Settings → **App updates (over the air)** check → download → restart & install; optional silent check on launch. This is the desktop equivalent of OTA (the app shell is a signed installer update, not remote HTML). |
 | Does PC re-download the model on updates? | No. Models are no longer bundled in the installer (`extraResources` removed). They download once into `<userData>/models` (verified SHA-256) and app updates replace only the install directory, leaving userData intact. |
-| What is unverified here? | EAS cloud build/OTA publication, real Windows/Linux packaged auto-update from a live feed, and physical-device model-cache checks (no Expo account, code-signing certs, release server, or Android/Windows hardware in this environment). |
+| What is unverified here? | Installing/launching the APK and on-device inference/model-cache checks (no Android device attached), live desktop auto-update from a packaged feed (no code-signing certs/release server/Windows host), and in-app application of a downloaded OTA update (no device). EAS cloud build itself succeeded with the supplied Expo token. |
 
 ---
 
@@ -38,14 +38,19 @@ both the Android app and the desktop app.
   **Check for updates** button, and **Reload to apply update** after download.
   A reload is never automatic while an analysis is in progress.
 
-### First-time setup (needs your Expo account)
+### First-time setup (already linked for `@lintonsui/aura`)
+
+The Expo project is linked: `owner: lintonsui`, project ID
+`0a872acd-9d05-4718-96ed-36bc68568912`, stored in `apps/mobile/app.json`
+(`extra.eas.projectId`). `app.config.js` derives `EXPO_UPDATES_URL` from that
+project ID automatically, so no extra env vars are required for updates or
+builds after authentication:
 
 ```bash
 cd apps/mobile
-npx eas-cli@latest login
-npx eas-cli@latest init          # creates/links the Expo project; copy its project ID
-export EAS_PROJECT_ID=<your-eas-project-id>
-export EXPO_UPDATES_URL=https://u.expo.dev/<your-eas-project-id>
+npx eas-cli@latest login         # or export EXPO_TOKEN=<your-expo-token>
+# only needed if you want a different Expo project:
+# npx eas-cli@latest init
 ```
 
 ### Build the Android app
@@ -211,10 +216,54 @@ Executed after these changes:
   (no updates block) and with `EXPO_UPDATES_URL`/`EAS_PROJECT_ID` set (adds
   `updates`, `runtimeVersion: { policy: 'appVersion' }`, `extra.eas.projectId`,
   and the `expo-updates` plugin).
-- `cd apps/mobile && npx expo export --platform android` — exit 0, 1090 modules,
-  5.2 MB bundle with `expo-updates` included.
+- `cd apps/mobile && npx expo export --platform android` — exit 0 after the RN
+  0.88.2 alignment, 1108 modules, 18.5 MB Hermes bundle with `expo-updates`
+  included (the EAS Update upload also carried an 18 MB Android bundle).
 
-**Not executed here:** `eas build`, `eas update`, live `electron-updater`
-download/install from a hosted feed, Windows installer build, on-device QVAC
-cache persistence check. See `docs/TEST_PROTOCOL.md` §7 for the manual
-protocol; test on real devices before relying on the claims above.
+### Live EAS cloud results (2026-12-19)
+
+Using the provided Expo token (account `lintonsui`, never written to the repo):
+
+- Linked project: **`@lintonsui/aura`** (`0a872acd-9d05-4718-96ed-36bc68568912`).
+- EAS created the remote Android keystore and the `preview` update channel/branch.
+- **Preview APK build succeeded** (build `5dda86e8-5767-4b5a-adda-963fc6d90926`,
+  finished `2026-12-19T20:54:22Z`; earlier attempts surfaced and fixed three real
+  build requirements documented below).
+  - Artifact: 207 MB APK, SHA-256
+    `9c51c39103af8d1b695701ea2123f17e8f577cc010973483d8e159172ff146bd`,
+    saved locally at `artifacts/aura-preview-0.1.0.apk` (gitignored; also at
+    <https://expo.dev/accounts/lintonsui/projects/aura/builds/5dda86e8-5767-4b5a-adda-963fc6d90926>).
+  - Contains 632 entries / arm64-v8a native libs including `libbare-kit.so` and
+    QVAC/Bare addons; EAS ran prebuild, QVAC tree-shaken worker bundling,
+    Metro bundling (1106 modules), Gradle `assembleRelease` (R8/lint) and
+    upload.
+- **Fixes required to make the Android build succeed** (all committed):
+  1. `apps/mobile/qvac.config.json` lists only
+     `@qvac/sdk/llamacpp-completion/plugin` (and `includeAudioDecoder: false`)
+     so QVAC generates a tree-shaken worker instead of bundling every plugin;
+     plus exact-pinned host packages `@qvac/fabric-android-arm64: 0.38.0` and
+     `@qvac/fabric-ios: 0.38.0` (the missing platform packages reported by the
+     first failed prebuild).
+  2. `apps/mobile/plugins/withBareKitCompileSdk.js` (Expo config plugin) raises
+     `react-native-bare-kit@0.17.1`'s hardcoded `compileSdk 34` to `37`, because
+     AGP 9 + its AndroidX/fbjni dependencies require compileSdk ≥ 36 and Expo
+     SDK 58 compiles the app with SDK 37.
+  3. Aligned React Native to Expo SDK 58's expected **0.88.2** (and React
+     `19.3.0`). The earlier `0.89.1` template referenced the removed
+     `DefaultNewArchitectureEntryPoint.fabricEnabled`.
+- **EAS Update published successfully** (`eas update --branch preview
+  --message "AURA preview OTA update (first publish)" --non-interactive --json`,
+  exit 0): Android update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2`, iOS update
+  `01a2901c-caaa-7e75-9572-7201a367c433`, group
+  `bab3fc80-814d-4797-8a1b-3213ee7712fc`, branch `preview`, runtimeVersion
+  `0.1.0`, manifest
+  <https://u.expo.dev/update/01a2901c-caaa-7e3d-9c91-01e3b1070fc2>. It bundled
+  both iOS (79.8 s) and Android because no `--platform` flag was passed; the
+  npm scripts now use `--platform android` for faster Android-only updates.
+  Receiving/reloading this update on a device was not verified (no device).
+
+**Not executed here:** installing/launching the APK on a physical Android
+device, on-device QVAC inference/cache checks, live `electron-updater`
+download/install from a hosted feed, and Windows installer build. See
+`docs/TEST_PROTOCOL.md` §7 for the manual protocol; test on real devices before
+relying on those claims.
