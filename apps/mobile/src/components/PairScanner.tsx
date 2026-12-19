@@ -172,7 +172,7 @@ export function PairScanner({
                     style={StyleSheet.absoluteFill}
                     facing="back"
                     barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                    onBarcodeScanned={({ data }) => handleBarcode(data)}
+                    onBarcodeScanned={({ data }: { data: string }) => handleBarcode(data)}
                   />
                 ) : (
                   <View style={styles.permissionBox}>
