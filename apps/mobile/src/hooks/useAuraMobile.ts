@@ -68,7 +68,7 @@ import type {
   ToastKind
 } from '../types'
 
-const APP_VERSION = '0.1.0'
+const APP_VERSION = '0.2.0'
 const MAX_IMAGES_PER_QUESTION = 4
 const MAX_QUESTION_LENGTH = 4000
 const ENV_SYNC_URL = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim()

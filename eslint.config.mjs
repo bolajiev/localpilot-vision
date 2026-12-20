@@ -12,6 +12,7 @@ export default defineConfig([
     '**/coverage/**',
     '**/.models/**',
     'evaluation/outputs/**',
+    '.ui-harness/**',
     'apps/mobile/android/**',
     'apps/mobile/ios/**',
     'apps/mobile/metro.config.js',

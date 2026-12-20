@@ -1,6 +1,9 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
+  AccessibilityInfo,
   ActivityIndicator,
+  Animated,
+  Easing,
   Modal,
   Pressable,
   ScrollView,
@@ -10,25 +13,102 @@ import {
   View,
   type StyleProp,
   type TextInputProps,
+  type TextProps,
   type TextStyle,
   type ViewStyle
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CAPABILITIES, CAPABILITY_ORDER } from '@aura/core'
 import type { CapabilityPreset } from '@aura/schemas'
-import { controlRadius, screenPadding, theme } from '../theme'
+import { colors, elevation, layout, motion, radii, spacing, textStyles, type TextVariant } from '../theme'
 import type { ToastItem, ToastKind } from '../types'
+import { Icon, type IconName } from './icon'
 
-const c = theme.colors
+const c = colors
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerGhost'
+/* -------------------------------------------------------------------------- */
+/* Text                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export type TextTone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'inverted' | 'danger' | 'success'
+
+const TONE_COLORS: Record<TextTone, string> = {
+  primary: c.text,
+  secondary: c.textMuted,
+  tertiary: c.textFaint,
+  accent: c.accent,
+  inverted: c.onAccent,
+  danger: c.danger,
+  success: c.local
+}
+
+export function AppText({
+  variant = 'body',
+  tone,
+  style,
+  selectable,
+  children,
+  ...rest
+}: TextProps & { variant?: TextVariant; tone?: TextTone }) {
+  return (
+    <Text selectable={selectable} style={[textStyles[variant], tone ? { color: TONE_COLORS[tone] } : null, style]} {...rest}>
+      {children}
+    </Text>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Buttons                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerGhost'
+export type ButtonSize = 'sm' | 'md'
+
+const BUTTON_VARIANTS: Record<
+  ButtonVariant,
+  { backgroundColor: string; borderColor: string; color: string; pressedBackground: string }
+> = {
+  primary: {
+    backgroundColor: c.accent,
+    borderColor: c.accent,
+    color: c.onAccent,
+    pressedBackground: c.accentHover
+  },
+  secondary: {
+    backgroundColor: c.surfaceRaised,
+    borderColor: c.borderStrong,
+    color: c.text,
+    pressedBackground: c.surfaceHover
+  },
+  ghost: {
+    backgroundColor: 'transparent',
+    borderColor: 'transparent',
+    color: c.textMuted,
+    pressedBackground: c.surfaceHover
+  },
+  danger: {
+    backgroundColor: 'transparent',
+    borderColor: c.borderAccent,
+    color: c.text,
+    pressedBackground: c.surfaceHover
+  },
+  dangerGhost: {
+    backgroundColor: 'transparent',
+    borderColor: 'transparent',
+    color: c.textMuted,
+    pressedBackground: c.dangerMuted
+  }
+}
 
 export function AppButton({
   label,
   onPress,
   variant = 'primary',
+  size = 'md',
   disabled = false,
   loading = false,
-  small = false,
+  icon,
+  iconPosition = 'left',
   style,
   textStyle,
   accessibilityLabel
@@ -36,42 +116,30 @@ export function AppButton({
   label: string
   onPress: () => void
   variant?: ButtonVariant
+  size?: ButtonSize
   disabled?: boolean
   loading?: boolean
-  small?: boolean
+  icon?: IconName
+  iconPosition?: 'left' | 'right'
   style?: StyleProp<ViewStyle>
   textStyle?: StyleProp<TextStyle>
   accessibilityLabel?: string
 }) {
   const inactive = disabled || loading
-  const backgroundColor =
-    variant === 'primary'
-      ? c.accent
-      : variant === 'secondary'
-        ? c.surfaceRaised
-        : variant === 'danger'
-          ? c.danger
-          : 'transparent'
-  const borderColor =
-    variant === 'primary'
-      ? c.accent
-      : variant === 'secondary'
-        ? c.borderStrong
-        : variant === 'danger'
-          ? c.danger
-          : variant === 'dangerGhost'
-            ? 'transparent'
-            : 'transparent'
-  const color =
-    variant === 'primary'
-      ? c.onAccent
-      : variant === 'danger'
-        ? c.onAccent
-        : variant === 'dangerGhost'
-          ? c.danger
-          : variant === 'ghost'
-            ? c.textMuted
-            : c.text
+  const palette = BUTTON_VARIANTS[variant]
+  const compact = size === 'sm'
+  const iconSize = compact ? 15 : 17
+  const mutedDisabled = disabled && !loading
+  const surfaceDisabled = variant === 'primary' || variant === 'secondary'
+  const colorsForState = mutedDisabled
+    ? {
+        backgroundColor: surfaceDisabled ? c.surfaceRaised : 'transparent',
+        borderColor: surfaceDisabled || variant === 'danger' ? c.borderSubtle : 'transparent',
+        color: c.textFaint,
+        pressedBackground: c.surfaceRaised
+      }
+    : palette
+  const iconColor = colorsForState.color
   return (
     <Pressable
       accessibilityRole="button"
@@ -79,80 +147,224 @@ export function AppButton({
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
+      hitSlop={compact ? layout.hitSlop : undefined}
       style={({ pressed }) => [
         styles.button,
-        small && styles.buttonSmall,
-        { backgroundColor, borderColor },
+        compact ? styles.buttonSm : styles.buttonMd,
+        {
+          backgroundColor:
+            pressed && !inactive ? colorsForState.pressedBackground : colorsForState.backgroundColor,
+          borderColor: colorsForState.borderColor
+        },
         pressed && !inactive && styles.buttonPressed,
-        inactive && styles.buttonDisabled,
+        loading && { opacity: 0.8 },
         style
       ]}
     >
-      {loading ? <ActivityIndicator size="small" color={color} /> : null}
-      <Text style={[styles.buttonText, small && styles.buttonTextSmall, { color }, textStyle]}>{label}</Text>
+      {loading ? <ActivityIndicator size="small" color={palette.color} /> : null}
+      {!loading && icon && iconPosition === 'left' ? <Icon name={icon} size={iconSize} color={iconColor} /> : null}
+      <AppText
+        variant={compact ? 'buttonSmall' : 'button'}
+        style={[{ color: colorsForState.color }, textStyle]}
+        numberOfLines={1}
+      >
+        {label}
+      </AppText>
+      {!loading && icon && iconPosition === 'right' ? <Icon name={icon} size={iconSize} color={iconColor} /> : null}
     </Pressable>
   )
 }
 
-export function Card({
-  children,
-  style,
-  tone = 'default'
+export function IconButton({
+  icon,
+  accessibilityLabel,
+  onPress,
+  variant = 'ghost',
+  disabled = false,
+  loading = false,
+  size = 44,
+  iconSize = 20,
+  tint,
+  style
 }: {
-  children: ReactNode
+  icon: IconName
+  accessibilityLabel: string
+  onPress: () => void
+  variant?: 'ghost' | 'surface' | 'danger'
+  disabled?: boolean
+  loading?: boolean
+  size?: number
+  iconSize?: number
+  tint?: string
   style?: StyleProp<ViewStyle>
-  tone?: 'default' | 'raised' | 'canvas' | 'accent' | 'danger'
 }) {
-  const toneStyle: ViewStyle =
-    tone === 'raised'
-      ? { backgroundColor: c.surfaceRaised }
-      : tone === 'canvas'
-        ? { backgroundColor: c.canvas }
-        : tone === 'accent'
-          ? { backgroundColor: c.accentMuted, borderColor: 'rgba(245, 245, 243, 0.32)' }
-          : tone === 'danger'
-            ? { backgroundColor: c.dangerMuted, borderColor: 'rgba(245, 245, 243, 0.32)' }
-            : {}
-  return <View style={[styles.card, toneStyle, style]}>{children}</View>
-}
-
-type BadgeTone = 'local' | 'accent' | 'muted' | 'danger' | 'info' | 'offline'
-
-export function Badge({ label, tone = 'muted' }: { label: string; tone?: BadgeTone }) {
-  const palette: Record<BadgeTone, { bg: string; fg: string; border: string }> = {
-    local: { bg: c.localMuted, fg: c.local, border: 'rgba(217, 217, 213, 0.3)' },
-    accent: { bg: c.accentMuted, fg: c.accent, border: 'rgba(245, 245, 243, 0.34)' },
-    muted: { bg: c.surfaceHover, fg: c.textMuted, border: c.border },
-    danger: { bg: c.dangerMuted, fg: c.danger, border: 'rgba(245, 245, 243, 0.34)' },
-    info: { bg: 'rgba(207, 207, 203, 0.14)', fg: c.info, border: 'rgba(207, 207, 203, 0.3)' },
-    offline: { bg: 'rgba(118, 118, 114, 0.16)', fg: c.textMuted, border: 'rgba(118, 118, 114, 0.3)' }
-  }
-  const tonePalette = palette[tone]
+  const inactive = disabled || loading
+  const color = tint ?? (variant === 'danger' ? c.text : c.textMuted)
   return (
-    <View style={[styles.badge, { backgroundColor: tonePalette.bg, borderColor: tonePalette.border }]}>
-      <Text style={[styles.badgeText, { color: tonePalette.fg }]}>{label}</Text>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      disabled={inactive}
+      onPress={onPress}
+      hitSlop={layout.hitSlop}
+      style={({ pressed }) => [
+        styles.iconButton,
+        { width: size, height: size, borderRadius: radii.full },
+        variant === 'surface' && styles.iconButtonSurface,
+        variant === 'danger' && styles.iconButtonDanger,
+        pressed && !inactive && styles.iconButtonPressed,
+        inactive && styles.buttonDisabled,
+        style
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={color} />
+      ) : (
+        <Icon name={icon} size={iconSize} color={color} />
+      )}
+    </Pressable>
   )
 }
 
-export function SectionTitle({
+/* -------------------------------------------------------------------------- */
+/* Grouped lists / layout                                                     */
+/* -------------------------------------------------------------------------- */
+
+export function ScreenHeader({
   title,
   subtitle,
-  right
+  trailing,
+  style
 }: {
   title: string
   subtitle?: string
-  right?: ReactNode
+  trailing?: ReactNode
+  style?: StyleProp<ViewStyle>
 }) {
   return (
-    <View style={styles.sectionTitleRow}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.sectionTitle}>{title}</Text>
-        {subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}
+    <View style={[styles.screenHeader, style]}>
+      <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
+        <AppText variant="title" accessibilityRole="header">
+          {title}
+        </AppText>
+        {subtitle ? <AppText variant="callout">{subtitle}</AppText> : null}
       </View>
-      {right}
+      {trailing ? <View style={styles.screenHeaderTrailing}>{trailing}</View> : null}
     </View>
   )
+}
+
+export function SectionHeader({
+  title,
+  subtitle,
+  trailing,
+  style
+}: {
+  title: string
+  subtitle?: string
+  trailing?: ReactNode
+  style?: StyleProp<ViewStyle>
+}) {
+  return (
+    <View style={[styles.sectionHeader, style]}>
+      <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+        <AppText variant="caption" tone="secondary" style={styles.sectionHeaderTitle}>
+          {title}
+        </AppText>
+        {subtitle ? <AppText variant="footnote">{subtitle}</AppText> : null}
+      </View>
+      {trailing ? <View style={styles.sectionHeaderTrailing}>{trailing}</View> : null}
+    </View>
+  )
+}
+
+export function Group({
+  children,
+  style,
+  tone = 'surface'
+}: {
+  children: ReactNode
+  style?: StyleProp<ViewStyle>
+  tone?: 'surface' | 'sunken'
+}) {
+  return (
+    <View style={[styles.group, tone === 'sunken' && { backgroundColor: c.surfaceSunken }, style]}>{children}</View>
+  )
+}
+
+export function Row({
+  children,
+  onPress,
+  disabled = false,
+  accessibilityLabel,
+  accessibilityRole,
+  accessibilityState,
+  style
+}: {
+  children: ReactNode
+  onPress?: () => void
+  disabled?: boolean
+  accessibilityLabel?: string
+  accessibilityRole?: 'button' | 'radio' | 'checkbox' | 'link'
+  accessibilityState?: { selected?: boolean; checked?: boolean; disabled?: boolean; busy?: boolean }
+  style?: StyleProp<ViewStyle>
+}) {
+  if (!onPress) {
+    return <View style={[styles.row, style]}>{children}</View>
+  }
+  return (
+    <Pressable
+      accessibilityRole={accessibilityRole ?? 'button'}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ ...accessibilityState, disabled: disabled || accessibilityState?.disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && !disabled && styles.rowPressed, disabled && { opacity: 0.5 }, style]}
+    >
+      {children}
+    </Pressable>
+  )
+}
+
+export function Separator({ inset = spacing.lg }: { inset?: number }) {
+  return <View style={[styles.separator, { marginLeft: inset }]} />
+}
+
+/* -------------------------------------------------------------------------- */
+/* Status / feedback                                                          */
+/* -------------------------------------------------------------------------- */
+
+export type BadgeTone = 'local' | 'accent' | 'muted' | 'danger' | 'info' | 'offline'
+
+const BADGE_PALETTE: Record<BadgeTone, { bg: string; fg: string }> = {
+  local: { bg: c.localMuted, fg: c.local },
+  accent: { bg: c.accentMuted, fg: c.accent },
+  muted: { bg: c.surfaceHover, fg: c.textMuted },
+  danger: { bg: c.dangerMuted, fg: c.danger },
+  info: { bg: c.surfaceHover, fg: c.info },
+  offline: { bg: c.surfaceHover, fg: c.textMuted }
+}
+
+export function Badge({ label, tone = 'muted' }: { label: string; tone?: BadgeTone }) {
+  const palette = BADGE_PALETTE[tone]
+  return (
+    <View style={[styles.badge, { backgroundColor: palette.bg }]}>
+      <AppText variant="badge" style={{ color: palette.fg }}>
+        {label}
+      </AppText>
+    </View>
+  )
+}
+
+const BANNER_META: Record<
+  'info' | 'success' | 'warning' | 'danger',
+  { icon: IconName; iconColor: string; background: string; border: string }
+> = {
+  info: { icon: 'information-circle-outline', iconColor: c.textMuted, background: c.surface, border: c.borderSubtle },
+  success: { icon: 'checkmark-circle-outline', iconColor: c.local, background: c.surface, border: c.borderSubtle },
+  warning: { icon: 'warning-outline', iconColor: c.warning, background: c.surface, border: c.borderSubtle },
+  danger: { icon: 'alert-circle-outline', iconColor: c.danger, background: c.dangerMuted, border: c.borderAccent }
 }
 
 export function Banner({
@@ -161,7 +373,8 @@ export function Banner({
   message,
   actionLabel,
   onAction,
-  busy = false
+  busy = false,
+  style
 }: {
   tone?: 'info' | 'success' | 'warning' | 'danger'
   title?: string
@@ -169,22 +382,34 @@ export function Banner({
   actionLabel?: string
   onAction?: () => void
   busy?: boolean
+  style?: StyleProp<ViewStyle>
 }) {
-  const palette = {
-    info: { bg: c.surfaceRaised, border: c.border, fg: c.info },
-    success: { bg: c.localMuted, border: 'rgba(217, 217, 213, 0.32)', fg: c.local },
-    warning: { bg: 'rgba(232, 232, 228, 0.12)', border: 'rgba(232, 232, 228, 0.34)', fg: c.warning },
-    danger: { bg: c.dangerMuted, border: 'rgba(245, 245, 243, 0.34)', fg: c.danger }
-  }[tone]
+  const meta = BANNER_META[tone]
   return (
-    <View style={[styles.banner, { backgroundColor: palette.bg, borderColor: palette.border }]}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        {title ? <Text style={[styles.bannerTitle, { color: palette.fg }]}>{title}</Text> : null}
-        <Text style={styles.bannerMessage}>{message}</Text>
+    <View style={[styles.banner, { backgroundColor: meta.background, borderColor: meta.border }, style]}>
+      <Icon name={meta.icon} size={19} color={meta.iconColor} />
+      <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+        {title ? (
+          <AppText variant="subheadStrong" selectable>
+            {title}
+          </AppText>
+        ) : null}
+        <AppText variant="subhead" tone="secondary" selectable>
+          {message}
+        </AppText>
+        {actionLabel && onAction ? (
+          <View style={{ alignSelf: 'flex-start', marginTop: spacing.xs }}>
+            <AppButton
+              label={actionLabel}
+              variant="secondary"
+              size="sm"
+              loading={busy}
+              onPress={onAction}
+              style={{ marginTop: spacing.xs }}
+            />
+          </View>
+        ) : null}
       </View>
-      {actionLabel && onAction ? (
-        <AppButton label={actionLabel} onPress={onAction} variant="secondary" small loading={busy} />
-      ) : null}
     </View>
   )
 }
@@ -193,58 +418,284 @@ export function Field({
   label,
   hint,
   style,
+  onFocus,
+  onBlur,
   ...inputProps
 }: TextInputProps & { label: string; hint?: string }) {
+  const [focused, setFocused] = useState(false)
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+    <View style={{ gap: spacing.sm }}>
+      <AppText variant="subheadStrong" tone="secondary">
+        {label}
+      </AppText>
       <TextInput
         placeholderTextColor={c.textFaint}
         selectionColor={c.accent}
-        style={[styles.input, style]}
+        onFocus={(event) => {
+          setFocused(true)
+          onFocus?.(event)
+        }}
+        onBlur={(event) => {
+          setFocused(false)
+          onBlur?.(event)
+        }}
+        style={[styles.input, focused && styles.inputFocused, style]}
         {...inputProps}
       />
-      {hint ? <Text style={styles.fieldHint}>{hint}</Text> : null}
+      {hint ? (
+        <AppText variant="footnote" tone="tertiary">
+          {hint}
+        </AppText>
+      ) : null}
     </View>
   )
 }
 
-export function PresetBar({
-  value,
-  onChange,
-  disabled = false
-}: {
-  value: CapabilityPreset
-  onChange: (preset: CapabilityPreset) => void
-  disabled?: boolean
-}) {
-  const current = CAPABILITIES[value]
+/* -------------------------------------------------------------------------- */
+/* Progress                                                                   */
+/* -------------------------------------------------------------------------- */
+
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false)
+  useEffect(() => {
+    let alive = true
+    AccessibilityInfo.isReduceMotionEnabled?.()
+      .then((value) => {
+        if (alive) setReduced(Boolean(value))
+      })
+      .catch(() => undefined)
+    const subscription = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (value: boolean) => {
+      setReduced(Boolean(value))
+    })
+    return () => {
+      alive = false
+      subscription?.remove?.()
+    }
+  }, [])
+  return reduced
+}
+
+export function ProgressBar({ progress, tone = 'accent' }: { progress?: number; tone?: 'accent' | 'muted' }) {
+  const clamped = progress === undefined ? undefined : Math.max(0, Math.min(100, progress))
+  const reducedMotion = useReducedMotion()
+  const [trackWidth, setTrackWidth] = useState(0)
+  const translateX = useRef(new Animated.Value(0)).current
+
+  useEffect(() => {
+    if (clamped !== undefined || trackWidth <= 0 || reducedMotion) return
+    translateX.setValue(0)
+    const loop = Animated.loop(
+      Animated.timing(translateX, {
+        toValue: 1,
+        duration: 1250,
+        easing: Easing.linear,
+        useNativeDriver: true
+      })
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [clamped, reducedMotion, trackWidth, translateX])
+
+  const fillColor = tone === 'muted' ? c.textMuted : c.accent
   return (
-    <View style={{ gap: 6 }}>
-      <View style={styles.presetRow} accessibilityRole="tablist">
-        {CAPABILITY_ORDER.map((preset) => {
-          const definition = CAPABILITIES[preset]
-          const active = preset === value
-          return (
-            <Pressable
-              key={preset}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active, disabled }}
-              disabled={disabled}
-              onPress={() => onChange(preset)}
-              style={[styles.presetButton, active && styles.presetButtonActive, disabled && { opacity: 0.55 }]}
-            >
-              <Text style={[styles.presetButtonText, active && styles.presetButtonTextActive]}>
-                {definition.label}
-              </Text>
-            </Pressable>
-          )
-        })}
-      </View>
-      <Text style={styles.presetCaption} numberOfLines={2}>
-        {current.tagline} · {current.description}
-      </Text>
+    <View
+      style={styles.progressTrack}
+      onLayout={(event) => setTrackWidth(Math.round(event.nativeEvent.layout.width))}
+      accessibilityRole="progressbar"
+      accessibilityValue={
+        clamped === undefined
+          ? undefined
+          : { min: 0, max: 100, now: Math.round(clamped) }
+      }
+    >
+      {clamped !== undefined ? (
+        <View style={[styles.progressFill, { width: `${clamped}%`, backgroundColor: fillColor }]} />
+      ) : (
+        <Animated.View
+          style={[
+            styles.progressFill,
+            styles.progressIndeterminate,
+            {
+              backgroundColor: fillColor,
+              transform: [
+                {
+                  translateX:
+                    reducedMotion || trackWidth <= 0
+                      ? 0
+                      : translateX.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [-trackWidth * 0.45, trackWidth]
+                        })
+                }
+              ]
+            }
+          ]}
+        />
+      )}
     </View>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Toasts                                                                     */
+/* -------------------------------------------------------------------------- */
+
+const TOAST_META: Record<ToastKind, { icon: IconName; color: string; label: string }> = {
+  info: { icon: 'information-circle-outline', color: c.info, label: 'Info' },
+  success: { icon: 'checkmark-circle-outline', color: c.local, label: 'Done' },
+  warning: { icon: 'warning-outline', color: c.warning, label: 'Notice' },
+  error: { icon: 'alert-circle-outline', color: c.danger, label: 'Problem' }
+}
+
+function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: string) => void }) {
+  const meta = TOAST_META[toast.kind]
+  const reducedMotion = useReducedMotion()
+  const opacity = useRef(new Animated.Value(0)).current
+  const translateY = useRef(new Animated.Value(reducedMotion ? 0 : -8)).current
+  const dismissing = useRef(false)
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: motion.base,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true
+      }),
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: motion.base,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true
+      })
+    ]).start()
+    return () => {
+      opacity.stopAnimation()
+      translateY.stopAnimation()
+    }
+  }, [opacity, translateY])
+
+  const dismiss = () => {
+    if (dismissing.current) return
+    dismissing.current = true
+    Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: motion.quick,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true
+      }),
+      Animated.timing(translateY, {
+        toValue: reducedMotion ? 0 : -6,
+        duration: motion.quick,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true
+      })
+    ]).start(() => onDismiss(toast.id))
+  }
+
+  return (
+    <Animated.View style={{ opacity, transform: [{ translateY }] }}>
+      <Pressable
+        accessibilityRole="alert"
+        accessibilityLabel={`${meta.label}: ${toast.message}. Double tap to dismiss.`}
+        onPress={dismiss}
+        style={({ pressed }) => [styles.toast, pressed && { backgroundColor: c.surfaceHover }]}
+      >
+        <Icon name={meta.icon} size={19} color={meta.color} />
+        <AppText variant="calloutStrong" style={{ flex: 1, fontWeight: '500' }} selectable>
+          {toast.message}
+        </AppText>
+        <Icon name="close" size={16} color={c.textFaint} />
+      </Pressable>
+    </Animated.View>
+  )
+}
+
+export function ToastStack({ toasts, onDismiss }: { toasts: ToastItem[]; onDismiss: (id: string) => void }) {
+  const insets = useSafeAreaInsets()
+  if (toasts.length === 0) return null
+  return (
+    <View pointerEvents="box-none" style={[styles.toastStack, { top: insets.top + spacing.sm }]}>
+      {toasts.map((toast) => (
+        <ToastView key={toast.id} toast={toast} onDismiss={onDismiss} />
+      ))}
+    </View>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sheets                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export function BottomSheet({
+  visible,
+  onClose,
+  title,
+  subtitle,
+  children,
+  footer,
+  busy = false,
+  scrollable = true
+}: {
+  visible: boolean
+  onClose: () => void
+  title: string
+  subtitle?: string
+  children?: ReactNode
+  footer?: ReactNode
+  busy?: boolean
+  scrollable?: boolean
+}) {
+  const insets = useSafeAreaInsets()
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      statusBarTranslucent
+      onRequestClose={busy ? () => undefined : onClose}
+    >
+      <View style={styles.sheetBackdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={busy ? undefined : onClose} accessible={false} />
+        <View
+          accessibilityViewIsModal
+          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}
+        >
+          <View style={styles.sheetHandle} />
+          <View style={styles.sheetHeader}>
+            <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
+              <AppText variant="subheading" accessibilityRole="header">
+                {title}
+              </AppText>
+              {subtitle ? <AppText variant="subhead">{subtitle}</AppText> : null}
+            </View>
+            <IconButton
+              icon="close"
+              accessibilityLabel="Close"
+              onPress={onClose}
+              disabled={busy}
+              variant="surface"
+              size={36}
+              iconSize={18}
+            />
+          </View>
+          {scrollable ? (
+            <ScrollView
+              style={{ flexShrink: 1 }}
+              contentContainerStyle={styles.sheetBody}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {children}
+            </ScrollView>
+          ) : (
+            <View style={styles.sheetBody}>{children}</View>
+          )}
+          {footer ? <View style={styles.sheetFooter}>{footer}</View> : null}
+        </View>
+      </View>
+    </Modal>
   )
 }
 
@@ -272,208 +723,279 @@ export function ConfirmSheet({
   onConfirm: () => void | Promise<void>
 }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={busy ? () => undefined : onCancel}>
-      <View style={styles.modalBackdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={busy ? undefined : onCancel} accessible={false} />
-        <View style={styles.sheet} accessibilityViewIsModal>
-          <Text style={styles.sheetTitle}>{title}</Text>
-          <ScrollView style={{ maxHeight: 320 }} contentContainerStyle={{ gap: 10 }}>
-            {children}
-          </ScrollView>
-          {error ? (
-            <View style={styles.sheetError}>
-              <Text style={{ color: c.danger, fontSize: 13, lineHeight: 19 }}>{error}</Text>
-            </View>
-          ) : null}
-          <View style={styles.sheetActions}>
-            <AppButton label={cancelLabel} onPress={onCancel} variant="secondary" disabled={busy} style={{ flex: 1 }} />
-            <AppButton
-              label={confirmLabel}
-              onPress={() => void onConfirm()}
-              variant={tone === 'danger' ? 'danger' : 'primary'}
-              loading={busy}
-              style={{ flex: 1.2 }}
-            />
-          </View>
-        </View>
-      </View>
-    </Modal>
-  )
-}
-
-const toastPalette: Record<ToastKind, { border: string; label: string }> = {
-  info: { border: c.info, label: 'Info' },
-  success: { border: c.local, label: 'Done' },
-  warning: { border: c.warning, label: 'Notice' },
-  error: { border: c.danger, label: 'Problem' }
-}
-
-export function ToastStack({ toasts, onDismiss }: { toasts: ToastItem[]; onDismiss: (id: string) => void }) {
-  if (toasts.length === 0) return null
-  return (
-    <View pointerEvents="box-none" style={styles.toastStack}>
-      {toasts.map((toast) => {
-        const palette = toastPalette[toast.kind]
-        return (
-          <Pressable
-            key={toast.id}
-            accessibilityRole="alert"
-            accessibilityLabel={`${palette.label}: ${toast.message}. Tap to dismiss.`}
-            onPress={() => onDismiss(toast.id)}
-            style={[styles.toast, { borderLeftColor: palette.border }]}
-          >
-            <Text style={{ flex: 1, color: c.text, fontSize: 13, lineHeight: 19 }}>{toast.message}</Text>
-            <Text style={{ color: c.textFaint, fontSize: 12 }}>Dismiss</Text>
-          </Pressable>
-        )
-      })}
-    </View>
-  )
-}
-
-export function ProgressBar({ progress }: { progress?: number }) {
-  const clamped = progress === undefined ? undefined : Math.max(0, Math.min(100, progress))
-  return (
-    <View
-      style={styles.progressTrack}
-      accessibilityRole="progressbar"
-      accessibilityValue={clamped === undefined ? undefined : { min: 0, max: 100, now: Math.round(clamped) }}
+    <BottomSheet
+      visible={visible}
+      onClose={onCancel}
+      title={title}
+      busy={busy}
+      footer={
+        <>
+          <AppButton label={cancelLabel} onPress={onCancel} variant="secondary" disabled={busy} style={{ flex: 1 }} />
+          <AppButton
+            label={confirmLabel}
+            onPress={() => void onConfirm()}
+            variant={tone === 'danger' ? 'danger' : 'primary'}
+            loading={busy}
+            style={{ flex: 1.25 }}
+          />
+        </>
+      }
     >
-      <View style={[styles.progressFill, { width: clamped === undefined ? '35%' : `${clamped}%` }]} />
+      {children}
+      {error ? (
+        <View style={styles.inlineError} accessibilityRole="alert">
+          <Icon name="alert-circle-outline" size={18} color={c.danger} />
+          <AppText variant="subhead" tone="danger" style={{ flex: 1 }} selectable>
+            {error}
+          </AppText>
+        </View>
+      ) : null}
+    </BottomSheet>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Preset segmented control                                                   */
+/* -------------------------------------------------------------------------- */
+
+const PRESET_ICONS: Record<CapabilityPreset, IconName> = {
+  understand: 'eye-outline',
+  read: 'document-text-outline',
+  work: 'desktop-outline'
+}
+
+export const presetIcon = (preset: CapabilityPreset): IconName => PRESET_ICONS[preset]
+
+export function PresetBar({
+  value,
+  onChange,
+  disabled = false
+}: {
+  value: CapabilityPreset
+  onChange: (preset: CapabilityPreset) => void
+  disabled?: boolean
+}) {
+  const current = CAPABILITIES[value]
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <View style={styles.presetRow} accessibilityRole="tablist">
+        {CAPABILITY_ORDER.map((preset) => {
+          const definition = CAPABILITIES[preset]
+          const active = preset === value
+          return (
+            <Pressable
+              key={preset}
+              accessibilityRole="tab"
+              accessibilityLabel={`${definition.label} mode`}
+              accessibilityState={{ selected: active, disabled }}
+              disabled={disabled}
+              onPress={() => onChange(preset)}
+              style={({ pressed }) => [
+                styles.presetButton,
+                active && styles.presetButtonActive,
+                pressed && !active && !disabled && { backgroundColor: c.surface },
+                disabled && { opacity: 0.55 }
+              ]}
+            >
+              <Icon name={PRESET_ICONS[preset]} size={16} color={active ? c.text : c.textFaint} />
+              <AppText variant="buttonSmall" tone={active ? 'primary' : 'tertiary'}>
+                {definition.label}
+              </AppText>
+            </Pressable>
+          )
+        })}
+      </View>
+      <AppText variant="footnote" numberOfLines={2}>
+        {current.tagline} · {current.description}
+      </AppText>
     </View>
   )
 }
 
-export function mutedText(extra?: StyleProp<TextStyle>): StyleProp<TextStyle> {
-  return [{ color: c.textMuted, fontSize: 13, lineHeight: 20 }, extra]
-}
+/* -------------------------------------------------------------------------- */
+/* Styles                                                                     */
+/* -------------------------------------------------------------------------- */
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 46,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: controlRadius,
+    borderRadius: radii.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
-    gap: 8
+    gap: spacing.sm
   },
-  buttonSmall: { minHeight: 36, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },
-  buttonPressed: { opacity: 0.82 },
-  buttonDisabled: { opacity: 0.45 },
-  buttonText: { fontSize: 15, fontWeight: '600' },
-  buttonTextSmall: { fontSize: 13 },
-  card: {
+  buttonMd: { minHeight: layout.controlMinHeight + 2, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
+  buttonSm: { minHeight: layout.smallControlMinHeight, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.sm },
+  buttonPressed: { transform: [{ scale: 0.985 }] },
+  buttonDisabled: { opacity: 0.42 },
+
+  iconButton: { alignItems: 'center', justifyContent: 'center' },
+  iconButtonSurface: { backgroundColor: c.surfaceRaised, borderWidth: StyleSheet.hairlineWidth, borderColor: c.borderSubtle },
+  iconButtonDanger: { backgroundColor: c.dangerMuted },
+  iconButtonPressed: { backgroundColor: c.surfaceHover },
+
+  screenHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    paddingHorizontal: layout.screen,
+    paddingBottom: spacing.lg
+  },
+  screenHeaderTrailing: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs },
+
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.xs,
+    minHeight: 28
+  },
+  sectionHeaderTitle: { textTransform: 'uppercase' },
+  sectionHeaderTrailing: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+
+  group: {
     backgroundColor: c.surface,
-    borderColor: c.border,
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-    gap: 10
+    borderRadius: radii.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle,
+    overflow: 'hidden'
   },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: layout.rowMinHeight,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md
+  },
+  rowPressed: { backgroundColor: c.surfacePressed },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: c.borderSubtle },
+
   badge: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    borderWidth: 1
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs - 1,
+    borderRadius: radii.full
   },
-  badgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
-  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  sectionTitle: { color: c.text, fontSize: 17, fontWeight: '700', letterSpacing: -0.2 },
-  sectionSubtitle: { color: c.textMuted, fontSize: 13, lineHeight: 19, marginTop: 2 },
+
   banner: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radii.lg,
+    borderWidth: StyleSheet.hairlineWidth
   },
-  bannerTitle: { fontSize: 13, fontWeight: '700', marginBottom: 2 },
-  bannerMessage: { color: c.text, fontSize: 13, lineHeight: 19, flexShrink: 1 },
-  fieldLabel: { color: c.textMuted, fontSize: 13, fontWeight: '600' },
-  fieldHint: { color: c.textFaint, fontSize: 12, lineHeight: 17 },
+
   input: {
-    minHeight: 46,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: controlRadius,
+    minHeight: layout.controlMinHeight + 2,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderRadius: radii.md,
     borderWidth: 1,
     borderColor: c.borderStrong,
-    backgroundColor: c.canvas,
+    backgroundColor: c.surfaceSunken,
     color: c.text,
-    fontSize: 15
+    fontSize: textStyles.body.fontSize,
+    lineHeight: 21
   },
-  presetRow: {
-    flexDirection: 'row',
-    backgroundColor: c.canvas,
-    borderColor: c.border,
-    borderWidth: 1,
-    borderRadius: controlRadius,
-    padding: 3,
-    gap: 3
-  },
-  presetButton: { flex: 1, paddingVertical: 8, borderRadius: 9, alignItems: 'center' },
-  presetButtonActive: { backgroundColor: c.surfaceRaised },
-  presetButtonText: { color: c.textMuted, fontSize: 13.5, fontWeight: '600' },
-  presetButtonTextActive: { color: c.text },
-  presetCaption: { color: c.textFaint, fontSize: 12, lineHeight: 17 },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.78)',
-    justifyContent: 'center',
-    padding: 20
-  },
-  sheet: {
-    backgroundColor: c.surface,
-    borderColor: c.borderStrong,
-    borderWidth: 1,
-    borderRadius: 20,
-    padding: 20,
-    gap: 14
-  },
-  sheetTitle: { color: c.text, fontSize: 18, fontWeight: '700', letterSpacing: -0.2 },
-  sheetError: {
-    backgroundColor: c.dangerMuted,
-    borderRadius: 10,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(245, 245, 243, 0.3)'
-  },
-  sheetActions: { flexDirection: 'row', gap: 10 },
+  inputFocused: { borderColor: c.accent },
+
+  progressTrack: { height: 6, borderRadius: radii.full, backgroundColor: c.surfaceHover, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: radii.full },
+  progressIndeterminate: { width: '38%' },
+
   toastStack: {
     position: 'absolute',
-    top: 56,
-    left: screenPadding,
-    right: screenPadding,
-    gap: 8,
+    left: layout.screen,
+    right: layout.screen,
+    gap: spacing.sm,
     zIndex: 50
   },
   toast: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing.md,
     backgroundColor: c.surfaceRaised,
-    borderColor: c.borderStrong,
-    borderWidth: 1,
-    borderLeftWidth: 4,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderAccent,
+    borderRadius: radii.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    minHeight: layout.rowMinHeight,
+    boxShadow: elevation.floating
   },
-  progressTrack: {
-    height: 5,
-    borderRadius: 4,
-    backgroundColor: c.surfaceHover,
-    overflow: 'hidden'
+
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: c.modalScrim,
+    justifyContent: 'flex-end'
   },
-  progressFill: { height: '100%', backgroundColor: c.accent, borderRadius: 4 }
+  sheet: {
+    backgroundColor: c.surface,
+    borderTopLeftRadius: radii.xl,
+    borderTopRightRadius: radii.xl,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderAccent,
+    paddingTop: spacing.sm,
+    maxHeight: '92%',
+    boxShadow: elevation.sheet
+  },
+  sheetHandle: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    borderRadius: radii.full,
+    backgroundColor: c.borderStrong,
+    marginBottom: spacing.sm
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.md
+  },
+  sheetBody: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.lg,
+    gap: spacing.lg
+  },
+  sheetFooter: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md
+  },
+  inlineError: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    backgroundColor: c.dangerMuted,
+    borderRadius: radii.md,
+    padding: spacing.md
+  },
+
+  presetRow: {
+    flexDirection: 'row',
+    backgroundColor: c.surfaceSunken,
+    borderColor: c.borderSubtle,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.md,
+    padding: 3, // optical inset around the active segment
+    gap: spacing.xxs
+  },
+  presetButton: {
+    flex: 1,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs + 2,
+    borderRadius: radii.sm + 1,
+    paddingHorizontal: spacing.sm
+  },
+  presetButtonActive: { backgroundColor: c.surfaceRaised }
 })
+

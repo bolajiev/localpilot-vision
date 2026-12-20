@@ -8,21 +8,33 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type ScrollViewInstance
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CAPABILITIES, isAuraError } from '@aura/core'
 import type { Attachment, Message } from '@aura/schemas'
-import { theme } from '../theme'
-import { formatBytes, formatClock, formatDuration } from '../lib/format'
+import { colors, layout, radii, spacing, textStyles } from '../theme'
+import { formatBytes, formatClock } from '../lib/format'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
-import { AppButton, Badge, Banner, ConfirmSheet, PresetBar } from '../components/ui'
+import { Icon } from '../components/icon'
+import {
+  AppButton,
+  AppText,
+  Banner,
+  ConfirmSheet,
+  Group,
+  IconButton,
+  PresetBar,
+  Row,
+  Separator,
+  presetIcon
+} from '../components/ui'
 import { HandoffSheet } from '../components/HandoffSheet'
 import { MessageBubble } from '../components/MessageBubble'
 
-const c = theme.colors
+const c = colors
 
 function errorText(error: unknown, fallback: string): string {
   if (isAuraError(error)) return error.userMessage
@@ -50,6 +62,7 @@ export function ConversationScreen({
   onOpenDevices: () => void
   onOpenSettings: () => void
 }) {
+  const insets = useSafeAreaInsets()
   const conversation = aura.data?.conversations.find((item) => item.id === conversationId && !item.deletedAt)
   const [sending, setSending] = useState(false)
   const [handoffOpen, setHandoffOpen] = useState(false)
@@ -93,6 +106,7 @@ export function ConversationScreen({
   const syncOn = Boolean(aura.data?.settings.syncEnabled)
   const hasImageSource = draft.images.length > 0 || hasPriorLocalImage
   const canSend = Boolean(conversation) && !runHere && !otherRun && !sending && draft.question.trim().length > 0 && hasImageSource
+  const syncingNow = syncing || aura.syncingConversationId === conversationId
 
   const scrollToEnd = useCallback((animated = true) => {
     scrollRef.current?.scrollToEnd({ animated })
@@ -110,7 +124,7 @@ export function ConversationScreen({
   }
 
   const handleSync = async () => {
-    if (syncing) return
+    if (syncingNow) return
     if (!aura.syncConfigured || !signedIn) {
       onOpenDevices()
       return
@@ -175,10 +189,17 @@ export function ConversationScreen({
 
   if (!conversation) {
     return (
-      <View style={styles.missing}>
-        <Text style={styles.missingTitle}>This conversation is no longer here</Text>
-        <Text style={styles.missingText}>It may have been deleted on this phone or on another device.</Text>
-        <AppButton label="Back to conversations" onPress={onBack} />
+      <View style={[styles.missing, { paddingTop: insets.top + spacing.xxxl, paddingBottom: insets.bottom + spacing.xxl }]}>
+        <View style={styles.emptyMark}>
+          <Icon name="chatbubble-ellipses-outline" size={24} color={c.textMuted} />
+        </View>
+        <AppText variant="heading" style={{ textAlign: 'center' }}>
+          This conversation is no longer here
+        </AppText>
+        <AppText variant="callout" style={{ textAlign: 'center' }}>
+          It may have been deleted on this phone or on another device.
+        </AppText>
+        <AppButton label="Back to conversations" onPress={onBack} variant="secondary" />
       </View>
     )
   }
@@ -188,63 +209,57 @@ export function ConversationScreen({
       .map((id) => aura.attachmentMap[id])
       .filter((attachment): attachment is Attachment => Boolean(attachment))
 
+  const syncLabel = signedIn && syncOn && aura.syncConfigured ? 'text synced' : 'on this phone'
+  const canSendNow = canSend && !runHere
+
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: c.canvas }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
     >
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to conversations"
-            onPress={onBack}
-            style={styles.backButton}
-          >
-            <Text style={{ color: c.text, fontSize: 21, lineHeight: 23, fontWeight: '600' }}>‹</Text>
-          </Pressable>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.headerTitle} numberOfLines={1}>
-              {conversation.title}
-            </Text>
-            <Text style={styles.headerSub} numberOfLines={1}>
-              {messages.length} message{messages.length === 1 ? '' : 's'} · on this phone
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Delete conversation"
-            onPress={() => {
-              setDeleteError(null)
-              setDeleteOpen(true)
-            }}
-            style={styles.iconButton}
-          >
-            <Text style={{ color: c.danger, fontSize: 16, fontWeight: '700' }}>Delete</Text>
-          </Pressable>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.xs }]}>
+        <IconButton
+          icon="chevron-back"
+          accessibilityLabel="Back to conversations"
+          onPress={onBack}
+          tint={c.text}
+          iconSize={25}
+          style={{ marginLeft: -spacing.sm }}
+        />
+        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          <AppText variant="subheading" numberOfLines={1} accessibilityRole="header">
+            {conversation.title}
+          </AppText>
+          <AppText variant="footnote" numberOfLines={1}>
+            {messages.length} message{messages.length === 1 ? '' : 's'} · {syncLabel}
+          </AppText>
         </View>
-        <View style={styles.headerActions}>
-          <Badge label={capability.label.toUpperCase()} tone="accent" />
-          {signedIn && syncOn && aura.syncConfigured ? (
-            <Badge label="TEXT SYNC ON" tone="info" />
-          ) : (
-            <Badge label="LOCAL ONLY" tone="local" />
-          )}
-          <View style={{ flex: 1 }} />
-          <AppButton
-            label={syncing || aura.syncingConversationId === conversationId ? 'Syncing…' : signedIn ? 'Sync text' : 'Sync'}
-            variant="secondary"
-            small
-            loading={syncing || aura.syncingConversationId === conversationId}
-            onPress={() => void handleSync()}
-          />
-          <AppButton label="Send to device" variant="primary" small onPress={() => setHandoffOpen(true)} />
-        </View>
+        <IconButton
+          icon="cloud-upload-outline"
+          accessibilityLabel={signedIn ? 'Sync conversation text' : 'Set up sync'}
+          onPress={() => void handleSync()}
+          loading={syncingNow}
+          disabled={syncingNow}
+        />
+        <IconButton
+          icon="paper-plane-outline"
+          accessibilityLabel="Send conversation to another device"
+          onPress={() => setHandoffOpen(true)}
+          variant="surface"
+          tint={c.text}
+        />
+        <IconButton
+          icon="trash-outline"
+          accessibilityLabel="Delete conversation"
+          onPress={() => {
+            setDeleteError(null)
+            setDeleteOpen(true)
+          }}
+        />
       </View>
 
       {otherRun ? (
-        <View style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
+        <View style={{ paddingHorizontal: layout.screen, paddingBottom: spacing.sm }}>
           <Banner
             tone="warning"
             message="Another conversation is analysing an image. Wait for it to finish or cancel it there before asking here."
@@ -257,9 +272,11 @@ export function ConversationScreen({
         style={{ flex: 1 }}
         contentContainerStyle={styles.thread}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        showsVerticalScrollIndicator={false}
         onContentSizeChange={() => scrollToEnd(false)}
       >
-        <View style={styles.presetWrap}>
+        <View style={{ gap: spacing.sm }}>
           <PresetBar
             value={preset}
             disabled={Boolean(runHere)}
@@ -270,26 +287,45 @@ export function ConversationScreen({
         {messages.length === 0 && !runHere ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyMark}>
-              <Text style={{ color: c.accent, fontSize: 20, fontWeight: '800' }}>{capability.label.slice(0, 1)}</Text>
+              <Icon name={presetIcon(preset)} size={25} color={c.text} />
             </View>
-            <Text style={styles.emptyTitle}>{capability.tagline}</Text>
-            <Text style={styles.emptyText}>{capability.description}</Text>
-            <View style={styles.exampleList}>
-              {capability.exampleQuestions.map((example) => (
-                <Pressable
-                  key={example}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Use example question: ${example}`}
-                  onPress={() => aura.setDraftQuestion(conversationId, example)}
-                  style={({ pressed }) => [styles.exampleChip, pressed && { borderColor: c.accent }]}
-                >
-                  <Text style={styles.exampleText}>{example}</Text>
-                </Pressable>
-              ))}
+            <AppText variant="heading" style={{ textAlign: 'center' }}>
+              {capability.tagline}
+            </AppText>
+            <AppText variant="callout" style={{ textAlign: 'center', maxWidth: 310 }}>
+              {capability.description}
+            </AppText>
+
+            <View style={{ alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.md }}>
+              <AppText variant="caption" tone="secondary" style={{ textTransform: 'uppercase', paddingHorizontal: spacing.xs }}>
+                Try an example
+              </AppText>
+              <Group>
+                {capability.exampleQuestions.map((example, index) => (
+                  <View key={example}>
+                    {index > 0 ? <Separator inset={spacing.lg} /> : null}
+                    <Row
+                      onPress={() => aura.setDraftQuestion(conversationId, example)}
+                      accessibilityLabel={`Use example question: ${example}`}
+                    >
+                      <Icon name="chatbubble-ellipses-outline" size={18} color={c.textMuted} />
+                      <AppText variant="callout" style={{ flex: 1 }}>
+                        {example}
+                      </AppText>
+                      <Icon name="arrow-forward-outline" size={16} color={c.textFaint} />
+                    </Row>
+                  </View>
+                ))}
+              </Group>
             </View>
-            <Text style={styles.emptyPrivacy}>
-              Answers come from VisionPsy2-850M running on this phone. Nothing is sent to a cloud vision service.
-            </Text>
+
+            <View style={styles.privacyRow}>
+              <Icon name="lock-closed-outline" size={15} color={c.textFaint} />
+              <AppText variant="footnote" style={{ flex: 1 }}>
+                Answers come from VisionPsy2-850M running on this phone. Nothing is sent to a cloud vision service.
+              </AppText>
+            </View>
+
           </View>
         ) : null}
 
@@ -309,123 +345,149 @@ export function ConversationScreen({
         ))}
 
         {runHere ? (
-          <View style={styles.streamingBubble}>
+          <View style={styles.streamingBlock}>
             <View style={styles.streamingHead}>
-              <ActivityIndicator size="small" color={c.accent} />
-              <Text style={styles.streamingLabel}>
-                {runHere.text ? 'VisionPsy2-850M is answering…' : 'Analysing locally on this phone…'}
-              </Text>
-              <Badge label="LOCAL" tone="local" />
+              <View style={styles.avatar}>
+                <Icon name="aperture-outline" size={17} color={c.accent} />
+              </View>
+              <AppText variant="subheadStrong">
+                {runHere.text ? 'VisionPsy2-850M is answering…' : 'Analysing locally…'}
+              </AppText>
+              <ActivityIndicator size="small" color={c.textMuted} />
+              <View style={{ flex: 1 }} />
+              <AppText variant="footnote">
+                {runHere.preset} · {formatClock(new Date(runHere.startedAt).toISOString())}
+              </AppText>
             </View>
             {runHere.text ? (
-              <Text style={styles.streamingText}>{runHere.text}</Text>
+              <AppText variant="body" selectable>
+                {runHere.text}
+              </AppText>
             ) : (
-              <Text style={styles.streamingHint}>
-                The first analysis loads the model and can take a few minutes on a phone CPU. You can cancel any time.
-              </Text>
+              <AppText variant="callout">
+                The first analysis loads the model and can take a few minutes on a phone CPU. Stop it any time with the
+                button below.
+              </AppText>
             )}
-            <View style={styles.streamingFooter}>
-              <Text style={styles.streamingMeta}>
-                {runHere.preset} · started {formatClock(new Date(runHere.startedAt).toISOString())}
-              </Text>
-              <AppButton label="Cancel" variant="secondary" small onPress={aura.cancelAnalysis} />
-            </View>
           </View>
         ) : null}
 
         {errorHere ? (
-          <View style={{ marginTop: 4 }}>
+          <View style={{ gap: spacing.sm }}>
             <Banner
               tone="danger"
               title={errorHere.code === 'INFERENCE_CANCELLED' ? 'Analysis cancelled' : 'Analysis did not finish'}
               message={errorHere.message}
-              actionLabel={errorHere.code === 'INFERENCE_CANCELLED' ? undefined : 'Dismiss'}
-              onAction={aura.dismissRunError}
             />
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+            <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
               <AppButton
                 label="Retry same question"
+                icon="refresh-outline"
                 variant="secondary"
-                small
+                size="sm"
                 disabled={Boolean(aura.activeRun)}
                 onPress={aura.retryAnalysis}
               />
+              <AppButton label="Dismiss" variant="ghost" size="sm" onPress={aura.dismissRunError} />
             </View>
           </View>
         ) : null}
       </ScrollView>
 
-      <View style={styles.composer}>
+      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
         {draft.images.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pendingRow}>
             {draft.images.map((image) => (
               <View key={image.id} style={styles.pendingCard}>
-                <Image source={{ uri: image.uri }} style={styles.pendingImage} resizeMode="cover" />
+                <Image source={{ uri: image.uri }} style={styles.pendingImage} resizeMode="cover" accessibilityLabel={`Attached image ${image.name}`} />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${image.name}`}
+                  hitSlop={10}
                   onPress={() => aura.removePendingImage(conversationId, image.id)}
                   style={styles.pendingRemove}
                 >
-                  <Text style={{ color: '#ffffff', fontSize: 15, fontWeight: '800', lineHeight: 18 }}>×</Text>
+                  <Icon name="close" size={15} color={c.text} />
                 </Pressable>
-                <Text style={styles.pendingName} numberOfLines={1}>
-                  {image.name}
-                </Text>
               </View>
             ))}
           </ScrollView>
         ) : null}
 
+        <View style={styles.inputRow}>
+          <TextInput
+            value={draft.question}
+            onChangeText={(text) => aura.setDraftQuestion(conversationId, text)}
+            placeholder={capability.placeholder}
+            placeholderTextColor={c.textFaint}
+            selectionColor={c.accent}
+            multiline
+            editable={!runHere}
+            maxLength={4000}
+            style={styles.questionInput}
+            accessibilityLabel="Question about the image"
+          />
+          {runHere ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cancel analysis"
+              onPress={aura.cancelAnalysis}
+              style={({ pressed }) => [styles.sendButton, styles.sendButtonStop, pressed && { opacity: 0.72 }]}
+            >
+              <Icon name="stop" size={20} color={c.text} />
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ask AURA locally"
+              accessibilityState={{ disabled: !canSendNow, busy: sending }}
+              disabled={!canSendNow}
+              onPress={() => void handleSend()}
+              style={({ pressed }) => [
+                styles.sendButton,
+                canSendNow ? styles.sendButtonActive : styles.sendButtonDisabled,
+                pressed && canSendNow && { opacity: 0.82 }
+              ]}
+            >
+              {sending ? (
+                <ActivityIndicator size="small" color={c.onAccent} />
+              ) : (
+                <Icon name="arrow-up" size={21} color={canSendNow ? c.onAccent : c.textFaint} />
+              )}
+            </Pressable>
+          )}
+        </View>
+
         <View style={styles.composerTools}>
-          <AppButton
-            label="Photo library"
-            variant="secondary"
-            small
+          <IconButton
+            icon="images-outline"
+            accessibilityLabel="Add from photo library"
+            variant="surface"
+            size={40}
+            iconSize={19}
             disabled={Boolean(runHere) || draft.images.length >= 4}
             onPress={() => void aura.pickImages(conversationId)}
           />
-          <AppButton
-            label="Camera"
-            variant="secondary"
-            small
+          <IconButton
+            icon="camera-outline"
+            accessibilityLabel="Take a photo"
+            variant="surface"
+            size={40}
+            iconSize={19}
             disabled={Boolean(runHere) || draft.images.length >= 4}
             onPress={() => void aura.takePhoto(conversationId)}
           />
-          <Text style={styles.imageCount}>{draft.images.length}/4 attached</Text>
+          <AppText variant="footnote" style={{ flex: 1 }} numberOfLines={2}>
+            {draft.images.length > 0
+              ? `${draft.images.length} image${draft.images.length === 1 ? '' : 's'} stay on this phone unless you share ${draft.images.length === 1 ? 'it' : 'them'}.`
+              : hasPriorLocalImage
+                ? 'Follow-up uses the last image in this conversation.'
+                : 'Add a photo or screenshot first. Images stay in private storage.'}
+          </AppText>
+          <AppText variant="footnote" style={{ fontVariant: ['tabular-nums'] }}>
+            {draft.images.length}/4
+          </AppText>
         </View>
-
-        <TextInput
-          value={draft.question}
-          onChangeText={(text) => aura.setDraftQuestion(conversationId, text)}
-          placeholder={capability.placeholder}
-          placeholderTextColor={c.textFaint}
-          selectionColor={c.accent}
-          multiline
-          editable={!runHere}
-          maxLength={4000}
-          style={styles.questionInput}
-          accessibilityLabel="Question about the image"
-        />
-
-        <Text style={styles.composerHint}>
-          {draft.images.length > 0
-            ? `${draft.images.length} image${draft.images.length === 1 ? '' : 's'} will stay on this phone unless you share them.`
-            : hasPriorLocalImage
-              ? 'Follow-up question: AURA will reuse the last image in this conversation.'
-              : 'Add a photo or screenshot first. Images stay in AURA’s private storage on this phone.'}
-        </Text>
-
-        {runHere ? (
-          <AppButton label="Cancel analysis" variant="secondary" onPress={aura.cancelAnalysis} />
-        ) : (
-          <AppButton
-            label={otherRun ? 'Another analysis is running' : 'Ask AURA locally'}
-            onPress={() => void handleSend()}
-            disabled={!canSend}
-            loading={sending}
-          />
-        )}
       </View>
 
       <HandoffSheet
@@ -455,10 +517,10 @@ export function ConversationScreen({
         }}
         onConfirm={handleDelete}
       >
-        <Text style={styles.sheetText}>
+        <AppText variant="callout">
           This removes the conversation and its local image copies from this phone. If sync is on and you are signed in,
           the account copy is deleted too. This cannot be undone.
-        </Text>
+        </AppText>
       </ConfirmSheet>
 
       <ConfirmSheet
@@ -481,20 +543,22 @@ export function ConversationScreen({
               {shareTarget.localUri ? (
                 <Image source={{ uri: shareTarget.localUri }} style={styles.shareThumb} resizeMode="cover" />
               ) : null}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.shareName} numberOfLines={2}>
+              <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                <AppText variant="calloutStrong" numberOfLines={2}>
                   {shareTarget.filename}
-                </Text>
-                <Text style={styles.shareMeta}>
+                </AppText>
+                <AppText variant="footnote">
                   {formatBytes(shareTarget.fileSize)} · {shareTarget.mimeType}
-                </Text>
+                </AppText>
               </View>
             </View>
-            <Text style={styles.sheetText}>
+            <AppText variant="callout">
               This is the only time AURA uploads this image. It goes to your private Supabase storage bucket so your
               signed-in, paired devices can download it. Conversation sync on its own never uploads images.
-            </Text>
-            <Text style={styles.sheetFine}>You can remove the shared copy later by deleting the conversation.</Text>
+            </AppText>
+            <AppText variant="footnote">
+              You can remove the shared copy later by deleting the conversation.
+            </AppText>
           </>
         ) : null}
       </ConfirmSheet>
@@ -502,151 +566,151 @@ export function ConversationScreen({
   )
 }
 
-/** Small elapsed-time label exported for reuse in conversation lists. */
-export function runDurationLabel(durationMs: number): string {
-  return formatDuration(durationMs)
-}
-
 const styles = StyleSheet.create({
   header: {
-    paddingHorizontal: 14,
-    paddingTop: 8,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-    backgroundColor: c.canvas,
-    gap: 10
-  },
-  headerTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.borderSubtle,
+    backgroundColor: c.canvas
   },
-  iconButton: {
-    minHeight: 38,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center'
+  thread: {
+    paddingHorizontal: layout.screen,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+    gap: spacing.xl
   },
-  headerTitle: { color: c.text, fontSize: 16.5, fontWeight: '700', letterSpacing: -0.2 },
-  headerSub: { color: c.textFaint, fontSize: 12, marginTop: 1 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
-  thread: { padding: 14, paddingBottom: 28, gap: 12 },
-  presetWrap: { marginBottom: 2 },
   emptyState: {
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 24,
-    paddingHorizontal: 8
+    gap: spacing.sm,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md
   },
   emptyMark: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
+    width: 56,
+    height: 56,
+    borderRadius: radii.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle,
+    marginBottom: spacing.xs
+  },
+  privacyRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.xs
+  },
+  streamingBlock: {
+    gap: spacing.md,
+    paddingHorizontal: spacing.xs
+  },
+  streamingHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flexWrap: 'wrap'
+  },
+  avatar: {
+    width: 28,
+    height: 28,
+    borderRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: c.accentMuted,
-    borderWidth: 1,
-    borderColor: 'rgba(245, 245, 243, 0.3)'
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderAccent
   },
-  emptyTitle: { color: c.text, fontSize: 20, fontWeight: '700', textAlign: 'center', letterSpacing: -0.3 },
-  emptyText: { color: c.textMuted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
-  exampleList: { alignSelf: 'stretch', gap: 8, marginTop: 6 },
-  exampleChip: {
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surface,
-    borderRadius: 12,
-    paddingVertical: 11,
-    paddingHorizontal: 13
-  },
-  exampleText: { color: c.text, fontSize: 13.5, lineHeight: 19 },
-  emptyPrivacy: { color: c.textFaint, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 4 },
-  streamingBubble: {
-    backgroundColor: c.surface,
-    borderColor: 'rgba(245, 245, 243, 0.35)',
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 14,
-    gap: 10
-  },
-  streamingHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  streamingLabel: { color: c.text, fontSize: 13, fontWeight: '700', flexShrink: 1 },
-  streamingText: { color: c.text, fontSize: 15, lineHeight: 23 },
-  streamingHint: { color: c.textMuted, fontSize: 13, lineHeight: 20 },
-  streamingFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
-  streamingMeta: { color: c.textFaint, fontSize: 11.5, textTransform: 'capitalize' },
   composer: {
-    borderTopWidth: 1,
-    borderTopColor: c.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: c.borderSubtle,
     backgroundColor: c.surface,
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 14,
-    gap: 9
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    gap: spacing.sm
   },
-  pendingRow: { gap: 8, paddingBottom: 2 },
+  pendingRow: { gap: spacing.sm, paddingBottom: spacing.xs },
   pendingCard: {
-    width: 92,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.borderStrong,
-    backgroundColor: c.canvas,
+    width: 78,
+    height: 78,
+    borderRadius: radii.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle,
+    backgroundColor: c.surfaceSunken,
     overflow: 'hidden'
   },
-  pendingImage: { width: '100%', height: 70, backgroundColor: c.surfaceRaised },
+  pendingImage: { width: '100%', height: '100%' },
   pendingRemove: {
     position: 'absolute',
-    top: 4,
-    right: 4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: 'rgba(0, 0, 0, 0.82)',
+    top: spacing.xs,
+    right: spacing.xs,
+    width: 24,
+    height: 24,
+    borderRadius: radii.full,
+    backgroundColor: c.modalScrim,
     alignItems: 'center',
     justifyContent: 'center'
   },
-  pendingName: { color: c.textMuted, fontSize: 10.5, paddingHorizontal: 6, paddingVertical: 4 },
-  composerTools: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  imageCount: { color: c.textFaint, fontSize: 11.5, marginLeft: 'auto' },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   questionInput: {
+    flex: 1,
     minHeight: 70,
-    maxHeight: 140,
-    borderRadius: 14,
+    maxHeight: 136,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: c.borderStrong,
-    backgroundColor: c.canvas,
+    backgroundColor: c.surfaceSunken,
     color: c.text,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    lineHeight: 21,
-    textAlignVertical: 'top'
+    paddingHorizontal: spacing.lg - 2,
+    paddingTop: spacing.sm + 2,
+    paddingBottom: spacing.sm + 2,
+    fontSize: textStyles.body.fontSize,
+    lineHeight: 21
   },
-  composerHint: { color: c.textFaint, fontSize: 11.5, lineHeight: 17 },
-  missing: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 },
-  missingTitle: { color: c.text, fontSize: 19, fontWeight: '700', textAlign: 'center' },
-  missingText: { color: c.textMuted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
-  sheetText: { color: c.textMuted, fontSize: 13.5, lineHeight: 20 },
-  sheetFine: { color: c.textFaint, fontSize: 12, lineHeight: 18 },
+  sendButton: {
+    width: layout.controlMinHeight,
+    height: layout.controlMinHeight,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  sendButtonActive: { backgroundColor: c.accent },
+  sendButtonDisabled: {
+    backgroundColor: c.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle
+  },
+  sendButtonStop: {
+    backgroundColor: c.surfaceRaised,
+    borderWidth: 1,
+    borderColor: c.borderStrong
+  },
+  composerTools: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xs
+  },
+  missing: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xxl,
+    gap: spacing.md
+  },
   sharePreviewRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    backgroundColor: c.canvas,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 12,
-    padding: 9
+    gap: spacing.md,
+    backgroundColor: c.surfaceSunken,
+    borderRadius: radii.md,
+    padding: spacing.sm
   },
-  shareThumb: { width: 58, height: 58, borderRadius: 8, backgroundColor: c.surfaceRaised },
-  shareName: { color: c.text, fontSize: 13.5, fontWeight: '600' },
-  shareMeta: { color: c.textFaint, fontSize: 11.5, marginTop: 2 }
+  shareThumb: { width: 58, height: 58, borderRadius: radii.sm, backgroundColor: c.surfaceRaised }
 })

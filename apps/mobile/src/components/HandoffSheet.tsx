@@ -1,18 +1,48 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import type { Conversation } from '@aura/schemas'
 import { isAuraError } from '@aura/core'
-import { theme } from '../theme'
+import { colors, radii, spacing } from '../theme'
 import { formatBytes, formatRelative } from '../lib/format'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
-import { AppButton, Badge, Card } from './ui'
+import { Icon, type IconName } from '../components/icon'
+import { AppButton, AppText, BottomSheet, Group, Row, Separator } from './ui'
 
-const c = theme.colors
+const c = colors
 
 function handoffError(error: unknown): string {
   if (isAuraError(error)) return error.userMessage
   if (error instanceof Error) return error.message
   return 'The handoff could not be sent. Please try again.'
+}
+
+function Gate({
+  icon,
+  title,
+  text,
+  buttonLabel,
+  onPress
+}: {
+  icon: IconName
+  title: string
+  text: string
+  buttonLabel: string
+  onPress: () => void
+}) {
+  return (
+    <View style={styles.gate}>
+      <View style={styles.gateMark}>
+        <Icon name={icon} size={24} color={c.text} />
+      </View>
+      <AppText variant="subheading" style={{ textAlign: 'center' }}>
+        {title}
+      </AppText>
+      <AppText variant="callout" style={{ textAlign: 'center', maxWidth: 310 }}>
+        {text}
+      </AppText>
+      <AppButton label={buttonLabel} variant="secondary" size="sm" onPress={onPress} style={{ marginTop: spacing.sm }} />
+    </View>
+  )
 }
 
 export function HandoffSheet({
@@ -80,201 +110,194 @@ export function HandoffSheet({
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={busy ? () => undefined : onClose}>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={busy ? undefined : onClose} accessible={false} />
-        <View style={styles.sheet}>
-          <View style={styles.head}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Send to your other device</Text>
-              <Text style={styles.subtitle}>
-                Hand off “{conversation.title}” so you can continue on your desktop with the same context.
-              </Text>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close handoff sheet" onPress={onClose} style={styles.close}>
-              <Text style={{ color: c.textMuted, fontSize: 20, lineHeight: 22 }}>×</Text>
-            </Pressable>
-          </View>
-
-          <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 8 }}>
-            {!aura.syncConfigured ? (
-              <Card tone="canvas">
-                <Text style={styles.gateTitle}>Sync is not configured in this build</Text>
-                <Text style={styles.gateText}>
-                  Handoff needs Supabase (URL and anon key) configured in the app or build environment.
-                </Text>
-                <AppButton label="Open Devices & sync" variant="secondary" small onPress={onOpenDevices} />
-              </Card>
-            ) : !signedIn ? (
-              <Card tone="canvas">
-                <Text style={styles.gateTitle}>Sign in to send a handoff</Text>
-                <Text style={styles.gateText}>
-                  Sign in with the same account you use on your desktop, then pair your desktop from Devices.
-                </Text>
-                <AppButton label="Open Devices & sign in" variant="secondary" small onPress={onOpenDevices} />
-              </Card>
-            ) : !syncOn ? (
-              <Card tone="canvas">
-                <Text style={styles.gateTitle}>Conversation sync is turned off</Text>
-                <Text style={styles.gateText}>
-                  Turn on sync in Settings so this conversation’s text can reach your desktop. Images are only uploaded
-                  here if you tick them below.
-                </Text>
-                <AppButton label="Open sync settings" variant="secondary" small onPress={onOpenSettings} />
-              </Card>
-            ) : eligibleDevices.length === 0 ? (
-              <Card tone="canvas">
-                <Text style={styles.gateTitle}>No other paired devices yet</Text>
-                <Text style={styles.gateText}>
-                  On your desktop, sign in and open Devices → Show pairing code. Then scan that code from the Devices tab
-                  on this phone.
-                </Text>
-                <AppButton label="Open Devices" variant="secondary" small onPress={onOpenDevices} />
-              </Card>
-            ) : (
-              <>
-                <View style={{ gap: 6 }}>
-                  <Text style={styles.sectionLabel}>SEND TO</Text>
-                  {eligibleDevices.map((device) => {
-                    const selected = device.id === targetDeviceId
-                    return (
-                      <Pressable
-                        key={device.id}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected, disabled: busy }}
-                        onPress={() => setTargetDeviceId(device.id)}
-                        style={[styles.optionRow, selected && styles.optionRowSelected]}
-                      >
-                        <View style={[styles.radio, selected && styles.radioSelected]}>
-                          {selected ? <View style={styles.radioDot} /> : null}
-                        </View>
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={styles.optionTitle} numberOfLines={1}>
-                            {device.deviceName}
-                          </Text>
-                          <Text style={styles.optionSub}>
-                            {device.platform} · last seen {formatRelative(device.lastSeenAt)}
-                          </Text>
-                        </View>
-                        {device.id === currentDeviceId ? <Badge label="THIS PHONE" tone="muted" /> : null}
-                      </Pressable>
-                    )
-                  })}
-                </View>
-
-                <View style={{ gap: 6 }}>
-                  <Text style={styles.sectionLabel}>IMAGES TO SHARE (OPTIONAL)</Text>
-                  {attachments.length === 0 ? (
-                    <Text style={styles.gateText}>This conversation has no local images to share. Text will be sent.</Text>
-                  ) : (
-                    attachments.map((attachment) => {
-                      const checked = Boolean(shareIds[attachment.id])
-                      return (
-                        <Pressable
-                          key={attachment.id}
-                          accessibilityRole="checkbox"
-                          accessibilityState={{ checked, disabled: busy }}
-                          onPress={() => toggleImage(attachment.id)}
-                          style={[styles.optionRow, checked && styles.optionRowSelected]}
-                        >
-                          <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-                            {checked ? <Text style={{ color: c.onAccent, fontSize: 12, fontWeight: '800' }}>✓</Text> : null}
-                          </View>
-                          <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text style={styles.optionTitle} numberOfLines={1}>
-                              {attachment.filename}
-                            </Text>
-                            <Text style={styles.optionSub}>
-                              {formatBytes(attachment.fileSize)}
-                              {attachment.sharedAcrossDevices ? ' · already uploaded' : ' · stays on this phone unless ticked'}
-                            </Text>
-                          </View>
-                        </Pressable>
-                      )
-                    })
-                  )}
-                  <View style={styles.consentBox}>
-                    <Text style={styles.consentText}>
-                      {selectedAttachmentIds.length > 0
-                        ? `${selectedAttachmentIds.length} selected image(s) will be uploaded from this phone to your private AURA storage bucket so the other device can download them.`
-                        : 'Only the conversation text will be synced. No image will be uploaded.'}
-                    </Text>
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title="Send to your other device"
+      subtitle={`Continue “${conversation.title}” on your desktop with the same context.`}
+      busy={busy}
+      footer={
+        <>
+          <AppButton label="Cancel" variant="secondary" onPress={onClose} disabled={busy} style={{ flex: 1 }} />
+          {ready && eligibleDevices.length > 0 ? (
+            <AppButton
+              label={selectedAttachmentIds.length > 0 ? 'Upload & send' : 'Send handoff'}
+              onPress={() => void confirm()}
+              loading={busy}
+              disabled={!targetDeviceId}
+              style={{ flex: 1.4 }}
+            />
+          ) : null}
+        </>
+      }
+    >
+      {!aura.syncConfigured ? (
+        <Gate
+          icon="cloud-offline-outline"
+          title="Sync is not configured"
+          text="Handoff needs your Supabase project URL and anon key in the app or build environment."
+          buttonLabel="Open Devices & sync"
+          onPress={onOpenDevices}
+        />
+      ) : !signedIn ? (
+        <Gate
+          icon="log-in-outline"
+          title="Sign in to send a handoff"
+          text="Sign in with the same account you use on your desktop, then pair your desktop from Devices."
+          buttonLabel="Open Devices & sign in"
+          onPress={onOpenDevices}
+        />
+      ) : !syncOn ? (
+        <Gate
+          icon="pause-circle-outline"
+          title="Conversation sync is turned off"
+          text="Turn on sync in Settings so the conversation text can reach your desktop. Images upload only if you tick them here."
+          buttonLabel="Open sync settings"
+          onPress={onOpenSettings}
+        />
+      ) : eligibleDevices.length === 0 ? (
+        <Gate
+          icon="desktop-outline"
+          title="No other paired devices yet"
+          text="On your desktop, sign in and open Devices → Show pairing code. Then scan that code from the Devices tab on this phone."
+          buttonLabel="Open Devices"
+          onPress={onOpenDevices}
+        />
+      ) : (
+        <>
+          <View style={{ gap: spacing.sm }}>
+            <AppText variant="caption" tone="secondary" style={styles.sectionLabel}>
+              SEND TO
+            </AppText>
+            <Group>
+              {eligibleDevices.map((device, index) => {
+                const selected = device.id === targetDeviceId
+                return (
+                  <View key={device.id}>
+                    {index > 0 ? <Separator inset={spacing.lg} /> : null}
+                    <Row
+                      onPress={() => setTargetDeviceId(device.id)}
+                      disabled={busy}
+                      accessibilityRole="radio"
+                      accessibilityLabel={`Send to ${device.deviceName}`}
+                      accessibilityState={{ selected, disabled: busy }}
+                      style={selected ? { backgroundColor: c.surfaceRaised } : undefined}
+                    >
+                      <View style={[styles.radio, selected && styles.radioSelected]}>
+                        {selected ? <View style={styles.radioDot} /> : null}
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                        <AppText variant="calloutStrong" numberOfLines={1}>
+                          {device.deviceName}
+                        </AppText>
+                        <AppText variant="footnote">
+                          {device.platform} · last seen {formatRelative(device.lastSeenAt)}
+                        </AppText>
+                      </View>
+                      <Icon
+                        name={device.platform === 'android' || device.platform === 'ios' ? 'phone-portrait-outline' : 'desktop-outline'}
+                        size={18}
+                        color={c.textFaint}
+                      />
+                    </Row>
                   </View>
-                </View>
-              </>
-            )}
-
-            {error ? (
-              <View style={styles.errorBox}>
-                <Text style={{ color: c.danger, fontSize: 13, lineHeight: 19 }}>{error}</Text>
-              </View>
-            ) : null}
-          </ScrollView>
-
-          <View style={styles.footer}>
-            <AppButton label="Cancel" variant="secondary" onPress={onClose} disabled={busy} style={{ flex: 1 }} />
-            {ready && eligibleDevices.length > 0 ? (
-              <AppButton
-                label={selectedAttachmentIds.length > 0 ? 'Upload & send handoff' : 'Send handoff'}
-                onPress={() => void confirm()}
-                loading={busy}
-                disabled={!targetDeviceId}
-                style={{ flex: 1.5 }}
-              />
-            ) : null}
+                )
+              })}
+            </Group>
           </View>
+
+          <View style={{ gap: spacing.sm }}>
+            <AppText variant="caption" tone="secondary" style={styles.sectionLabel}>
+              IMAGES TO SHARE (OPTIONAL)
+            </AppText>
+            {attachments.length === 0 ? (
+              <AppText variant="subhead">This conversation has no local images to share. Text will be sent.</AppText>
+            ) : (
+              <Group>
+                {attachments.map((attachment, index) => {
+                  const checked = Boolean(shareIds[attachment.id])
+                  return (
+                    <View key={attachment.id}>
+                      {index > 0 ? <Separator inset={spacing.lg} /> : null}
+                      <Row
+                        onPress={() => toggleImage(attachment.id)}
+                        disabled={busy}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={`Share ${attachment.filename}`}
+                        accessibilityState={{ checked, disabled: busy }}
+                        style={checked ? { backgroundColor: c.surfaceRaised } : undefined}
+                      >
+                        <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
+                          {checked ? <Icon name="checkmark" size={14} color={c.onAccent} /> : null}
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                          <AppText variant="calloutStrong" numberOfLines={1}>
+                            {attachment.filename}
+                          </AppText>
+                          <AppText variant="footnote" numberOfLines={1}>
+                            {formatBytes(attachment.fileSize)} ·{' '}
+                            {attachment.sharedAcrossDevices ? 'already uploaded' : 'stays local unless ticked'}
+                          </AppText>
+                        </View>
+                      </Row>
+                    </View>
+                  )
+                })}
+              </Group>
+            )}
+            <View style={styles.consentBox}>
+              <Icon name="shield-checkmark-outline" size={18} color={c.textMuted} />
+              <AppText variant="subhead" style={{ flex: 1 }}>
+                {selectedAttachmentIds.length > 0
+                  ? `${selectedAttachmentIds.length} selected image${selectedAttachmentIds.length === 1 ? '' : 's'} will upload from this phone to your private AURA storage bucket so the other device can download ${selectedAttachmentIds.length === 1 ? 'it' : 'them'}.`
+                  : 'Only the conversation text will be synced. No image will be uploaded.'}
+              </AppText>
+            </View>
+          </View>
+        </>
+      )}
+
+      {error ? (
+        <View style={styles.errorBox} accessibilityRole="alert">
+          <Icon name="alert-circle-outline" size={18} color={c.danger} />
+          <AppText variant="subhead" tone="danger" style={{ flex: 1 }} selectable>
+            {error}
+          </AppText>
         </View>
-      </View>
-    </Modal>
+      ) : null}
+    </BottomSheet>
   )
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.82)', justifyContent: 'flex-end' },
-  sheet: {
-    backgroundColor: c.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 1,
-    borderColor: c.borderStrong,
-    padding: 20,
-    paddingBottom: 28,
-    maxHeight: '92%',
-    gap: 14
-  },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  title: { color: c.text, fontSize: 19, fontWeight: '700', letterSpacing: -0.2 },
-  subtitle: { color: c.textMuted, fontSize: 13, lineHeight: 19, marginTop: 4 },
-  close: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceRaised },
-  sectionLabel: { color: c.textFaint, fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
-  optionRow: {
-    flexDirection: 'row',
+  gate: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl, paddingHorizontal: spacing.sm },
+  gateMark: {
+    width: 52,
+    height: 52,
+    borderRadius: radii.lg,
     alignItems: 'center',
-    gap: 10,
-    padding: 11,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.canvas
+    justifyContent: 'center',
+    backgroundColor: c.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle,
+    marginBottom: spacing.xs
   },
-  optionRowSelected: { borderColor: 'rgba(245, 245, 243, 0.6)', backgroundColor: 'rgba(245, 245, 243, 0.08)' },
-  optionTitle: { color: c.text, fontSize: 13.5, fontWeight: '600' },
-  optionSub: { color: c.textFaint, fontSize: 11.5, lineHeight: 16, marginTop: 1 },
+  sectionLabel: { textTransform: 'uppercase', paddingHorizontal: spacing.xs },
   radio: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 22,
+    height: 22,
+    borderRadius: radii.full,
     borderWidth: 2,
     borderColor: c.borderStrong,
     alignItems: 'center',
     justifyContent: 'center'
   },
   radioSelected: { borderColor: c.accent },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.accent },
+  radioDot: { width: 10, height: 10, borderRadius: radii.full, backgroundColor: c.accent },
   checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
+    width: 22,
+    height: 22,
+    borderRadius: radii.xs,
     borderWidth: 2,
     borderColor: c.borderStrong,
     alignItems: 'center',
@@ -282,22 +305,21 @@ const styles = StyleSheet.create({
   },
   checkboxChecked: { borderColor: c.accent, backgroundColor: c.accent },
   consentBox: {
-    marginTop: 4,
-    padding: 11,
-    borderRadius: 12,
-    backgroundColor: c.accentMuted,
-    borderColor: 'rgba(245, 245, 243, 0.3)',
-    borderWidth: 1
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: c.surfaceSunken,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle
   },
-  consentText: { color: c.text, fontSize: 12.5, lineHeight: 18 },
-  gateTitle: { color: c.text, fontSize: 14.5, fontWeight: '700' },
-  gateText: { color: c.textMuted, fontSize: 13, lineHeight: 19 },
   errorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
     backgroundColor: c.dangerMuted,
-    borderColor: 'rgba(245, 245, 243, 0.3)',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 10
-  },
-  footer: { flexDirection: 'row', gap: 10 }
+    borderRadius: radii.md,
+    padding: spacing.md
+  }
 })

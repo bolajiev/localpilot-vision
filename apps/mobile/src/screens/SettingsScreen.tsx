@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Switch, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isAuraError } from '@aura/core'
-import { theme } from '../theme'
+import { colors, layout, radii, spacing } from '../theme'
 import { formatBytes, formatDuration } from '../lib/format'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { ACTIVE_MODEL, MOBILE_RUNTIME_LABEL } from '../services/vision'
@@ -11,10 +12,23 @@ import {
   reloadAfterUpdate,
   type MobileUpdateInfo
 } from '../services/updates'
-import { AppButton, Badge, Banner, Card, ConfirmSheet, ProgressBar, SectionTitle } from '../components/ui'
+import { Icon } from '../components/icon'
+import {
+  AppButton,
+  AppText,
+  Badge,
+  Banner,
+  ConfirmSheet,
+  Group,
+  ProgressBar,
+  Row,
+  ScreenHeader,
+  SectionHeader,
+  Separator
+} from '../components/ui'
 
-const c = theme.colors
-const APP_VERSION = '0.1.0'
+const c = colors
+const APP_VERSION = '0.2.0'
 
 function errorText(error: unknown, fallback: string): string {
   if (isAuraError(error)) return error.userMessage
@@ -23,6 +37,7 @@ function errorText(error: unknown, fallback: string): string {
 }
 
 export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileController; onOpenDevices: () => void }) {
+  const insets = useSafeAreaInsets()
   const [clearOpen, setClearOpen] = useState(false)
   const [clearBusy, setClearBusy] = useState(false)
   const [clearError, setClearError] = useState<string | null>(null)
@@ -89,200 +104,280 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
   }
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-        <View style={{ gap: 4 }}>
-          <Text style={styles.screenTitle}>Settings</Text>
-          <Text style={styles.screenLede}>Local model, privacy controls and what lives on this phone.</Text>
-        </View>
+    <View style={{ flex: 1, backgroundColor: c.canvas }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.sm }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ScreenHeader title="Settings" subtitle="Model, privacy, storage and app updates on this phone." />
 
-        <Card style={{ gap: 12 }}>
-          <SectionTitle
-            title="Local vision model"
-            subtitle="Runs on this phone’s CPU. No cloud vision API is used."
-            right={
+        <View style={{ gap: spacing.sm }}>
+          <SectionHeader title="Local model" />
+          <Group>
+            <Row>
+              <View style={styles.leadingMark}>
+                <Icon name="hardware-chip-outline" size={20} color={c.text} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <AppText variant="headline">{ACTIVE_MODEL.id}</AppText>
+                <AppText variant="footnote">Runs on this phone’s CPU · no cloud vision API</AppText>
+              </View>
               <Badge
-                label={aura.visionReady ? 'READY' : loadingModel ? 'LOADING' : modelError ? 'NEEDS ATTENTION' : 'NOT LOADED'}
+                label={aura.visionReady ? 'READY' : loadingModel ? 'LOADING' : modelError ? 'ERROR' : 'LOCAL'}
                 tone={aura.visionReady ? 'local' : modelError ? 'danger' : 'muted'}
               />
-            }
-          />
-          <View style={styles.keyValueList}>
-            <KeyValue label="Model" value={ACTIVE_MODEL.id} />
-            <KeyValue label="Quantization" value={ACTIVE_MODEL.quantization} />
-            <KeyValue label="Runtime" value={MOBILE_RUNTIME_LABEL} />
-            <KeyValue label="License" value={ACTIVE_MODEL.license} />
-          </View>
-
-          {loadingModel ? (
-            <View style={{ gap: 6 }}>
-              <ProgressBar progress={status?.progress} />
-              <Text style={styles.smallText}>{status?.message || 'Preparing the local model…'}</Text>
+            </Row>
+            {loadingModel ? (
+              <View style={styles.paddedBlock}>
+                <ProgressBar progress={status?.progress} />
+                <AppText variant="subhead">{status?.message || 'Preparing the local model…'}</AppText>
+              </View>
+            ) : null}
+            {aura.visionError ? (
+              <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
+                <Banner tone="danger" title="Local model could not be prepared" message={aura.visionError} />
+              </View>
+            ) : null}
+            <Separator inset={60} />
+            <Row>
+              <View style={styles.leadingMark}>
+                <Icon
+                  name={aura.visionReady ? 'checkmark-circle-outline' : 'download-outline'}
+                  size={20}
+                  color={aura.visionReady ? c.local : c.textMuted}
+                />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <AppText variant="calloutStrong">
+                  {aura.visionReady
+                    ? 'Loaded and ready'
+                    : loadingModel
+                      ? 'Preparing model'
+                      : 'Loads on first image question'}
+                </AppText>
+                <AppText variant="footnote">
+                  {aura.visionReady
+                    ? 'First analysis warms up the runtime; later questions are faster.'
+                    : 'Prepare while on Wi-Fi so weights are cached before you need them.'}
+                </AppText>
+              </View>
+              {!aura.visionReady && !loadingModel ? (
+                <AppButton
+                  label="Prepare"
+                  icon="download-outline"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => void aura.prepareLocalModel()}
+                />
+              ) : null}
+            </Row>
+            <Separator inset={60} />
+            <View style={styles.detailBlock}>
+              <DetailRow label="Model" value={ACTIVE_MODEL.id} />
+              <DetailRow label="Quantization" value={ACTIVE_MODEL.quantization} />
+              <DetailRow label="Runtime" value={MOBILE_RUNTIME_LABEL} />
+              <DetailRow label="License" value={`${ACTIVE_MODEL.license} · qvac/VisionPsy2-850M-GGUF`} />
             </View>
-          ) : aura.visionReady ? (
-            <Text style={styles.smallText}>
-              Model is loaded and ready. The first analysis warms up the runtime; later questions are faster.
-            </Text>
-          ) : (
-            <Text style={styles.smallText}>
-              The model loads automatically on your first image question. You can prepare it now while you are on Wi-Fi
-              so model files are cached before you need them.
-            </Text>
-          )}
+          </Group>
+          <AppText variant="footnote" style={styles.sectionNote}>
+            Model weights download once and stay cached in app documents, so app updates and OTA JS updates reuse them.
+            Analysis images stay on this phone.
+          </AppText>
+        </View>
 
-          {aura.visionError ? (
-            <Banner tone="danger" title="Local model could not be prepared" message={aura.visionError} />
-          ) : null}
-
-          {!aura.visionReady && !loadingModel ? (
-            <AppButton label="Prepare model now" variant="secondary" onPress={() => void aura.prepareLocalModel()} />
-          ) : null}
-          <Text style={styles.finePrint}>
-            Model files are distributed once by the QVAC runtime from {ACTIVE_MODEL.source.replace('https://', '')} and
-            cached in AURA’s private app documents. App updates and OTA JS updates reuse this cache, so you do not
-            re-download the model for every update. Images sent for analysis stay on this phone.
-          </Text>
-        </Card>
-
-        <Card style={{ gap: 12 }}>
-          <SectionTitle
-            title="Sync & privacy"
-            subtitle="Text sync is separate from image sharing."
-            right={<Badge label={syncEnabled ? 'SYNC ON' : 'SYNC OFF'} tone={syncEnabled ? 'info' : 'offline'} />}
-          />
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-              <Text style={styles.rowTitle}>Sync conversation text</Text>
-              <Text style={styles.rowSub}>
-                Mirrors conversation titles, messages and your edits to your Supabase account when you are signed in.
-                Images are never uploaded by this setting.
-              </Text>
-            </View>
-            <Switch
-              accessibilityLabel="Sync conversation text"
-              value={syncEnabled}
-              disabled={!aura.syncConfigured}
-              onValueChange={aura.setSyncEnabled}
-              trackColor={{ false: c.surfaceHover, true: 'rgba(245, 245, 243, 0.45)' }}
-              thumbColor={syncEnabled ? c.accent : c.textMuted}
-            />
-          </View>
-          {!aura.syncConfigured ? (
-            <Banner
-              tone="info"
-              title="Sync is not configured"
-              message="AURA is running local-only. Add a Supabase project URL and anon key in Devices to turn on optional sync and handoffs."
-              actionLabel="Open Devices"
-              onAction={onOpenDevices}
-            />
-          ) : !signedIn ? (
-            <Banner
-              tone="info"
-              message="You are signed out, so nothing is syncing right now. Sign in from Devices to use sync and handoffs."
-              actionLabel="Open Devices"
-              onAction={onOpenDevices}
-            />
-          ) : (
-            <Text style={styles.smallText}>
-              Signed in as {aura.auth.email ?? 'your account'}. {syncEnabled
-                ? 'Text-only sync is active.'
-                : 'Text sync is paused until you turn this back on.'}
-            </Text>
-          )}
-          <View style={styles.divider} />
-          <Text style={styles.rowTitle}>Images</Text>
-          <Text style={styles.rowSub}>
-            {stats.attachments === 0
-              ? 'No images are stored on this phone yet.'
-              : `${stats.attachments} image${stats.attachments === 1 ? '' : 's'} (${formatBytes(stats.localBytes)}) are stored locally on this phone or downloaded from your private storage. An image only leaves this phone when you confirm “Upload image” or tick it in a handoff.`}
-          </Text>
-        </Card>
-
-        <Card style={{ gap: 12 }}>
-          <SectionTitle title="Local data" subtitle="Stored in AURA’s private app documents on this phone." />
-          <View style={styles.statsRow}>
-            <Stat label="Conversations" value={String(stats.conversations)} />
-            <Stat label="Messages" value={String(stats.messages)} />
-            <Stat label="Images" value={String(stats.attachments)} />
-            <Stat label="Local images" value={formatBytes(stats.localBytes)} />
-          </View>
-          {stats.latestRun ? (
-            <Text style={styles.smallText}>
-              Last analysis: {stats.latestRun.modelId} · {stats.latestRun.success ? 'completed' : 'failed'} in{' '}
-              {formatDuration(stats.latestRun.durationMs)} on {stats.latestRun.devicePlatform}.
-            </Text>
-          ) : (
-            <Text style={styles.smallText}>No analysis has run on this phone yet.</Text>
-          )}
-          {aura.saveError ? (
-            <Banner tone="warning" title="Local save needs attention" message={aura.saveError} />
-          ) : null}
-          {activeRun ? (
-            <Text style={styles.finePrint}>
-              Cancel the running analysis in its conversation before clearing local data.
-            </Text>
-          ) : null}
-          <AppButton
-            label="Clear local data…"
-            variant="dangerGhost"
-            disabled={activeRun}
-            onPress={() => {
-              setClearError(null)
-              setClearOpen(true)
-            }}
-          />
-          <Text style={styles.finePrint}>
-            Clearing removes conversations, messages, local image copies and this phone’s device identity, and signs you
-            out. Copies already synced to your account (and shared images in your private storage) are not deleted by
-            this button; delete conversations individually or use the account deletion function described in the README.
-          </Text>
-        </Card>
-
-        <Card style={{ gap: 12 }}>
-          <SectionTitle
-            title="App updates (over the air)"
-            subtitle="JS and UI updates via EAS Update, without rebuilding."
-            right={
-              <Badge
-                label={updateInfo.enabled ? 'OTA ON' : 'OTA OFF'}
-                tone={updateInfo.enabled ? 'info' : 'offline'}
+        <View style={{ gap: spacing.sm }}>
+          <SectionHeader title="Sync & privacy" />
+          <Group>
+            <Row>
+              <View style={styles.leadingMark}>
+                <Icon name="sync-outline" size={20} color={c.text} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <AppText variant="headline">Sync conversation text</AppText>
+                <AppText variant="footnote">
+                  Mirrors titles, messages and edits when signed in. Images never upload from this switch.
+                </AppText>
+              </View>
+              <Switch
+                accessibilityLabel="Sync conversation text"
+                value={syncEnabled}
+                disabled={!aura.syncConfigured}
+                onValueChange={aura.setSyncEnabled}
+                trackColor={{ false: c.surfaceHover, true: c.accent }}
+                thumbColor={syncEnabled ? c.canvas : c.textMuted}
+                ios_backgroundColor={c.surfaceHover}
               />
-            }
-          />
-          <Text style={styles.smallText}>
-            {updateInfo.enabled
-              ? `Channel ${updateInfo.channel ?? 'default'}${updateInfo.runtimeVersion ? ` · runtime ${updateInfo.runtimeVersion}` : ''}${updateInfo.updateId ? ` · update ${updateInfo.updateId.slice(0, 8)}` : ' · embedded build'}. Updates replace only the JS bundle; the cached model and conversations are kept.`
-              : 'This build has no update channel configured (local/development or embedded build). Add EXPO_UPDATES_URL and EAS_PROJECT_ID when building with EAS to enable over-the-air JS updates.'}
-          </Text>
-          {otaMessage ? <Text style={styles.smallText}>{otaMessage}</Text> : null}
-          {otaReady ? (
-            <AppButton label="Reload to apply update" onPress={() => void applyUpdate()} loading={otaBusy} />
-          ) : (
-            <AppButton
-              label="Check for updates"
-              variant="secondary"
-              onPress={() => void checkUpdates()}
-              loading={otaBusy}
-              disabled={!updateInfo.enabled}
-            />
-          )}
-          {otaError ? <Text style={styles.errorText}>{otaError}</Text> : null}
-          <Text style={styles.finePrint}>
-            Native dependency changes still require a new EAS build with a higher app version. JavaScript, styling,
-            copy and prompt changes ship as OTA updates on the same runtime version.
-          </Text>
-        </Card>
+            </Row>
+            <Separator inset={60} />
+            <Row>
+              <View style={styles.leadingMark}>
+                <Icon
+                  name={!aura.syncConfigured ? 'cloud-offline-outline' : signedIn ? 'cloud-done-outline' : 'cloud-outline'}
+                  size={20}
+                  color={signedIn && aura.syncConfigured ? c.local : c.textMuted}
+                />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <AppText variant="calloutStrong">
+                  {!aura.syncConfigured
+                    ? 'Local-only mode'
+                    : !signedIn
+                      ? 'Signed out'
+                      : `Signed in as ${aura.auth.email ?? 'your account'}`}
+                </AppText>
+                <AppText variant="footnote">
+                  {!aura.syncConfigured
+                    ? 'Add a Supabase project in Devices to enable sync and handoffs.'
+                    : !signedIn
+                      ? 'Nothing is syncing until you sign in on Devices.'
+                      : syncEnabled
+                        ? 'Text-only sync is active.'
+                        : 'Text sync is paused.'}
+                </AppText>
+              </View>
+              <AppButton
+                label={!aura.syncConfigured ? 'Set up' : signedIn ? 'Devices' : 'Sign in'}
+                variant="secondary"
+                size="sm"
+                onPress={onOpenDevices}
+              />
+            </Row>
+            <Separator inset={60} />
+            <Row>
+              <View style={styles.leadingMark}>
+                <Icon name="images-outline" size={20} color={c.text} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <AppText variant="calloutStrong">Images on this phone</AppText>
+                <AppText variant="footnote">
+                  {stats.attachments === 0
+                    ? 'No images stored yet. Images only leave when you confirm an upload.'
+                    : `${stats.attachments} image${stats.attachments === 1 ? '' : 's'} (${formatBytes(stats.localBytes)}). They stay local unless you confirm “Upload image” or tick them in a handoff.`}
+                </AppText>
+              </View>
+            </Row>
+          </Group>
+        </View>
 
-        <Card tone="canvas" style={{ gap: 8 }}>
-          <Text style={styles.rowTitle}>About AURA</Text>
-          <Text style={styles.smallText}>
-            AURA {APP_VERSION} for Android · local-first visual assistant. It explains what it sees, reads documents and
-            suggests next steps. It never clicks, types, sends, buys or runs commands on your behalf.
-          </Text>
-          <Text style={styles.finePrint}>
-            VisionPsy2-850M and its vision projector are Apache-2.0 licensed. QVAC SDK {MOBILE_RUNTIME_LABEL.replace('@qvac/sdk@', 'v').replace('+expo', '')}.
-          </Text>
-        </Card>
+        <View style={{ gap: spacing.sm }}>
+          <SectionHeader title="Storage" />
+          <Group>
+            <View style={styles.statsRow}>
+              <StatCell label="Chats" value={String(stats.conversations)} first />
+              <StatCell label="Messages" value={String(stats.messages)} />
+              <StatCell label="Images" value={String(stats.attachments)} />
+              <StatCell label="Local" value={formatBytes(stats.localBytes)} />
+            </View>
+            <Separator inset={0} />
+            <Row>
+              <View style={styles.leadingMark}>
+                <Icon name="pulse-outline" size={20} color={c.text} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <AppText variant="calloutStrong">Local data</AppText>
+                <AppText variant="footnote">
+                  {stats.latestRun
+                    ? `Last analysis: ${stats.latestRun.modelId} · ${stats.latestRun.success ? 'completed' : 'failed'} in ${formatDuration(stats.latestRun.durationMs)} on ${stats.latestRun.devicePlatform}.`
+                    : 'No analysis has run on this phone yet.'}
+                </AppText>
+              </View>
+            </Row>
+            <Separator inset={60} />
+            <View style={styles.paddedBlock}>
+              {aura.saveError ? <Banner tone="warning" title="Local save needs attention" message={aura.saveError} /> : null}
+              {activeRun ? (
+                <AppText variant="footnote">
+                  Stop the running analysis in its conversation before clearing local data.
+                </AppText>
+              ) : null}
+              <AppButton
+                label="Clear local data…"
+                icon="trash-outline"
+                variant="dangerGhost"
+                size="sm"
+                disabled={activeRun}
+                onPress={() => {
+                  setClearError(null)
+                  setClearOpen(true)
+                }}
+                style={{ alignSelf: 'flex-start', marginLeft: -spacing.md }}
+              />
+              <AppText variant="footnote">
+                Removes conversations, messages, local images and this phone’s identity, and signs you out. Synced
+                copies in your account are not deleted here; delete conversations individually or use the
+                account-deletion function in the README.
+              </AppText>
+            </View>
+          </Group>
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
+          <SectionHeader title="App updates" />
+          <Group>
+            <Row>
+              <View style={styles.leadingMark}>
+                <Icon name="cloud-download-outline" size={20} color={c.text} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <AppText variant="headline">Over-the-air JS updates</AppText>
+                <AppText variant="footnote">
+                  {updateInfo.enabled
+                    ? `Channel ${updateInfo.channel ?? 'default'}${updateInfo.runtimeVersion ? ` · runtime ${updateInfo.runtimeVersion}` : ''}${updateInfo.updateId ? ` · ${updateInfo.updateId.slice(0, 8)}` : ' · embedded'}`
+                    : 'Not configured in this build'}
+                </AppText>
+              </View>
+              <Badge label={updateInfo.enabled ? 'OTA ON' : 'OTA OFF'} tone={updateInfo.enabled ? 'info' : 'offline'} />
+            </Row>
+            <Separator inset={60} />
+            <View style={styles.paddedBlock}>
+              <AppText variant="subhead">
+                {updateInfo.enabled
+                  ? 'Updates replace only the JS bundle. Conversations and the cached model are kept.'
+                  : 'EAS builds receive JS updates over the air. Native dependency changes need a new build.'}
+              </AppText>
+              {otaMessage ? (
+                <AppText variant="subhead" tone={otaReady ? 'primary' : 'secondary'}>
+                  {otaMessage}
+                </AppText>
+              ) : null}
+              {otaError ? (
+                <View style={styles.inlineError} accessibilityRole="alert">
+                  <Icon name="alert-circle-outline" size={18} color={c.danger} />
+                  <AppText variant="subhead" tone="danger" style={{ flex: 1 }} selectable>
+                    {otaError}
+                  </AppText>
+                </View>
+              ) : null}
+              <AppButton
+                label={otaReady ? 'Reload to apply update' : 'Check for updates'}
+                icon={otaReady ? 'refresh-outline' : 'cloud-download-outline'}
+                variant={otaReady ? 'primary' : 'secondary'}
+                loading={otaBusy}
+                disabled={!otaReady && !updateInfo.enabled}
+                onPress={() => void (otaReady ? applyUpdate() : checkUpdates())}
+                style={{ alignSelf: 'flex-start' }}
+              />
+              <AppText variant="footnote">
+                Native dependency changes require a new EAS build with a higher app version.
+              </AppText>
+            </View>
+          </Group>
+        </View>
+
+        <View style={styles.aboutBlock}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Icon name="aperture-outline" size={18} color={c.textMuted} />
+            <AppText variant="calloutStrong">AURA {APP_VERSION} for Android</AppText>
+          </View>
+          <AppText variant="footnote">
+            Local-first visual assistant. Explains and suggests; it never clicks, types, sends, buys or runs commands on
+            your behalf.
+          </AppText>
+          <AppText variant="footnote">
+            VisionPsy2-850M and projector · Apache-2.0 · QVAC SDK {MOBILE_RUNTIME_LABEL.replace('@qvac/sdk@', 'v').replace('+expo', '')}
+          </AppText>
+        </View>
       </ScrollView>
 
       <ConfirmSheet
@@ -297,66 +392,80 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
         }}
         onConfirm={confirmClear}
       >
-        <Text style={styles.sheetText}>
+        <AppText variant="callout">
           This removes {stats.conversations} conversation{stats.conversations === 1 ? '' : 's'}, {stats.messages} message
           {stats.messages === 1 ? '' : 's'} and {stats.attachments} local image cop
-          {stats.attachments === 1 ? 'y' : 'ies'} from this phone, resets this phone’s device identity, and signs it
-          out.
-        </Text>
-        <Text style={styles.sheetText}>
+          {stats.attachments === 1 ? 'y' : 'ies'} from this phone, resets this phone’s device identity, and signs it out.
+        </AppText>
+        <AppText variant="callout">
           Synced text in your account is kept unless you delete those conversations first. This cannot be undone on this
           phone.
-        </Text>
+        </AppText>
       </ConfirmSheet>
     </View>
   )
 }
 
-function KeyValue({ label, value }: { label: string; value: string }) {
+function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.keyValueRow}>
-      <Text style={styles.keyLabel}>{label}</Text>
-      <Text style={styles.keyValue}>{value}</Text>
+    <View style={styles.detailRow}>
+      <AppText variant="footnote" style={{ width: 92 }}>
+        {label}
+      </AppText>
+      <AppText variant="subhead" style={{ flex: 1 }} selectable>
+        {value}
+      </AppText>
     </View>
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function StatCell({ label, value, first = false }: { label: string; value: string; first?: boolean }) {
   return (
-    <View style={styles.statBox}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+    <View style={[styles.statCell, !first && styles.statCellDivider]}>
+      <AppText variant="subheading" style={{ fontVariant: ['tabular-nums'] }}>
+        {value}
+      </AppText>
+      <AppText variant="footnote">{label}</AppText>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 18, paddingBottom: 44, gap: 18 },
-  screenTitle: { color: c.text, fontSize: 27, fontWeight: '700', letterSpacing: -0.6 },
-  screenLede: { color: c.textMuted, fontSize: 14, lineHeight: 21 },
-  keyValueList: { gap: 6 },
-  keyValueRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  keyLabel: { color: c.textFaint, fontSize: 12, width: 96, paddingTop: 1 },
-  keyValue: { color: c.text, fontSize: 12.5, lineHeight: 18, flex: 1, fontWeight: '600' },
-  smallText: { color: c.textMuted, fontSize: 13, lineHeight: 19 },
-  errorText: { color: c.danger, fontSize: 12.5, lineHeight: 18 },
-  finePrint: { color: c.textFaint, fontSize: 11.5, lineHeight: 17 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowTitle: { color: c.text, fontSize: 14, fontWeight: '700' },
-  rowSub: { color: c.textMuted, fontSize: 12.5, lineHeight: 18 },
-  divider: { height: 1, backgroundColor: c.border },
-  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  statBox: {
-    flexGrow: 1,
-    flexBasis: '45%',
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 12,
-    backgroundColor: c.canvas,
-    padding: 10,
-    gap: 2
+  content: {
+    paddingHorizontal: layout.screen,
+    paddingBottom: spacing.xxxl,
+    gap: spacing.xl
   },
-  statValue: { color: c.text, fontSize: 17, fontWeight: '700' },
-  statLabel: { color: c.textFaint, fontSize: 11.5 },
-  sheetText: { color: c.textMuted, fontSize: 13.5, lineHeight: 20 }
+  leadingMark: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.surfaceRaised
+  },
+  paddedBlock: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+    gap: spacing.md
+  },
+  detailBlock: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+    gap: spacing.sm
+  },
+  detailRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  inlineError: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    backgroundColor: c.dangerMuted,
+    borderRadius: radii.md,
+    padding: spacing.md
+  },
+  sectionNote: { paddingHorizontal: spacing.xs },
+  statsRow: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
+  statCell: { flex: 1, alignItems: 'center', gap: spacing.xxs, paddingHorizontal: spacing.xs },
+  statCellDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: c.borderSubtle },
+  aboutBlock: { gap: spacing.sm, paddingHorizontal: spacing.xs, paddingTop: spacing.xs }
 })

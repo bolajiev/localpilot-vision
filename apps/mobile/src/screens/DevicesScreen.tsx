@@ -1,15 +1,30 @@
 import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isAuraError } from '@aura/core'
 import type { Device, Handoff } from '@aura/schemas'
-import { theme } from '../theme'
+import { colors, layout, radii, spacing } from '../theme'
 import { formatRelative } from '../lib/format'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
-import { AppButton, Badge, Banner, Card, ConfirmSheet, Field, SectionTitle } from '../components/ui'
+import { Icon, type IconName } from '../components/icon'
+import {
+  AppButton,
+  AppText,
+  Badge,
+  Banner,
+  ConfirmSheet,
+  Field,
+  Group,
+  IconButton,
+  Row,
+  ScreenHeader,
+  SectionHeader,
+  Separator
+} from '../components/ui'
 import { AuthForm } from '../components/AuthForm'
 import { PairScanner } from '../components/PairScanner'
 
-const c = theme.colors
+const c = colors
 
 function errorText(error: unknown, fallback: string): string {
   if (isAuraError(error)) return error.userMessage
@@ -25,6 +40,11 @@ function hostOf(url: string): string {
   }
 }
 
+function platformIcon(platform: Device['platform']): IconName {
+  if (platform === 'android' || platform === 'ios') return 'phone-portrait-outline'
+  return 'desktop-outline'
+}
+
 export function DevicesScreen({
   aura,
   onOpenConversation
@@ -32,6 +52,7 @@ export function DevicesScreen({
   aura: AuraMobileController
   onOpenConversation: (conversationId: string) => void
 }) {
+  const insets = useSafeAreaInsets()
   const [url, setUrl] = useState('')
   const [anonKey, setAnonKey] = useState('')
   const [configBusy, setConfigBusy] = useState(false)
@@ -159,292 +180,387 @@ export function DevicesScreen({
     }
   }
 
-  return (
-    <View style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={{ gap: 4 }}>
-          <Text style={styles.screenTitle}>Devices & sync</Text>
-          <Text style={styles.screenLede}>
-            AURA works without sync. Add your own Supabase project, sign in with the same account on desktop and phone,
-            then pair the two for handoffs.
-          </Text>
+  const projectRow = aura.syncConfigured ? (
+    <Group>
+      <Row>
+        <View style={styles.leadingMark}>
+          <Icon name="cloud-done-outline" size={19} color={c.text} />
         </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          <AppText variant="headline">Sync project</AppText>
+          <AppText variant="footnote" numberOfLines={1}>
+            {hostOf(aura.syncServiceUrl ?? '')}
+          </AppText>
+        </View>
+        <Badge label={aura.syncEnvConfigured ? 'BUILD ENV' : 'SAVED'} tone="muted" />
+      </Row>
+      {!signedIn && !authLoading && !aura.syncEnvConfigured ? (
+        <>
+          <Separator inset={60} />
+          <Row>
+            <View style={{ flex: 1 }}>
+              <AppButton
+                label="Change sync project"
+                variant="ghost"
+                size="sm"
+                icon="swap-horizontal-outline"
+                loading={configBusy}
+                onPress={() => void disconnectProject()}
+                style={{ alignSelf: 'flex-start', marginLeft: -spacing.md }}
+              />
+            </View>
+          </Row>
+        </>
+      ) : null}
+    </Group>
+  ) : null
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.sm }]}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        showsVerticalScrollIndicator={false}
+      >
+        <ScreenHeader title="Devices" subtitle="Optional sync, pairing and handoffs between your phone and desktop." />
 
         {!aura.syncConfigured ? (
           <>
-            <Card tone="accent" style={{ gap: 8 }}>
-              <Text style={styles.cardTitle}>Local-only right now</Text>
-              <Text style={styles.bodyText}>
-                Analysis, conversation history and images all work on this phone without any account. Sync and handoff
-                stay off until you configure a Supabase project below.
-              </Text>
-            </Card>
+            <View style={styles.introBlock}>
+              <View style={styles.introIcon}>
+                <Icon name="cloud-offline-outline" size={22} color={c.text} />
+              </View>
+              <View style={{ flex: 1, gap: spacing.xxs }}>
+                <AppText variant="subheading">Local-only on this phone</AppText>
+                <AppText variant="callout">
+                  Analysis, history and images work without an account. Connect Supabase only if you want sync and
+                  handoffs.
+                </AppText>
+              </View>
+            </View>
 
-            <Card style={{ gap: 12 }}>
-              <Text style={styles.cardTitle}>Connect your Supabase project</Text>
-              <Text style={styles.bodyText}>
-                Use the same project URL and anon/public key as your desktop build. The anon key is stored on this phone
-                and is protected by the same row-level security policies as the desktop app.
-              </Text>
-              <Field
-                label="Supabase project URL"
-                value={url}
-                onChangeText={setUrl}
-                placeholder="https://your-project.supabase.co"
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="url"
-                editable={!configBusy}
-              />
-              <Field
-                label="Supabase anon/public key"
-                value={anonKey}
-                onChangeText={setAnonKey}
-                placeholder="eyJhbGciOi…"
-                autoCapitalize="none"
-                autoCorrect={false}
-                secureTextEntry
-                editable={!configBusy}
-                hint="Only the anon/public key goes here — never a service-role key."
-              />
-              {configError ? (
-                <View style={styles.errorBox}>
-                  <Text style={{ color: c.danger, fontSize: 13, lineHeight: 19 }}>{configError}</Text>
-                </View>
-              ) : null}
-              <AppButton
-                label="Save sync configuration"
-                onPress={() => void submitConfig()}
-                loading={configBusy}
-                disabled={!url.trim() || !anonKey.trim()}
-              />
-            </Card>
-
-            <Text style={styles.footnote}>
-              No Supabase project yet? See the README for local setup and the SQL migration in supabase/migrations.
-            </Text>
+            <View style={{ gap: spacing.sm }}>
+              <SectionHeader title="Connect Supabase" />
+              <Group style={{ padding: spacing.lg, gap: spacing.lg }}>
+                <AppText variant="subhead">
+                  Use the same project URL and anon/public key as your desktop build. Row-level security protects your
+                  rows and storage.
+                </AppText>
+                <Field
+                  label="Project URL"
+                  value={url}
+                  onChangeText={setUrl}
+                  placeholder="https://your-project.supabase.co"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="url"
+                  editable={!configBusy}
+                />
+                <Field
+                  label="Anon / public key"
+                  value={anonKey}
+                  onChangeText={setAnonKey}
+                  placeholder="eyJhbGciOi…"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  secureTextEntry
+                  editable={!configBusy}
+                  hint="Only the anon/public key goes here — never a service-role key."
+                />
+                {configError ? (
+                  <View style={styles.inlineError} accessibilityRole="alert">
+                    <Icon name="alert-circle-outline" size={18} color={c.danger} />
+                    <AppText variant="subhead" tone="danger" style={{ flex: 1 }} selectable>
+                      {configError}
+                    </AppText>
+                  </View>
+                ) : null}
+                <AppButton
+                  label="Save sync configuration"
+                  icon="link-outline"
+                  onPress={() => void submitConfig()}
+                  loading={configBusy}
+                  disabled={!url.trim() || !anonKey.trim()}
+                />
+              </Group>
+              <AppText variant="footnote" style={{ paddingHorizontal: spacing.xs }}>
+                No Supabase project yet? See the README for local setup and the SQL migration in supabase/migrations.
+              </AppText>
+            </View>
+          </>
+        ) : authLoading ? (
+          <>
+            {projectRow}
+            <Group>
+              <Row>
+                <ActivityIndicator size="small" color={c.textMuted} />
+                <AppText variant="callout" style={{ flex: 1 }}>
+                  Checking your saved session on this phone…
+                </AppText>
+              </Row>
+            </Group>
+          </>
+        ) : !signedIn ? (
+          <>
+            {projectRow}
+            <View style={{ gap: spacing.sm }}>
+              <SectionHeader title="Sign in" />
+              <Group style={{ padding: spacing.lg, gap: spacing.lg }}>
+                <AppText variant="callout">
+                  Sign in with the same account you use on your desktop. Session tokens are kept in the phone’s secure
+                  keystore.
+                </AppText>
+                <AuthForm onSignIn={aura.signIn} onSignUp={aura.signUp} />
+              </Group>
+            </View>
           </>
         ) : (
           <>
-            <Card tone="canvas" style={{ gap: 8 }}>
-              <View style={styles.rowBetween}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.cardTitle}>Sync project connected</Text>
-                  <Text style={styles.bodyText} numberOfLines={1}>
-                    {hostOf(aura.syncServiceUrl ?? '')}
-                  </Text>
-                </View>
-                <Badge label={aura.syncEnvConfigured ? 'FROM BUILD ENV' : 'CONFIGURED'} tone="offline" />
-              </View>
-              {!signedIn && !authLoading && !aura.syncEnvConfigured ? (
-                <AppButton
-                  label="Change sync project"
-                  variant="ghost"
-                  small
-                  style={{ alignSelf: 'flex-start' }}
-                  loading={configBusy}
-                  onPress={() => void disconnectProject()}
+            {projectRow}
+
+            <View style={{ gap: spacing.sm }}>
+              <SectionHeader title="Account" />
+              <Group>
+                <Row>
+                  <View style={styles.leadingMark}>
+                    <Icon name="person-circle-outline" size={20} color={c.text} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                    <AppText variant="headline">Signed in</AppText>
+                    <AppText variant="footnote" numberOfLines={1}>
+                      {aura.auth.email ?? 'Account'}
+                    </AppText>
+                  </View>
+                  <AppButton label="Sign out" variant="secondary" size="sm" onPress={() => setSignOutOpen(true)} />
+                </Row>
+                <Separator inset={60} />
+                <Row>
+                  <View style={styles.leadingMark}>
+                    <Icon name="phone-portrait-outline" size={20} color={c.text} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                    <AppText variant="headline">{aura.data?.deviceName ?? 'Android phone'}</AppText>
+                    <AppText variant="footnote" numberOfLines={1}>
+                      ID {currentDeviceId.slice(0, 8)}… · {thisDevice?.revokedAt ? 'revoked for sync' : 'active on this account'}
+                    </AppText>
+                  </View>
+                </Row>
+              </Group>
+              {aura.deviceError ? (
+                <Banner
+                  tone="danger"
+                  title="Sync registration needs attention"
+                  message={aura.deviceError}
+                  actionLabel="Retry"
+                  onAction={() => void aura.retryRegistration()}
                 />
               ) : null}
-            </Card>
+            </View>
 
-            {authLoading ? (
-              <Card>
-                <Text style={styles.bodyText}>Checking your saved session on this phone…</Text>
-              </Card>
-            ) : !signedIn ? (
-              <Card style={{ gap: 12 }}>
-                <View style={{ gap: 4 }}>
-                  <Text style={styles.cardTitle}>Sign in to sync</Text>
-                  <Text style={styles.bodyText}>
-                    Create an account or sign in with the same email and password you use on your desktop. Session
-                    tokens are kept in the phone’s secure keystore.
-                  </Text>
-                </View>
-                <AuthForm onSignIn={aura.signIn} onSignUp={aura.signUp} />
-              </Card>
-            ) : (
-              <>
-                <Card style={{ gap: 10 }}>
-                  <View style={styles.rowBetween}>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={styles.cardTitle}>Signed in</Text>
-                      <Text style={styles.bodyText} numberOfLines={1}>
-                        {aura.auth.email ?? 'Account'}
-                      </Text>
-                    </View>
-                    <AppButton label="Sign out" variant="secondary" small onPress={() => setSignOutOpen(true)} />
+            <View style={{ gap: spacing.sm }}>
+              <SectionHeader title="Pair a desktop" />
+              <Group>
+                <Row
+                  onPress={() => setScannerOpen(true)}
+                  accessibilityLabel="Scan desktop QR code"
+                >
+                  <View style={styles.leadingMark}>
+                    <Icon name="qr-code-outline" size={20} color={c.text} />
                   </View>
-                  <View style={styles.divider} />
-                  <Text style={styles.labelSmall}>THIS PHONE</Text>
-                  <Text style={styles.deviceName}>{aura.data?.deviceName ?? 'Android phone'}</Text>
-                  <Text style={styles.mono}>
-                    ID {currentDeviceId.slice(0, 8)}… · {thisDevice?.revokedAt ? 'revoked for sync' : 'paired to your account'}
-                  </Text>
-                  {aura.deviceError ? (
-                    <Banner
-                      tone="danger"
-                      title="Sync registration needs attention"
-                      message={aura.deviceError}
-                      actionLabel="Retry"
-                      onAction={() => void aura.retryRegistration()}
-                    />
-                  ) : null}
-                </Card>
+                  <View style={{ flex: 1, gap: spacing.xxs }}>
+                    <AppText variant="headline">Scan desktop QR code</AppText>
+                    <AppText variant="footnote">
+                      On desktop open Devices → Show pairing code, then scan it here. Codes are one-time and expire in 5
+                      minutes.
+                    </AppText>
+                  </View>
+                  <Icon name="chevron-forward" size={17} color={c.textFaint} />
+                </Row>
+              </Group>
+              {aura.deviceError ? (
+                <AppText variant="footnote" style={{ paddingHorizontal: spacing.xs }}>
+                  If this phone was revoked, pair it again from an active device or ask for a fresh pairing code.
+                </AppText>
+              ) : null}
+            </View>
 
-                <Card style={{ gap: 10 }}>
-                  <SectionTitle
-                    title="Pair with your desktop"
-                    subtitle="Pairing is one-time per device and makes handoffs possible."
+            <View style={{ gap: spacing.sm }}>
+              <SectionHeader
+                title="Paired devices"
+                trailing={
+                  <IconButton
+                    icon="refresh-outline"
+                    accessibilityLabel="Refresh devices"
+                    loading={aura.devicesLoading}
+                    onPress={() => void aura.refreshDevices()}
+                    size={36}
+                    iconSize={18}
                   />
-                  <Text style={styles.bodyText}>
-                    On your Windows desktop, sign in to the same account, open Devices, and choose Show pairing code.
-                    Then scan it here.
-                  </Text>
-                  <AppButton label="Scan desktop QR code" onPress={() => setScannerOpen(true)} />
-                  {aura.deviceError ? (
-                    <Text style={styles.footnote}>
-                      If your phone was revoked, pair it again from an active device or ask for a fresh pairing code.
-                    </Text>
-                  ) : null}
-                </Card>
-
-                <Card style={{ gap: 10 }}>
-                  <SectionTitle
-                    title="Your devices"
-                    subtitle="Revoking a device blocks it from syncing and handoffs."
-                    right={
-                      <AppButton
-                        label="Refresh"
-                        variant="ghost"
-                        small
-                        loading={aura.devicesLoading}
-                        onPress={() => void aura.refreshDevices()}
-                      />
-                    }
-                  />
-                  {otherDevices.length === 0 ? (
-                    <Text style={styles.bodyText}>
-                      No other devices yet. Sign in on your desktop with the same account; it will appear here after you
-                      pair this phone.
-                    </Text>
-                  ) : (
-                    otherDevices.map((device) => {
-                      const revoked = Boolean(device.revokedAt)
-                      return (
-                        <View key={device.id} style={styles.deviceRow}>
-                          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                              <Text style={styles.deviceName} numberOfLines={1}>
-                                {device.deviceName}
-                              </Text>
-                              {revoked ? (
-                                <Badge label="REVOKED" tone="danger" />
-                              ) : (
-                                <Badge label={device.platform.toUpperCase()} tone="accent" />
-                              )}
-                            </View>
-                            <Text style={styles.deviceMeta}>
+                }
+              />
+              <Group>
+                {otherDevices.length === 0 ? (
+                  <Row>
+                    <View style={styles.leadingMark}>
+                      <Icon name="desktop-outline" size={20} color={c.textMuted} />
+                    </View>
+                    <View style={{ flex: 1, gap: spacing.xxs }}>
+                      <AppText variant="calloutStrong">No other devices yet</AppText>
+                      <AppText variant="footnote">
+                        Sign in on your desktop with the same account; it will appear here after you pair this phone.
+                      </AppText>
+                    </View>
+                  </Row>
+                ) : (
+                  otherDevices.map((device, index) => {
+                    const revoked = Boolean(device.revokedAt)
+                    return (
+                      <View key={device.id}>
+                        {index > 0 ? <Separator inset={60} /> : null}
+                        <Row>
+                          <View style={styles.leadingMark}>
+                            <Icon name={platformIcon(device.platform)} size={20} color={revoked ? c.textFaint : c.text} />
+                          </View>
+                          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                            <AppText variant="headline" numberOfLines={1} style={revoked ? { color: c.textMuted } : undefined}>
+                              {device.deviceName}
+                            </AppText>
+                            <AppText variant="footnote" numberOfLines={1}>
                               {revoked
                                 ? `Revoked ${formatRelative(device.revokedAt ?? '')}`
                                 : `Last seen ${formatRelative(device.lastSeenAt)} · app ${device.appVersion}`}
-                            </Text>
+                            </AppText>
                           </View>
-                          {!revoked ? (
+                          {revoked ? (
+                            <Badge label="REVOKED" tone="muted" />
+                          ) : (
                             <AppButton
                               label="Revoke"
                               variant="dangerGhost"
-                              small
+                              size="sm"
                               onPress={() => {
                                 setRevokeError(null)
                                 setRevokeTarget(device)
                               }}
                             />
-                          ) : null}
-                        </View>
-                      )
-                    })
-                  )}
-                  <Text style={styles.footnote}>
-                    Revoked devices keep whatever was already downloaded locally, but cannot sync or receive new handoffs.
-                  </Text>
-                </Card>
+                          )}
+                        </Row>
+                      </View>
+                    )
+                  })
+                )}
+              </Group>
+              <AppText variant="footnote" style={{ paddingHorizontal: spacing.xs }}>
+                Revoking blocks sync and handoffs immediately. Already-downloaded local data stays on that device.
+              </AppText>
+            </View>
 
-                <Card style={{ gap: 10 }}>
-                  <SectionTitle
-                    title="Handoffs for this phone"
-                    subtitle="Conversations sent from your other devices, with text and optional shared images."
-                    right={
-                      <AppButton
-                        label="Refresh"
-                        variant="ghost"
-                        small
-                        loading={aura.handoffsLoading}
-                        onPress={() => void aura.refreshHandoffs()}
-                      />
-                    }
+            <View style={{ gap: spacing.sm }}>
+              <SectionHeader
+                title="Handoffs"
+                trailing={
+                  <IconButton
+                    icon="refresh-outline"
+                    accessibilityLabel="Refresh handoffs"
+                    loading={aura.handoffsLoading}
+                    onPress={() => void aura.refreshHandoffs()}
+                    size={36}
+                    iconSize={18}
                   />
-                  <AppButton
-                    label={pulling ? 'Pulling from your account…' : 'Pull conversations & handoffs'}
-                    variant="secondary"
-                    loading={pulling}
-                    onPress={() => void pullEverything()}
-                  />
-                  {aura.handoffError ? (
-                    <Banner tone="danger" title="Handoff inbox unavailable" message={aura.handoffError} />
-                  ) : null}
-                  {activeHandoffs.length === 0 ? (
-                    <Text style={styles.bodyText}>
-                      Nothing waiting. When you send a conversation from your desktop, it will appear here so you can
-                      continue on this phone.
-                    </Text>
-                  ) : (
-                    activeHandoffs.map((handoff) => {
-                      const opened = handoff.status === 'opened'
-                      const sourceName = deviceNames[handoff.sourceDeviceId] ?? 'Another device'
-                      const title = conversationTitles[handoff.conversationId] ?? 'Conversation from your desktop'
-                      const sharedCount = handoff.attachmentIdsShared.length
-                      return (
-                        <View key={handoff.id} style={styles.handoffCard}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <Text style={styles.handoffTitle} numberOfLines={1}>
-                              {title}
-                            </Text>
-                            <Badge label={opened ? 'OPENED' : 'NEW'} tone={opened ? 'muted' : 'accent'} />
-                          </View>
-                          <Text style={styles.deviceMeta}>
-                            From {sourceName} · {formatRelative(handoff.createdAt)}
-                            {sharedCount > 0
-                              ? ` · ${sharedCount} shared image${sharedCount === 1 ? '' : 's'}`
-                              : ' · text only'}
-                          </Text>
-                          <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-                            <AppButton
-                              label={opened ? 'Open again' : 'Open conversation'}
-                              small
-                              loading={openingHandoffId === handoff.id}
-                              disabled={openingHandoffId !== null}
-                              onPress={() => void openHandoff(handoff)}
-                              style={{ flex: 1 }}
-                            />
-                            <AppButton
-                              label="Revoke"
-                              variant="dangerGhost"
-                              small
+                }
+              />
+              <AppButton
+                label={pulling ? 'Pulling from your account…' : 'Pull conversations & handoffs'}
+                icon="download-outline"
+                variant="secondary"
+                loading={pulling}
+                onPress={() => void pullEverything()}
+              />
+              {aura.handoffError ? (
+                <Banner tone="danger" title="Handoff inbox unavailable" message={aura.handoffError} />
+              ) : null}
+              <Group>
+                {activeHandoffs.length === 0 ? (
+                  <Row>
+                    <View style={styles.leadingMark}>
+                      <Icon name="file-tray-outline" size={20} color={c.textMuted} />
+                    </View>
+                    <View style={{ flex: 1, gap: spacing.xxs }}>
+                      <AppText variant="calloutStrong">No handoffs waiting</AppText>
+                      <AppText variant="footnote">
+                        Send a conversation from your desktop and it will appear here so you can continue on this phone.
+                      </AppText>
+                    </View>
+                  </Row>
+                ) : (
+                  activeHandoffs.map((handoff, index) => {
+                    const opened = handoff.status === 'opened'
+                    const sourceName = deviceNames[handoff.sourceDeviceId] ?? 'Another device'
+                    const title = conversationTitles[handoff.conversationId] ?? 'Conversation from your desktop'
+                    const sharedCount = handoff.attachmentIdsShared.length
+                    const busy = openingHandoffId === handoff.id
+                    return (
+                      <View key={handoff.id}>
+                        {index > 0 ? <Separator inset={60} /> : null}
+                        <View style={styles.handoffRow}>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Open handoff ${title}`}
+                            accessibilityState={{ busy, disabled: openingHandoffId !== null }}
+                            disabled={openingHandoffId !== null}
+                            onPress={() => void openHandoff(handoff)}
+                            style={({ pressed }) => [
+                              styles.handoffMain,
+                              pressed && !busy && { backgroundColor: c.surfacePressed },
+                              openingHandoffId !== null && !busy && { opacity: 0.55 }
+                            ]}
+                          >
+                            <View style={styles.leadingMark}>
+                              <Icon
+                                name={opened ? 'mail-open-outline' : 'mail-unread-outline'}
+                                size={20}
+                                color={opened ? c.textMuted : c.text}
+                              />
+                            </View>
+                            <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                              <AppText variant="headline" numberOfLines={1}>
+                                {title}
+                              </AppText>
+                              <AppText variant="footnote" numberOfLines={2}>
+                                From {sourceName} · {formatRelative(handoff.createdAt)}
+                                {sharedCount > 0
+                                  ? ` · ${sharedCount} shared image${sharedCount === 1 ? '' : 's'}`
+                                  : ' · text only'}
+                              </AppText>
+                            </View>
+                            {busy ? (
+                              <ActivityIndicator size="small" color={c.textMuted} />
+                            ) : (
+                              <Icon name="chevron-forward" size={17} color={c.textFaint} />
+                            )}
+                          </Pressable>
+                          <View style={styles.handoffTrail}>
+                            <IconButton
+                              icon="trash-outline"
+                              accessibilityLabel="Revoke handoff"
+                              size={36}
+                              iconSize={17}
                               onPress={() => setHandoffRevokeTarget(handoff)}
                             />
                           </View>
                         </View>
-                      )
-                    })
-                  )}
-                  <Text style={styles.footnote}>
-                    Handoffs carry conversation text automatically. Images stay on the sending device unless that person
-                    ticks them for upload when sending the handoff.
-                  </Text>
-                </Card>
-              </>
-            )}
+                      </View>
+                    )
+                  })
+                )}
+              </Group>
+              <AppText variant="footnote" style={{ paddingHorizontal: spacing.xs }}>
+                Handoffs carry conversation text automatically. Images stay on the sending device unless ticked for
+                upload when sending.
+              </AppText>
+            </View>
           </>
         )}
       </ScrollView>
@@ -468,10 +584,10 @@ export function DevicesScreen({
         }}
         onConfirm={confirmSignOut}
       >
-        <Text style={styles.sheetText}>
-          You will stop syncing and receiving handoffs on this phone. Your local conversations and image copies remain on
-          this phone, and synced copies stay in your account.
-        </Text>
+        <AppText variant="callout">
+          You will stop syncing and receiving handoffs on this phone. Local conversations and image copies remain here,
+          and synced copies stay in your account.
+        </AppText>
       </ConfirmSheet>
 
       <ConfirmSheet
@@ -486,11 +602,10 @@ export function DevicesScreen({
         }}
         onConfirm={confirmRevokeDevice}
       >
-        <Text style={styles.sheetText}>
+        <AppText variant="callout">
           {revokeTarget?.deviceName ?? 'That device'} will lose access to sync and handoffs immediately. To use it with
-          your account again, you will need to pair it from an active device. Its already-downloaded local data stays
-          where it is.
-        </Text>
+          your account again, pair it from an active device. Its already-downloaded local data stays where it is.
+        </AppText>
       </ConfirmSheet>
 
       <ConfirmSheet
@@ -504,54 +619,58 @@ export function DevicesScreen({
         }}
         onConfirm={confirmRevokeHandoff}
       >
-        <Text style={styles.sheetText}>
+        <AppText variant="callout">
           The receiving device will no longer be able to open this handoff from the inbox. Conversation text already
           synced to the account is not deleted by revoking a handoff.
-        </Text>
+        </AppText>
       </ConfirmSheet>
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 18, paddingBottom: 44, gap: 18 },
-  screenTitle: { color: c.text, fontSize: 27, fontWeight: '700', letterSpacing: -0.6 },
-  screenLede: { color: c.textMuted, fontSize: 14, lineHeight: 21 },
-  cardTitle: { color: c.text, fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
-  bodyText: { color: c.textMuted, fontSize: 13.5, lineHeight: 20 },
-  footnote: { color: c.textFaint, fontSize: 12, lineHeight: 18 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  divider: { height: 1, backgroundColor: c.border },
-  labelSmall: { color: c.textFaint, fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
-  deviceName: { color: c.text, fontSize: 14.5, fontWeight: '600', flexShrink: 1 },
-  deviceMeta: { color: c.textFaint, fontSize: 12, lineHeight: 17 },
-  mono: { color: c.textFaint, fontSize: 11.5, lineHeight: 17 },
-  deviceRow: {
+  content: {
+    paddingHorizontal: layout.screen,
+    paddingBottom: spacing.xxxl,
+    gap: spacing.xl
+  },
+  introBlock: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, paddingHorizontal: spacing.xs },
+  introIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle
+  },
+  leadingMark: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.surfaceRaised
+  },
+  handoffRow: { flexDirection: 'row', alignItems: 'center' },
+  handoffMain: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.canvas
+    gap: spacing.md,
+    minHeight: layout.rowMinHeight,
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.xs,
+    paddingVertical: spacing.md
   },
-  handoffCard: {
-    gap: 5,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(245, 245, 243, 0.3)',
-    backgroundColor: 'rgba(245, 245, 243, 0.06)'
-  },
-  handoffTitle: { color: c.text, fontSize: 14.5, fontWeight: '700', flexShrink: 1 },
-  errorBox: {
+  handoffTrail: { paddingRight: spacing.sm },
+  inlineError: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
     backgroundColor: c.dangerMuted,
-    borderColor: 'rgba(245, 245, 243, 0.3)',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 10
-  },
-  sheetText: { color: c.textMuted, fontSize: 13.5, lineHeight: 20 }
+    borderRadius: radii.md,
+    padding: spacing.md
+  }
 })

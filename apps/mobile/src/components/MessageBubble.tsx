@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Image, Share, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Image, Share, StyleSheet, TextInput, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import type { Attachment, Message } from '@aura/schemas'
-import { theme } from '../theme'
+import { colors, radii, spacing, textStyles } from '../theme'
 import { formatBytes, formatClock, formatDuration } from '../lib/format'
-import { AppButton, Badge } from './ui'
+import { Icon } from './icon'
+import { AppButton, AppText, Badge } from './ui'
 
-const c = theme.colors
+const c = colors
 
 export function MessageBubble({
   message,
@@ -64,38 +65,66 @@ export function MessageBubble({
     setEditing(false)
   }
 
-  return (
-    <View style={[styles.bubble, isAssistant ? styles.bubbleAssistant : styles.bubbleUser]}>
-      <View style={styles.headerRow}>
-        <View style={[styles.avatar, isAssistant ? styles.avatarAssistant : styles.avatarUser]}>
-          <Text style={[styles.avatarText, { color: isAssistant ? c.accent : c.textMuted }]}>
-            {isAssistant ? 'A' : 'You'}
-          </Text>
+  const attachmentBlock =
+    attachments.length > 0 ? (
+      <View style={{ gap: spacing.sm }}>
+        {attachments.map((attachment) => (
+          <AttachmentCard
+            key={attachment.id}
+            attachment={attachment}
+            signedIn={signedIn}
+            sharing={sharingId === attachment.id}
+            downloading={downloadingId === attachment.id}
+            onShare={() => onShareAttachment(attachment)}
+            onDownload={() => onDownloadAttachment(attachment)}
+          />
+        ))}
+      </View>
+    ) : null
+
+  const actions = (
+    <View style={[styles.actionRow, !isAssistant && { justifyContent: 'flex-end' }]}>
+      <AppButton label="Copy" icon="copy-outline" variant="ghost" size="sm" onPress={() => void copyText()} />
+      <AppButton label="Share" icon="share-outline" variant="ghost" size="sm" onPress={() => void shareText()} />
+      {isAssistant ? (
+        <AppButton label="Edit" icon="create-outline" variant="ghost" size="sm" onPress={startEdit} />
+      ) : null}
+    </View>
+  )
+
+  if (!isAssistant) {
+    return (
+      <View style={styles.userWrap}>
+        <View style={styles.userBubble}>
+          {attachmentBlock}
+          <AppText variant="body" selectable>
+            {message.content}
+          </AppText>
         </View>
-        <Text style={styles.author}>{isAssistant ? 'AURA' : 'You'}</Text>
-        {isAssistant ? <Badge label="LOCAL · VISIONPSY2" tone="local" /> : null}
-        {wasEdited ? <Badge label="EDITED" tone="info" /> : null}
-        <Text style={styles.time}>{formatClock(message.createdAt)}</Text>
+        <View style={styles.userMeta}>
+          <AppText variant="footnote">{formatClock(message.createdAt)}</AppText>
+          {actions}
+        </View>
+      </View>
+    )
+  }
+
+  return (
+    <View style={styles.assistantWrap}>
+      <View style={styles.headerRow}>
+        <View style={styles.avatar}>
+          <Icon name="aperture-outline" size={17} color={c.accent} />
+        </View>
+        <AppText variant="subheadStrong">AURA</AppText>
+        {wasEdited ? <Badge label="EDITED" tone="muted" /> : null}
+        <View style={{ flex: 1 }} />
+        <AppText variant="footnote">{formatClock(message.createdAt)}</AppText>
       </View>
 
-      {attachments.length > 0 ? (
-        <View style={styles.attachments}>
-          {attachments.map((attachment) => (
-            <AttachmentCard
-              key={attachment.id}
-              attachment={attachment}
-              signedIn={signedIn}
-              sharing={sharingId === attachment.id}
-              downloading={downloadingId === attachment.id}
-              onShare={() => onShareAttachment(attachment)}
-              onDownload={() => onDownloadAttachment(attachment)}
-            />
-          ))}
-        </View>
-      ) : null}
+      {attachmentBlock}
 
       {editing ? (
-        <View style={styles.editBox}>
+        <View style={{ gap: spacing.sm }}>
           <TextInput
             value={draft}
             onChangeText={setDraft}
@@ -106,58 +135,66 @@ export function MessageBubble({
             placeholderTextColor={c.textFaint}
             accessibilityLabel="Edit answer"
           />
-          <Text style={styles.editNote}>
-            Your edit is saved with this device. The original model output stays preserved and can be viewed later.
-          </Text>
+          <AppText variant="footnote">
+            Saved on this phone. The original model output stays preserved and can be viewed later.
+          </AppText>
           <View style={styles.editActions}>
             <AppButton
               label="Cancel"
               variant="ghost"
-              small
+              size="sm"
               onPress={() => {
                 setDraft(message.content)
                 setEditing(false)
               }}
             />
-            <AppButton label="Save edit" small onPress={saveEdit} disabled={!draft.trim()} />
+            <AppButton label="Save edit" size="sm" onPress={saveEdit} disabled={!draft.trim()} />
           </View>
         </View>
       ) : (
-        <Text style={styles.messageText} selectable>
+        <AppText variant="body" selectable>
           {message.content}
-        </Text>
+        </AppText>
       )}
 
       {hasDistinctOriginal ? (
         <View style={styles.originalWrap}>
           <AppButton
             label={showOriginal ? 'Hide original model output' : 'View original model output'}
+            icon={showOriginal ? 'chevron-up-outline' : 'chevron-down-outline'}
             variant="ghost"
-            small
-            style={{ alignSelf: 'flex-start' }}
+            size="sm"
+            style={{ alignSelf: 'flex-start', marginLeft: -spacing.sm }}
             onPress={() => setShowOriginal((value) => !value)}
           />
-          {showOriginal ? <Text style={styles.originalText}>{original}</Text> : null}
+          {showOriginal ? (
+            <View style={styles.originalBox}>
+              <AppText variant="footnote" style={styles.originalLabel}>
+                ORIGINAL MODEL OUTPUT
+              </AppText>
+              <AppText variant="callout" selectable>
+                {original}
+              </AppText>
+            </View>
+          ) : null}
         </View>
       ) : null}
 
       {!editing ? (
         <View style={styles.footer}>
-          <View style={styles.metaRow}>
-            {isAssistant && message.modelId ? (
-              <Text style={styles.metaText}>
+          {message.modelId ? (
+            <View style={styles.metaRow}>
+              <Icon name="hardware-chip-outline" size={13} color={c.textFaint} />
+              <AppText variant="footnote">
                 {message.modelId}
                 {message.durationMs !== undefined && message.durationMs !== null
                   ? ` · ${formatDuration(message.durationMs)}`
                   : ''}
-              </Text>
-            ) : null}
-          </View>
-          <View style={styles.actionRow}>
-            <AppButton label="Copy" variant="ghost" small onPress={() => void copyText()} />
-            <AppButton label="Share text" variant="ghost" small onPress={() => void shareText()} />
-            {isAssistant ? <AppButton label="Edit" variant="ghost" small onPress={startEdit} /> : null}
-          </View>
+                {' · local'}
+              </AppText>
+            </View>
+          ) : null}
+          {actions}
         </View>
       ) : null}
     </View>
@@ -183,42 +220,53 @@ export function AttachmentCard({
   return (
     <View style={styles.attachmentCard}>
       {hasLocal ? (
-        <Image source={{ uri: attachment.localUri }} style={styles.attachmentImage} resizeMode="cover" />
+        <Image
+          source={{ uri: attachment.localUri }}
+          style={styles.attachmentImage}
+          resizeMode="cover"
+          accessibilityLabel={`Attached image ${attachment.filename}`}
+        />
       ) : (
         <View style={styles.attachmentPlaceholder}>
-          <Text style={styles.placeholderTitle}>Image on another device</Text>
-          <Text style={styles.placeholderText}>
-            {attachment.sharedAcrossDevices
-              ? 'Shared to your private account storage. Download it to analyse or view it here.'
-              : 'This image was not shared, so it cannot be downloaded on this phone.'}
-          </Text>
+          <Icon name={attachment.sharedAcrossDevices ? 'cloud-download-outline' : 'cloud-offline-outline'} size={22} color={c.textMuted} />
+          <View style={{ flex: 1, gap: spacing.xxs }}>
+            <AppText variant="calloutStrong">Image on another device</AppText>
+            <AppText variant="subhead">
+              {attachment.sharedAcrossDevices
+                ? 'Shared to your private account storage. Download it to view or analyse it here.'
+                : 'This image was not shared, so it cannot be downloaded on this phone.'}
+            </AppText>
+          </View>
         </View>
       )}
       <View style={styles.attachmentMeta}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.attachmentName} numberOfLines={1}>
+        <Icon name="image-outline" size={18} color={c.textMuted} />
+        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          <AppText variant="subheadStrong" numberOfLines={1}>
             {attachment.filename}
-          </Text>
-          <Text style={styles.attachmentSub}>
+          </AppText>
+          <AppText variant="footnote" numberOfLines={1}>
             {formatBytes(attachment.fileSize)}
             {attachment.sharedAcrossDevices ? ' · Shared with your devices' : ' · Local to this phone'}
-          </Text>
+          </AppText>
         </View>
         {hasLocal && !attachment.sharedAcrossDevices ? (
           <AppButton
-            label="Share image"
+            label="Share"
+            icon="cloud-upload-outline"
             variant="secondary"
-            small
+            size="sm"
             loading={sharing}
             onPress={onShare}
           />
         ) : null}
-        {hasLocal && attachment.sharedAcrossDevices ? <Badge label="SHARED" tone="accent" /> : null}
+        {hasLocal && attachment.sharedAcrossDevices ? <Badge label="SHARED" tone="muted" /> : null}
         {!hasLocal && attachment.sharedAcrossDevices ? (
           <AppButton
-            label={signedIn ? 'Download' : 'Sign in to download'}
+            label={signedIn ? 'Download' : 'Sign in'}
+            icon="download-outline"
             variant="secondary"
-            small
+            size="sm"
             loading={downloading}
             disabled={!signedIn}
             onPress={onDownload}
@@ -230,79 +278,83 @@ export function AttachmentCard({
 }
 
 const styles = StyleSheet.create({
-  bubble: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    gap: 10
-  },
-  bubbleAssistant: { backgroundColor: c.surface, borderColor: c.border, alignSelf: 'stretch' },
-  bubbleUser: { backgroundColor: c.surfaceRaised, borderColor: c.borderStrong, alignSelf: 'flex-end', maxWidth: '94%' },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
+  assistantWrap: { gap: spacing.sm, paddingHorizontal: spacing.xs },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   avatar: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
+    width: 28,
+    height: 28,
+    borderRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1
+    backgroundColor: c.accentMuted,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderAccent
   },
-  avatarAssistant: { backgroundColor: c.accentMuted, borderColor: 'rgba(245, 245, 243, 0.3)' },
-  avatarUser: { backgroundColor: c.surfaceHover, borderColor: c.border },
-  avatarText: { fontSize: 10, fontWeight: '800' },
-  author: { color: c.text, fontSize: 13, fontWeight: '700' },
-  time: { color: c.textFaint, fontSize: 11.5, marginLeft: 'auto' },
-  messageText: { color: c.text, fontSize: 15, lineHeight: 23 },
-  attachments: { gap: 8 },
-  attachmentCard: {
-    backgroundColor: c.canvas,
-    borderColor: c.border,
-    borderWidth: 1,
-    borderRadius: 12,
-    overflow: 'hidden'
+  userWrap: { alignItems: 'flex-end', gap: spacing.xs },
+  userBubble: {
+    maxWidth: '88%',
+    backgroundColor: c.surfaceRaised,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.lg - 2,
+    paddingVertical: spacing.md,
+    gap: spacing.sm
   },
-  attachmentImage: { width: '100%', height: 170, backgroundColor: c.surfaceRaised },
-  attachmentPlaceholder: { padding: 14, gap: 4, backgroundColor: c.surfaceRaised },
-  placeholderTitle: { color: c.text, fontSize: 13.5, fontWeight: '600' },
-  placeholderText: { color: c.textMuted, fontSize: 12.5, lineHeight: 18 },
-  attachmentMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, flexWrap: 'wrap' },
-  attachmentName: { color: c.text, fontSize: 12.5, fontWeight: '600' },
-  attachmentSub: { color: c.textFaint, fontSize: 11.5, marginTop: 1 },
-  editBox: { gap: 8 },
+  userMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: spacing.sm,
+    flexWrap: 'wrap',
+    paddingHorizontal: spacing.xs
+  },
+  footer: { gap: spacing.xs, paddingTop: spacing.xs },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 1, marginTop: spacing.xs },
+  actionRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 0, marginLeft: -spacing.sm },
   editInput: {
     minHeight: 120,
     maxHeight: 260,
-    borderRadius: 12,
+    borderRadius: radii.md,
     borderWidth: 1,
     borderColor: c.borderStrong,
-    backgroundColor: c.canvas,
+    backgroundColor: c.surfaceSunken,
     color: c.text,
-    padding: 12,
-    fontSize: 15,
-    lineHeight: 22,
+    padding: spacing.md,
+    fontSize: textStyles.body.fontSize,
+    lineHeight: textStyles.body.lineHeight,
     textAlignVertical: 'top'
   },
-  editNote: { color: c.textFaint, fontSize: 12, lineHeight: 17 },
-  editActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
-  originalWrap: {
-    borderTopWidth: 1,
-    borderTopColor: c.border,
-    borderStyle: 'dashed',
-    paddingTop: 6,
-    gap: 6
+  editActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
+  originalWrap: { gap: spacing.xs },
+  originalBox: {
+    backgroundColor: c.surfaceSunken,
+    borderLeftWidth: 2,
+    borderLeftColor: c.borderStrong,
+    borderRadius: radii.sm,
+    padding: spacing.md,
+    gap: spacing.xs
   },
-  originalText: {
-    color: c.textMuted,
-    fontSize: 13,
-    lineHeight: 20,
-    backgroundColor: c.canvas,
-    borderColor: c.border,
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 12
+  originalLabel: { letterSpacing: 0.7 },
+  attachmentCard: {
+    backgroundColor: c.surface,
+    borderColor: c.borderSubtle,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.md,
+    overflow: 'hidden'
   },
-  footer: { gap: 4, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 6 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { color: c.textFaint, fontSize: 11.5 },
-  actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 2, marginLeft: -8 }
+  attachmentImage: { width: '100%', height: 190, backgroundColor: c.surfaceRaised },
+  attachmentPlaceholder: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: c.surfaceSunken
+  },
+  attachmentMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    flexWrap: 'wrap'
+  }
 })

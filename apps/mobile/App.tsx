@@ -1,21 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  BackHandler,
-  DevSettings,
-  Platform,
-  Pressable,
-  SafeAreaView,
-  StatusBar as NativeStatusBar,
-  StyleSheet,
-  Text,
-  View
-} from 'react-native'
+import { BackHandler, DevSettings, StyleSheet, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { CapabilityPreset } from '@aura/schemas'
-import { theme } from './src/theme'
+import { colors, radii, spacing } from './src/theme'
 import { useAuraMobile, type AuraMobileController } from './src/hooks/useAuraMobile'
-import { ToastStack } from './src/components/ui'
+import { BottomTabs } from './src/components/bottom-tabs'
+import { Icon } from './src/components/icon'
+import { AppButton, AppText, ProgressBar, ToastStack } from './src/components/ui'
 import { WelcomeScreen } from './src/screens/WelcomeScreen'
 import { ChatsScreen } from './src/screens/ChatsScreen'
 import { ConversationScreen } from './src/screens/ConversationScreen'
@@ -23,75 +15,38 @@ import { DevicesScreen } from './src/screens/DevicesScreen'
 import { SettingsScreen } from './src/screens/SettingsScreen'
 import type { TabKey } from './src/types'
 
-const c = theme.colors
+const c = colors
 
 type NavState =
   | { view: 'tabs'; tab: TabKey }
   | { view: 'conversation'; conversationId: string; returnTab: TabKey }
 
-const TABS: Array<{ key: TabKey; label: string }> = [
-  { key: 'chats', label: 'Chats' },
-  { key: 'devices', label: 'Devices' },
-  { key: 'settings', label: 'Settings' }
-]
-
 function BootScreen({ error, onRetry }: { error: string | null; onRetry: () => void }) {
+  const insets = useSafeAreaInsets()
   return (
-    <View style={styles.boot}>
+    <View style={[styles.boot, { paddingTop: insets.top + spacing.xxxl, paddingBottom: insets.bottom + spacing.xxl }]}>
       <View style={styles.bootMark}>
-        <Text style={{ color: c.accent, fontSize: 26, fontWeight: '800' }}>A</Text>
+        <Icon name="aperture-outline" size={28} color={c.accent} />
       </View>
-      <Text style={styles.bootTitle}>AURA</Text>
-      <Text style={styles.bootSub}>Local-first visual assistant</Text>
+      <AppText variant="heading" style={styles.bootTitle}>
+        AURA
+      </AppText>
+      <AppText variant="subhead">Local-first visual assistant</AppText>
       {error ? (
         <>
-          <View style={styles.bootError}>
-            <Text style={{ color: c.danger, fontSize: 13.5, lineHeight: 20, textAlign: 'center' }}>{error}</Text>
+          <View style={styles.bootError} accessibilityRole="alert">
+            <Icon name="alert-circle-outline" size={18} color={c.danger} />
+            <AppText variant="subhead" tone="danger" style={{ flex: 1 }} selectable>
+              {error}
+            </AppText>
           </View>
-          <Pressable accessibilityRole="button" onPress={onRetry} style={styles.bootButton}>
-            <Text style={{ color: c.onAccent, fontSize: 14, fontWeight: '700' }}>Try again</Text>
-          </Pressable>
+          <AppButton label="Try again" icon="refresh-outline" onPress={onRetry} variant="secondary" />
         </>
       ) : (
-        <ActivityIndicator style={{ marginTop: 10 }} color={c.accent} />
+        <View style={styles.bootLoading} accessibilityLabel="Opening AURA">
+          <ProgressBar />
+        </View>
       )}
-    </View>
-  )
-}
-
-function BottomTabs({
-  active,
-  onChange,
-  handoffCount
-}: {
-  active: TabKey
-  onChange: (tab: TabKey) => void
-  handoffCount: number
-}) {
-  return (
-    <View style={styles.tabBar} accessibilityRole="tablist">
-      {TABS.map((tab) => {
-        const selected = tab.key === active
-        return (
-          <Pressable
-            key={tab.key}
-            accessibilityRole="tab"
-            accessibilityLabel={tab.label}
-            accessibilityState={{ selected }}
-            onPress={() => onChange(tab.key)}
-            style={({ pressed }) => [styles.tabItem, pressed && { opacity: 0.75 }]}
-          >
-            <View style={[styles.tabPill, selected && styles.tabPillActive]}>
-              <Text style={[styles.tabLabel, selected && styles.tabLabelActive]}>{tab.label}</Text>
-              {tab.key === 'devices' && handoffCount > 0 ? (
-                <View style={styles.tabBadge}>
-                  <Text style={styles.tabBadgeText}>{handoffCount > 9 ? '9+' : String(handoffCount)}</Text>
-                </View>
-              ) : null}
-            </View>
-          </Pressable>
-        )
-      })}
     </View>
   )
 }
@@ -109,7 +64,10 @@ function TabsHome({
   onOpenConversation: (conversationId: string, fromTab: TabKey) => void
   onStartConversation: (preset: CapabilityPreset) => void
 }) {
-  const handoffCount = aura.auth.status === 'signed_in' ? aura.handoffs.filter((h) => h.status !== 'revoked').length : 0
+  const handoffCount =
+    aura.auth.status === 'signed_in'
+      ? aura.handoffs.filter((handoff) => handoff.status === 'available' || handoff.status === 'pending').length
+      : 0
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
@@ -132,7 +90,7 @@ function TabsHome({
   )
 }
 
-export default function App() {
+function AppContent() {
   const aura = useAuraMobile()
   const [nav, setNav] = useState<NavState>({ view: 'tabs', tab: 'chats' })
 
@@ -178,7 +136,7 @@ export default function App() {
   const showBoot = aura.loading || (!aura.data && !aura.loadError)
 
   return (
-    <SafeAreaView style={styles.root}>
+    <View style={styles.root}>
       <StatusBar style="light" />
       {showBoot ? (
         <BootScreen error={aura.loadError} onRetry={() => DevSettings.reload()} />
@@ -207,91 +165,56 @@ export default function App() {
         />
       )}
       <ToastStack toasts={aura.toasts} onDismiss={aura.dismissToast} />
-    </SafeAreaView>
+    </View>
+  )
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppContent />
+    </SafeAreaProvider>
   )
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: c.canvas,
-    paddingTop: Platform.OS === 'android' ? NativeStatusBar.currentHeight ?? 0 : 0
+    backgroundColor: c.canvas
   },
   boot: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 32,
-    gap: 6
+    paddingHorizontal: spacing.xxxl,
+    gap: spacing.sm
   },
   bootMark: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
+    width: 64,
+    height: 64,
+    borderRadius: radii.xl,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: c.accentMuted,
-    borderWidth: 1,
-    borderColor: 'rgba(245, 245, 243, 0.35)',
-    marginBottom: 6
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderAccent,
+    marginBottom: spacing.md
   },
-  bootTitle: { color: c.text, fontSize: 22, fontWeight: '800', letterSpacing: 3 },
-  bootSub: { color: c.textFaint, fontSize: 12.5, letterSpacing: 0.2 },
+  bootTitle: { letterSpacing: 3, fontWeight: '700' },
   bootError: {
-    marginTop: 16,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(245, 245, 243, 0.3)',
+    marginTop: spacing.lg,
+    padding: spacing.md,
+    borderRadius: radii.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderAccent,
     backgroundColor: c.dangerMuted,
-    maxWidth: 320
-  },
-  bootButton: {
-    marginTop: 10,
-    minHeight: 44,
-    paddingHorizontal: 22,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.accent
-  },
-  tabBar: {
+    maxWidth: 340,
     flexDirection: 'row',
-    borderTopWidth: 1,
-    borderTopColor: c.border,
-    backgroundColor: c.surface,
-    paddingHorizontal: 10,
-    paddingTop: 7,
-    paddingBottom: Platform.OS === 'ios' ? 8 : 10,
-    gap: 6
+    alignItems: 'flex-start',
+    gap: spacing.sm
   },
-  tabItem: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  tabPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 11,
-    minWidth: 78
-  },
-  tabPillActive: { backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.borderStrong },
-  tabLabel: { color: c.textFaint, fontSize: 12.5, fontWeight: '600' },
-  tabLabelActive: { color: c.text },
-  tabBadge: {
-    minWidth: 17,
-    height: 17,
-    paddingHorizontal: 4,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.accent
-  },
-  tabBadgeText: { color: c.onAccent, fontSize: 10, fontWeight: '800' }
+  bootLoading: {
+    marginTop: spacing.xl,
+    width: 140
+  }
 })

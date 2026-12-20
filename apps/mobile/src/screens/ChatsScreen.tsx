@@ -1,13 +1,25 @@
 import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CAPABILITIES, CAPABILITY_ORDER, isAuraError } from '@aura/core'
 import type { CapabilityPreset, Handoff } from '@aura/schemas'
-import { theme } from '../theme'
+import { colors, layout, radii, spacing } from '../theme'
 import { formatRelative } from '../lib/format'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
-import { AppButton, Badge, Banner, Card, SectionTitle } from '../components/ui'
+import { Icon } from '../components/icon'
+import {
+  AppButton,
+  AppText,
+  Banner,
+  Group,
+  Row,
+  ScreenHeader,
+  SectionHeader,
+  Separator,
+  presetIcon
+} from '../components/ui'
 
-const c = theme.colors
+const c = colors
 
 function handoffError(error: unknown): string {
   if (isAuraError(error)) return error.userMessage
@@ -28,6 +40,7 @@ export function ChatsScreen({
   onOpenSettings: () => void
   onStartConversation: (preset: CapabilityPreset) => void
 }) {
+  const insets = useSafeAreaInsets()
   const [openingHandoffId, setOpeningHandoffId] = useState<string | null>(null)
   const [pulling, setPulling] = useState(false)
 
@@ -73,20 +86,41 @@ export function ChatsScreen({
   const syncOn = Boolean(aura.data?.settings.syncEnabled)
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: insets.top + spacing.sm },
+      ]}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
+      <ScreenHeader
+        title="Chats"
+        trailing={
+          <AppButton
+            label="New"
+            icon="add-outline"
+            size="sm"
+            accessibilityLabel="New conversation"
+            onPress={() => onStartConversation('understand')}
+          />
+        }
+      />
+
       {!aura.syncConfigured ? (
         <Banner
           tone="info"
           title="Local-only mode"
-          message="Analysis works fully on this phone. Set up optional sync in Devices to hand conversations to your desktop."
-          actionLabel="Devices"
+          message="Analysis works fully on this phone. Set up optional sync to hand conversations to your desktop."
+          actionLabel="Set up"
           onAction={onOpenDevices}
         />
       ) : !signedIn ? (
         <Banner
           tone="info"
           title="Sync is optional"
-          message="Sign in with your account on both devices to sync conversation text and send handoffs."
+          message="Sign in with the same account on both devices to sync conversation text and send handoffs."
           actionLabel="Sign in"
           onAction={onOpenDevices}
         />
@@ -99,160 +133,222 @@ export function ChatsScreen({
           onAction={onOpenSettings}
         />
       ) : (
-        <Banner
-          tone="success"
-          title={`Synced as ${aura.auth.email ?? 'your account'}`}
-          message="Conversation text mirrors to your account. Images stay on the phone that has them unless you share them."
-        />
+        <View style={styles.syncedRow}>
+          <Icon name="cloud-done-outline" size={16} color={c.local} />
+          <AppText variant="footnote" style={{ flex: 1 }} numberOfLines={1}>
+            Synced as {aura.auth.email ?? 'your account'} · images stay local
+          </AppText>
+        </View>
       )}
 
       {signedIn && incoming.length > 0 ? (
-        <View style={{ gap: 8 }}>
-          <SectionTitle
+        <View style={{ gap: spacing.sm }}>
+          <SectionHeader
             title="Handoffs for you"
-            subtitle="Conversations sent from your other devices."
-            right={<Badge label={`${incoming.length} NEW`} tone="accent" />}
+            trailing={
+              <AppButton label="View all" variant="ghost" size="sm" onPress={onOpenDevices} />
+            }
           />
-          {incoming.slice(0, 3).map((handoff) => (
-            <Card key={handoff.id} tone="canvas" style={{ gap: 8 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <Text style={styles.handoffTitle} numberOfLines={1}>
-                  {conversationTitle[handoff.conversationId] ?? 'Conversation from another device'}
-                </Text>
-                <Badge
-                  label={handoff.status === 'opened' ? 'OPENED' : 'READY'}
-                  tone={handoff.status === 'opened' ? 'muted' : 'accent'}
-                />
-              </View>
-              <Text style={styles.handoffSub}>
-                {formatRelative(handoff.createdAt)}
-                {handoff.attachmentIdsShared.length > 0
-                  ? ` · ${handoff.attachmentIdsShared.length} shared image(s) you can download`
-                  : ' · text only'}
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <AppButton
-                  label="Open conversation"
-                  small
-                  loading={openingHandoffId === handoff.id}
-                  disabled={openingHandoffId !== null}
-                  onPress={() => void openHandoff(handoff)}
-                />
-                <AppButton label="All handoffs" small variant="ghost" onPress={onOpenDevices} />
-              </View>
-            </Card>
-          ))}
+          <Group>
+            {incoming.slice(0, 3).map((handoff, index) => {
+              const title = conversationTitle[handoff.conversationId] ?? 'Conversation from another device'
+              const busy = openingHandoffId === handoff.id
+              const shared = handoff.attachmentIdsShared.length
+              return (
+                <View key={handoff.id}>
+                  {index > 0 ? <Separator inset={60} /> : null}
+                  <Row
+                    onPress={() => void openHandoff(handoff)}
+                    disabled={openingHandoffId !== null}
+                    accessibilityLabel={`Open handoff ${title}`}
+                    accessibilityState={{ busy }}
+                  >
+                    <View style={styles.leadingMark}>
+                      <Icon
+                        name={handoff.status === 'opened' ? 'mail-open-outline' : 'mail-unread-outline'}
+                        size={19}
+                        color={handoff.status === 'opened' ? c.textMuted : c.text}
+                      />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                      <AppText variant="headline" numberOfLines={1}>
+                        {title}
+                      </AppText>
+                      <AppText variant="footnote" numberOfLines={1}>
+                        {formatRelative(handoff.createdAt)} · {shared > 0 ? `${shared} shared image${shared === 1 ? '' : 's'}` : 'Text only'}
+                      </AppText>
+                    </View>
+                    {busy ? (
+                      <ActivityIndicator size="small" color={c.textMuted} />
+                    ) : (
+                      <Icon name="chevron-forward" size={17} color={c.textFaint} />
+                    )}
+                  </Row>
+                </View>
+              )
+            })}
+          </Group>
         </View>
       ) : null}
 
-      <View style={{ gap: 10 }}>
-        <SectionTitle
+      <View style={{ gap: spacing.sm }}>
+        <SectionHeader
           title="Conversations"
-          subtitle="Your local chats on this phone."
-          right={
+          trailing={
             signedIn && syncOn ? (
-              <AppButton label={pulling ? 'Pulling…' : 'Pull'} variant="secondary" small loading={pulling} onPress={() => void pull()} />
+              <AppButton
+                label={pulling ? 'Syncing…' : 'Sync'}
+                icon="refresh-outline"
+                variant="ghost"
+                size="sm"
+                loading={pulling}
+                accessibilityLabel="Pull conversations from your account"
+                onPress={() => void pull()}
+              />
             ) : undefined
           }
         />
-        <AppButton label="+ New conversation" onPress={() => onStartConversation('understand')} />
 
         {aura.conversations.length === 0 ? (
-          <Card style={{ gap: 10 }}>
-            <Text style={styles.emptyTitle}>Start with an image or screenshot</Text>
-            <Text style={styles.emptyText}>
-              Pick a mode, add a photo or screenshot, and ask a question. AURA answers locally with VisionPsy2-850M.
-              Follow-up questions reuse the last image in the conversation.
-            </Text>
-            <View style={{ gap: 8, marginTop: 2 }}>
-              {CAPABILITY_ORDER.map((preset) => {
-                const capability = CAPABILITIES[preset]
-                return (
-                  <Pressable
-                    key={preset}
-                    accessibilityRole="button"
-                    accessibilityLabel={`New ${capability.label} conversation`}
-                    onPress={() => onStartConversation(preset)}
-                    style={({ pressed }) => [styles.emptyPreset, pressed && { borderColor: c.accent }]}
-                  >
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={styles.emptyPresetTitle}>{capability.label}</Text>
-                      <Text style={styles.emptyPresetSub}>{capability.tagline}</Text>
-                    </View>
-                    <Text style={{ color: c.accent, fontSize: 18, fontWeight: '600' }}>›</Text>
-                  </Pressable>
-                )
-              })}
+          <View style={styles.emptyState}>
+            <View style={styles.emptyMark}>
+              <Icon name="chatbubble-ellipses-outline" size={26} color={c.text} />
             </View>
-          </Card>
+            <AppText variant="heading" style={{ textAlign: 'center' }}>
+              Start with an image
+            </AppText>
+            <AppText variant="callout" style={{ textAlign: 'center', maxWidth: 300 }}>
+              Pick a mode, add a photo or screenshot, and ask a question. AURA answers locally with VisionPsy2-850M.
+            </AppText>
+            <View style={{ alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.md }}>
+              <SectionHeader title="Choose a mode" style={{ paddingHorizontal: 0 }} />
+              <Group>
+                {CAPABILITY_ORDER.map((preset, index) => {
+                  const capability = CAPABILITIES[preset]
+                  return (
+                    <View key={preset}>
+                      {index > 0 ? <Separator inset={60} /> : null}
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`New ${capability.label} conversation`}
+                        onPress={() => onStartConversation(preset)}
+                        style={({ pressed }) => [styles.modeRow, pressed && { backgroundColor: c.surfacePressed }]}
+                      >
+                        <View style={styles.leadingMark}>
+                          <Icon name={presetIcon(preset)} size={19} color={c.text} />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                          <AppText variant="headline">{capability.label}</AppText>
+                          <AppText variant="subhead" numberOfLines={1}>
+                            {capability.tagline}
+                          </AppText>
+                        </View>
+                        <Icon name="chevron-forward" size={17} color={c.textFaint} />
+                      </Pressable>
+                    </View>
+                  )
+                })}
+              </Group>
+            </View>
+          </View>
         ) : (
-          <View style={{ gap: 8 }}>
-            {aura.conversations.map((conversation) => {
+          <Group>
+            {aura.conversations.map((conversation, index) => {
               const running = aura.activeRun?.conversationId === conversation.id
               const count = messageCounts[conversation.id] ?? 0
+              const preset = CAPABILITIES[conversation.activePreset]
               return (
-                <Pressable
-                  key={conversation.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open conversation ${conversation.title}`}
-                  onPress={() => onOpenConversation(conversation.id)}
-                  style={({ pressed }) => [styles.convRow, pressed && { backgroundColor: c.surfaceRaised }]}
-                >
-                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                    <Text style={styles.convTitle} numberOfLines={1}>
-                      {conversation.title}
-                    </Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <Badge label={CAPABILITIES[conversation.activePreset].label.toUpperCase()} tone="muted" />
-                      <Text style={styles.convMeta}>
-                        {count} message{count === 1 ? '' : 's'} · {formatRelative(conversation.updatedAt)}
-                      </Text>
+                <View key={conversation.id}>
+                  {index > 0 ? <Separator inset={60} /> : null}
+                  <Row
+                    onPress={() => onOpenConversation(conversation.id)}
+                    accessibilityLabel={`Open conversation ${conversation.title}`}
+                  >
+                    <View style={styles.leadingMark}>
+                      <Icon name={presetIcon(conversation.activePreset)} size={19} color={c.text} />
                     </View>
-                  </View>
-                  {running ? <Badge label="ANALYSING" tone="local" /> : null}
-                  <Text style={{ color: c.textFaint, fontSize: 20 }}>›</Text>
-                </Pressable>
+                    <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                      <AppText variant="headline" numberOfLines={1}>
+                        {conversation.title}
+                      </AppText>
+                      <AppText variant="footnote" numberOfLines={1}>
+                        {preset.label} · {count} message{count === 1 ? '' : 's'} · {formatRelative(conversation.updatedAt)}
+                      </AppText>
+                    </View>
+                    {running ? (
+                      <View style={styles.runningTag}>
+                        <ActivityIndicator size="small" color={c.textMuted} />
+                      </View>
+                    ) : (
+                      <Icon name="chevron-forward" size={17} color={c.textFaint} />
+                    )}
+                  </Row>
+                </View>
               )
             })}
-          </View>
+          </Group>
         )}
       </View>
 
       {aura.syncError ? (
-        <Banner tone="danger" title="Sync needs attention" message={aura.syncError} actionLabel="Retry pull" onAction={() => void pull()} busy={pulling} />
+        <Banner
+          tone="danger"
+          title="Sync needs attention"
+          message={aura.syncError}
+          actionLabel="Retry"
+          onAction={() => void pull()}
+          busy={pulling}
+        />
       ) : null}
     </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 18, paddingBottom: 36, gap: 20 },
-  handoffTitle: { color: c.text, fontSize: 14.5, fontWeight: '700', flexShrink: 1 },
-  handoffSub: { color: c.textMuted, fontSize: 12.5, lineHeight: 18 },
-  emptyTitle: { color: c.text, fontSize: 17, fontWeight: '700' },
-  emptyText: { color: c.textMuted, fontSize: 13.5, lineHeight: 20 },
-  emptyPreset: {
+  content: {
+    paddingHorizontal: layout.screen,
+    paddingBottom: spacing.xxl,
+    gap: spacing.xl
+  },
+  syncedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.canvas
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    marginTop: -spacing.sm
   },
-  emptyPresetTitle: { color: c.text, fontSize: 14, fontWeight: '700' },
-  emptyPresetSub: { color: c.textMuted, fontSize: 12.5, marginTop: 1 },
-  convRow: {
+  leadingMark: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.surfaceRaised
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
+    gap: spacing.sm
+  },
+  emptyMark: {
+    width: 56,
+    height: 56,
+    borderRadius: radii.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle,
+    marginBottom: spacing.xs
+  },
+  modeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    backgroundColor: c.surface,
-    borderColor: c.border,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 14
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    minHeight: 60
   },
-  convTitle: { color: c.text, fontSize: 15, fontWeight: '600' },
-  convMeta: { color: c.textFaint, fontSize: 11.5 }
+  runningTag: { width: 20, alignItems: 'center' }
 })

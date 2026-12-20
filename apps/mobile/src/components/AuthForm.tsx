@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { isAuraError } from '@aura/core'
-import { theme } from '../theme'
-import { AppButton, Field } from './ui'
+import { colors, radii, spacing } from '../theme'
+import { Icon } from './icon'
+import { AppButton, AppText, Field } from './ui'
 
-const c = theme.colors
+const c = colors
 
 function authError(error: unknown): string {
   if (isAuraError(error)) return error.userMessage
@@ -58,29 +59,34 @@ export function AuthForm({
 
   return (
     <View style={styles.form}>
-      <View style={styles.segment}>
+      <View style={styles.segment} accessibilityRole="tablist">
         {(['sign_in', 'sign_up'] as const).map((value) => {
           const active = mode === value
           return (
-            <Text
+            <Pressable
               key={value}
               accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              onPress={busy ? undefined : () => {
+              accessibilityState={{ selected: active, disabled: busy }}
+              disabled={busy}
+              onPress={() => {
                 setMode(value)
                 setError(null)
                 setNotice(null)
               }}
               style={[styles.segmentItem, active && styles.segmentItemActive]}
             >
-              {value === 'sign_in' ? 'Sign in' : 'Create account'}
-            </Text>
+              <AppText variant="buttonSmall" tone={active ? 'primary' : 'tertiary'}>
+                {value === 'sign_in' ? 'Sign in' : 'Create account'}
+              </AppText>
+            </Pressable>
           )
         })}
       </View>
-      <Text style={styles.help}>
-        Use the same account on your desktop and phone so text conversations and handoffs can reach both devices.
-      </Text>
+
+      <AppText variant="subhead">
+        Use the same account on your desktop and phone so conversation text and handoffs can reach both devices.
+      </AppText>
+
       <Field
         label="Email"
         value={email}
@@ -103,18 +109,27 @@ export function AuthForm({
         onSubmitEditing={() => void submit()}
         returnKeyType="go"
       />
+
       {error ? (
-        <View style={styles.errorBox}>
-          <Text style={{ color: c.danger, fontSize: 13, lineHeight: 19 }}>{error}</Text>
+        <View style={styles.errorBox} accessibilityRole="alert">
+          <Icon name="alert-circle-outline" size={18} color={c.danger} />
+          <AppText variant="subhead" tone="danger" style={{ flex: 1 }} selectable>
+            {error}
+          </AppText>
         </View>
       ) : null}
       {notice ? (
         <View style={styles.noticeBox}>
-          <Text style={{ color: c.local, fontSize: 13, lineHeight: 19 }}>{notice}</Text>
+          <Icon name="mail-unread-outline" size={18} color={c.local} />
+          <AppText variant="subhead" style={{ flex: 1 }} selectable>
+            {notice}
+          </AppText>
         </View>
       ) : null}
+
       <AppButton
         label={mode === 'sign_in' ? 'Sign in' : 'Create account'}
+        icon={mode === 'sign_in' ? 'log-in-outline' : 'person-add-outline'}
         onPress={() => void submit()}
         loading={busy}
         disabled={!email.trim() || !password}
@@ -124,40 +139,39 @@ export function AuthForm({
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 12 },
+  form: { gap: spacing.lg },
   segment: {
     flexDirection: 'row',
-    backgroundColor: c.canvas,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: c.border,
-    padding: 3,
-    alignSelf: 'flex-start',
-    gap: 3
+    backgroundColor: c.surfaceSunken,
+    borderRadius: radii.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle,
+    padding: 3, // optical inset around the active segment
+    gap: spacing.xxs,
+    alignSelf: 'stretch'
   },
   segmentItem: {
-    paddingHorizontal: 13,
-    paddingVertical: 7,
-    borderRadius: 7,
-    color: c.textMuted,
-    fontSize: 13,
-    fontWeight: '600',
-    overflow: 'hidden'
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.sm + 1
   },
-  segmentItemActive: { backgroundColor: c.surfaceRaised, color: c.text },
-  help: { color: c.textMuted, fontSize: 13, lineHeight: 19 },
+  segmentItemActive: { backgroundColor: c.surfaceRaised },
   errorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
     backgroundColor: c.dangerMuted,
-    borderColor: 'rgba(245, 245, 243, 0.3)',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 10
+    borderRadius: radii.md,
+    padding: spacing.md
   },
   noticeBox: {
-    backgroundColor: c.localMuted,
-    borderColor: 'rgba(217, 217, 213, 0.3)',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 10
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    backgroundColor: c.surfaceRaised,
+    borderRadius: radii.md,
+    padding: spacing.md
   }
 })
