@@ -2,18 +2,25 @@
 
 Scope: the existing Expo / React Native app in `apps/mobile` (all screens,
 components, theme and app shell; ~6,000 source lines before the audit).
-Business logic in `useAuraMobile` and `services/*` was preserved; only the
-`APP_VERSION` constant and presentation layers changed.
+The initial redesign preserved business logic in `useAuraMobile` and
+`services/*`; the follow-up in §7.1 intentionally tuned UI copy/layout and the
+mobile inference/history budget (no new native modules, OTA-compatible).
 
 Rendered evidence (final build `0.2.0`):
 
 - [`before-after.png`](ui-audit/before-after.png) — baseline vs redesigned
   Welcome, Conversation and Settings.
 - [`ui-audit/screens/`](ui-audit/screens/) — 23 screenshots at 390×844 @2x
-  (780×1688 PNG) covering every screen and state (list below).
+  (780×1688 PNG) from the initial redesign pass.
+- [`ui-audit/simplified/`](ui-audit/simplified/) — 10 screenshots from the
+  everyday-user simplification follow-up: Welcome, Chats empty/list, Chat
+  empty/photo-ready/answer/streaming, Settings, Settings loading, and the
+  delete confirmation sheet.
 - [`mobile-design-system.test.ts`](../tests/mobile-design-system.test.ts) —
-  9 static regression tests that lock the design-system invariants (plus 3 OTA
-  config/publisher tests in [`mobile-ota.test.ts`](../tests/mobile-ota.test.ts)).
+  9 static regression tests that lock the design-system invariants, plus 3 OTA
+  config/publisher tests in [`mobile-ota.test.ts`](../tests/mobile-ota.test.ts)
+  and 4 everyday-chat/inference-budget tests in
+  [`mobile-ux.test.ts`](../tests/mobile-ux.test.ts).
 
 ## 0. How screenshots were produced (and what they are not)
 
@@ -325,28 +332,30 @@ Gate applied per `expo-animation`:
 
 - `npm run typecheck -w @aura/mobile` — pass.
 - `npm run lint` (repo) — pass.
-- `npm run test` — **10 files, 95 tests** pass, including 9 mobile
+- `npm run test` — **11 files, 99 tests** pass, including 9 mobile
   design-system invariants in `tests/mobile-design-system.test.ts` (single
   token entry, zero hardcoded colors/font sizes, centralized modal, no legacy
   touchables/shadows/gradients/raw Text, Ionicons instead of glyphs, safe-area
-  optional adapter + accessible tab bar, shared button/sheet/toast contracts)
-  and 3 OTA config/publisher tests in `tests/mobile-ota.test.ts`.
-- `npm run verify` — pass (lint + all workspace typechecks + 95 tests + desktop
+  optional adapter + accessible tab bar, shared button/sheet/toast contracts),
+  3 OTA config/publisher tests in `tests/mobile-ota.test.ts`, and 4
+  everyday-chat/speed-budget tests in `tests/mobile-ux.test.ts`.
+- `npm run verify` — pass (lint + all workspace typechecks + 99 tests + desktop
   build + mobile typecheck).
 - `npx expo export --platform android` — pass: Android Hermes bundle (~19 MB)
   + Ionicons.ttf asset (390 KB), includes `expo-updates`.
 - `npx expo prebuild --platform android --no-install` — pass: QVAC tree-shaken
   worker (39 android-arm64 native files), safe-area-context included.
 - **Rendered screen checks** (Playwright against the RN Web harness, 390×844):
-  - All 23 captured screens render with **0 page errors / 0 console errors**.
-  - Interaction checks passed: original-output toggle + edit/save/cancel flow;
-    handoff image checkbox toggles consent text and `aria-checked`; Pair this
-    phone transitions to "Pairing confirmed" + Done; Settings OTA check shows
-    "You are running the latest update."; loading state exposes progressbar and
-    hides Prepare.
-  - Audited 20 screens for horizontal overflow (none), unnamed controls (none)
-    and interactive visual sizes (minimum 36×36 with hitSlop = 44pt target;
-    standard buttons 40/44/48pt; rows ≥ 52pt).
+  - Initial redesign: 23 screens rendered with no application errors; 20-screen
+    audit found no horizontal overflow, no unnamed controls, minimum 36×36
+    visual controls with hitSlop = 44pt target (standard buttons 40/44/48pt;
+    rows ≥ 52pt). Interaction checks passed for original-output toggle,
+    edit/save/cancel, handoff image consent toggles, pairing success, OTA
+    up-to-date, and loading progressbar.
+  - Simplified follow-up: 10 new screenshots in `docs/ui-audit/simplified/`
+    rendered with no application errors. Interaction checks passed for Chat
+    options → Delete confirmation, photo-ready send enabled with empty text, and
+    Settings OTA up-to-date response.
 - **EAS preview APK (`0.2.0`, versionCode 2) — FINISHED**
   (`b2790e80-27b4-44f8-9bfd-e055262d4206`, 2026-12-20T08:37:54Z, commit
   `261ee67`): 208 MB / 634 entries, APK contains
@@ -367,8 +376,17 @@ Gate applied per `expo-animation`:
   - Both runtimes returned HTTP 200 from the Expo Updates manifest endpoint
     with the matching `expo-update-id` for channel `preview`. The earlier
     0.2.0-only update `01a2929c-d2a0-7b5b-8711-e4e50ef38090` (commit `261ee67`)
-    is superseded. Installing the APK and observing the on-device
-    download/reload is still pending a physical device.
+    is superseded.
+- **Current simplified UI + speed update published from commit `caa3723`**:
+  - runtime `0.1.0`: Android update `01a29328-86aa-7584-bc59-3aa2b1ccd933`,
+    group `7a2069e3-2b08-4f93-8467-6d7594ec889c`, manifest
+    <https://u.expo.dev/update/01a29328-86aa-7584-bc59-3aa2b1ccd933>.
+  - runtime `0.2.0`: Android update `01a2932a-909c-71b8-a212-8d7041488ea5`,
+    group `38461f7d-090d-4beb-a1e5-e10783ec2a3e`, manifest
+    <https://u.expo.dev/update/01a2932a-909c-71b8-a212-8d7041488ea5>.
+  - Expo Updates manifest lookup returned HTTP 200 with matching
+    `expo-update-id` for both runtimes. On-device download/reload is still
+    pending a physical phone.
 
 ### Screenshots included (`docs/ui-audit/screens/`)
 
@@ -378,6 +396,66 @@ Gate applied per `expo-animation`:
 `devices-signed-out`, `devices-signed-in`, `devices-signed-in-bottom`,
 `settings`, `settings-bottom`, `settings-loading`, `sheet-handoff`,
 `sheet-pair`, `sheet-pair-confirm`, `auth`, `toasts`.
+
+## 7.1 Follow-up: everyday-user chat simplification and faster answers (commit `caa3723`)
+
+User feedback after the first redesign: the chat UI was too technical and
+text-heavy for non-technical users, and answers took too long even when the
+model was already loaded. Root causes found and fixed:
+
+**UI simplification**
+
+- **Welcome**: removed the model-status panel, mode descriptions, marketing
+  eyebrow and privacy paragraphs. One heading, one short sentence, one
+  `Get started` button and one privacy footnote.
+- **Chats**: removed local-only/sync banners and the mode list. The empty state
+  is one friendly heading with `Start a chat`; the list shows only title + time.
+  Sync/handoff controls stay available in Devices and the chat menu.
+- **Conversation**: header is now just Back, title and a `⋯` Chat options sheet
+  (Sync chat, Send to another device, Delete chat). Removed the persistent
+  Understand/Read/Work bar, per-message timestamps, model/duration metadata and
+  technical subtitles. Empty chat is photo-first (`Choose photo` / `Take photo`
+  buttons + plain `Photo / Document / Screen` chips). A photo can be sent
+  without typing — the hook supplies a plain default question. Composer is a
+  single-line-height input with two small attach icons and the send/stop button.
+- **Messages**: user bubbles contain only photo/question; assistant answers are
+  plain text with three compact icon actions (copy, share, edit) and optional
+  `Show original`. Attachments show the photo with a compact share/download
+  icon; filenames/sizes/bytes metadata were removed from the chat surface.
+- **Settings**: compact `On-device AI`, `Devices & sync`, `Storage`,
+  `App updates` and About sections with short sentences; removed runtime,
+  quantization, channel/update ID, last-run diagnostics and duplicated
+  explanations. Technical detail remains in docs/logs.
+- **Devices**: shortened headings, setup copy, pairing instructions and
+  handoff notes. Features and explicit consent flows are unchanged.
+
+**Model speed (root causes fixed in mobile config/hook)**
+
+- **Generation budget**: `predict` dropped from 640 to 160 tokens, and the
+  mobile question includes a concise instruction: 2–3 short sentences, simple
+  words, under 60 words unless the user asks for detail. Evaluation showed
+  ~98–119 generated tokens taking ~215–250 s on a 6-vCPU CPU host; the old
+  640-token ceiling could waste minutes if the model rambled.
+- **Vision + context budget**: `imageMaxTokens` 1024 → 512 (the value used in
+  the real evaluation run; prompt processing scales with visual tokens),
+  `ctxSize` 8192 → 4096.
+- **Follow-up text waste**: history sent to the model was up to 10 messages /
+  5000 characters and QVAC re-prefilled it on every request (`cacheTokens: 0`
+  in evaluation stats). Now only the last 2 messages / 1200 characters are sent
+  on a follow-up, and **no history at all when a new photo is attached**.
+- **Honest waiting UI**: replaced the stale "first analysis loads the model…"
+  paragraph (shown even when the model was already loaded) with one line
+  (`Looking at your photo…` or `Getting ready…`), a live elapsed timer, a
+  progress bar only while the model is loading, and the stop button.
+- **Model reuse**: the provider singleton already stayed loaded between
+  questions (`VisionService` reuses `provider.isReady()`); tests continue to
+  assert initialization happens once across analyses.
+
+Latest rendered checks (`docs/ui-audit/simplified/`, RN Web harness at
+390×844 @2x): Welcome, Chats empty/list, Chat empty/photo-ready/answer/streaming,
+Settings, Settings loading and delete sheet all render with no application
+errors; interaction checks passed for Chat options → Delete confirmation, send
+enabled with a photo and empty text, and Settings OTA up-to-date state.
 
 ## 8. Remaining limitations / next checks on hardware
 

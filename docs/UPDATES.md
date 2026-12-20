@@ -9,7 +9,7 @@ both the Android app and the desktop app.
 | Question | Answer |
 | --- | --- |
 | Can we build the Android app with Expo? | **Yes — EAS cloud preview APK builds finish successfully.** The latest 0.2.0 UI-redesign preview build is recorded below (`@lintonsui/aura`); the earlier 0.1.0 build was 207 MB. `eas.json` also defines `production` (AAB). |
-| Can mobile updates ship without rebuilding? | **Yes — verified publishing to EAS**: for JS/UI/copy/prompt changes via **EAS Update** (`expo-updates` + `app.config.js`). The current redesign is published to the `preview` branch for **both runtime `0.1.0` (existing preview APK) and runtime `0.2.0` (new preview APK)** through an optional safe-area adapter, so existing 0.1.0 installs receive it over the air without reinstalling. Settings → **App updates (over the air)** checks/downloads/reloads; `ON_LOAD` checks on launch. Native code/dependency changes still require a new build with a higher app version. |
+| Can mobile updates ship without rebuilding? | **Yes — verified publishing to EAS**: for JS/UI/copy/prompt changes via **EAS Update** (`expo-updates` + `app.config.js`). The current simplified chat UI (and initial redesign) is published to the `preview` branch for **both runtime `0.1.0` (existing preview APK) and runtime `0.2.0` (new preview APK)** through an optional safe-area adapter, so existing 0.1.0 installs receive it over the air without reinstalling. Settings → **App updates (over the air)** checks/downloads/reloads; `ON_LOAD` checks on launch. Native code/dependency changes still require a new build with a higher app version. |
 | Does mobile re-download the model on updates? | No for Android app updates/OTA JS updates: QVAC stores its `.qvac` cache under `Paths.document` (persistent app documents) and OTA replaces only the JS bundle. Uninstalling or clearing app data removes it. |
 | Can PC updates arrive without manual reinstall? | Yes in packaged builds via **electron-updater**: Settings → **App updates (over the air)** check → download → restart & install; optional silent check on launch. This is the desktop equivalent of OTA (the app shell is a signed installer update, not remote HTML). |
 | Does PC re-download the model on updates? | No. Models are no longer bundled in the installer (`extraResources` removed). They download once into `<userData>/models` (verified SHA-256) and app updates replace only the install directory, leaving userData intact. |
@@ -297,6 +297,23 @@ Using the supplied Expo token (`lintonsui`, never committed):
     `expo-update-id` equal to the matching update above on both runtimes.
   - Not verified: installing the APK and watching it download/reload the update
     on a physical device (no device attached).
+- **Everyday-user chat simplification + faster answers published over OTA**
+  (commit `caa3723`, 2026-12-20; `node scripts/publish-ota.mjs --branch preview
+  --platform android --message "Simple chat and faster on-device answers"`):
+  - runtime `0.1.0` (existing preview APK): Android update
+    `01a29328-86aa-7584-bc59-3aa2b1ccd933`, group
+    `7a2069e3-2b08-4f93-8467-6d7594ec889c`, manifest
+    <https://u.expo.dev/update/01a29328-86aa-7584-bc59-3aa2b1ccd933>.
+  - runtime `0.2.0` (0.2.0 preview APK): Android update
+    `01a2932a-909c-71b8-a212-8d7041488ea5`, group
+    `38461f7d-090d-4beb-a1e5-e10783ec2a3e`, manifest
+    <https://u.expo.dev/update/01a2932a-909c-71b8-a212-8d7041488ea5>.
+  - Both publishes exited 0, and the Expo Updates manifest endpoint returned
+    HTTP 200 with the matching `expo-update-id` for runtime `0.1.0` and
+    `0.2.0` on channel `preview`. On-device download/reload remains unverified
+    (no device attached). This update also cuts mobile vision tokens 1024→512,
+    max output tokens 640→160, follow-up history 10 msgs/5000 chars→2/1200
+    (zero history for a new photo), and adds a <60-word answer instruction.
 
 ### Earlier EAS cloud results (2026-12-19 — 0.1.0)
 

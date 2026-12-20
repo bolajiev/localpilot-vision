@@ -11,7 +11,7 @@ claim tests or device checks that did not run.
 | --- | --- | --- |
 | `npm run lint` | **pass** (0 errors, 0 warnings) | ESLint 9 + typescript-eslint across repo |
 | `npm run typecheck` | **pass** | All packages + desktop + mobile `tsc --noEmit` |
-| `npm run test` | **pass — 10 files, 95/95 tests** | Vitest 4, jsdom for desktop UI tests; includes 9 mobile design-system invariant tests and 3 mobile OTA config/publisher tests |
+| `npm run test` | **pass — 11 files, 99/99 tests** | Vitest 4, jsdom for desktop UI tests; includes 9 mobile design-system invariant tests, 3 mobile OTA config/publisher tests and 4 everyday-chat/inference-budget tests |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
 | `npm run smoke:desktop` | **pass — 11/11 checks** | Electron 39.8.10 built app under Xvfb; report + dark/light screenshots |
@@ -20,7 +20,8 @@ claim tests or device checks that did not run.
 | `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | Hermes bundle ~19 MB + `Ionicons.ttf` (390 KB) with expo-updates; warnings only (see §5) |
 | `eas init` / `eas build -p android --profile preview` (EAS cloud) | **pass — build FINISHED** | UI release 0.2.0: build `b2790e80-27b4-44f8-9bfd-e055262d4206` (2026-12-20T08:37:54Z), 208 MB APK at `artifacts/aura-preview-0.2.0.apk`, SHA-256 `c3de45c5…f5cf8e`; includes safe-area-context native lib + Ionicons. Earlier 0.1.0 build `5dda86e8-5767-4b5a-adda-963fc6d90926` (207 MB) also FINISHED. |
 | `node scripts/publish-ota.mjs --branch preview --platform android ...` (EAS Update) | **pass — Published! (both runtimes)** | Commit `5d639cf`: runtime `0.1.0` update `01a292d9-426e-7ecb-aa3b-add99a6d9788` (group `ba830890-4eef-46cc-8b50-ba3d0b28a910`); runtime `0.2.0` update `01a292db-5b49-7843-9eed-7638d026c6fe` (group `4372acdc-d2fd-494b-9929-3ca812a9cef4`); both branch `preview`, Android bundle hash `HF2imtkcrtQK7sM6xpOiEo-LTPph_gr06…`. Earlier 0.2.0-only update `01a2929c-d2a0-7b5b-8711-e4e50ef38090` and 0.1.0 update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2` also published. |
-| Expo Updates manifest lookup (`GET https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912`, channel `preview`, runtime `0.1.0` and `0.2.0`) | **pass — HTTP 200 for both** | Response header `expo-update-id` matched the update IDs above; multipart manifest reported `runtimeVersion` `0.1.0` / `0.2.0` and `branchName: preview`. Proves the server serves the redesign to old and new binaries; on-device fetch still manual. |
+| `node scripts/publish-ota.mjs --branch preview ... "Simple chat and faster on-device answers"` | **pass — Published! (both runtimes)** | Commit `caa3723`: runtime `0.1.0` update `01a29328-86aa-7584-bc59-3aa2b1ccd933` (group `7a2069e3-2b08-4f93-8467-6d7594ec889c`); runtime `0.2.0` update `01a2932a-909c-71b8-a212-8d7041488ea5` (group `38461f7d-090d-4beb-a1e5-e10783ec2a3e`); branch `preview`, Android. |
+| Expo Updates manifest lookup (`GET https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912`, channel `preview`, runtime `0.1.0` and `0.2.0`) | **pass — HTTP 200 for both** | Response header `expo-update-id` matched the latest update IDs (`01a29328-…` / `01a2932a-…`); multipart manifest reported `runtimeVersion` `0.1.0` / `0.2.0` and `branchName: preview`. On-device fetch still pending hardware. |
 | `cd apps/mobile && npx expo config --type public --json` | **pass** | Config resolves including `@qvac/sdk/expo-plugin`; linked project ID enables `expo-updates`, `updates` (`ON_LOAD`), `runtimeVersion: { policy: 'appVersion' }`; `AURA_RUNTIME_VERSION=0.1.0` overrides it to `"0.1.0"` for dual-runtime publishing. |
 
 ### Not executed (no hardware/credentials)
@@ -38,7 +39,7 @@ A protocol for these is in §7.
 
 ## 2. Automated tests (`npm test`)
 
-95 tests across 10 files, all passing. Tests never call a real model (except the
+99 tests across 11 files, all passing. Tests never call a real model (except the
 evaluation runner) or a real Supabase project; network and native boundaries are
 faked at module/service boundaries, and the real boundaries are verified
 separately by the evaluation runner, SQL static checks, and Electron smoke.
@@ -54,6 +55,7 @@ separately by the evaluation runner, SQL static checks, and Electron smoke.
 | `tests/model-manager.test.ts` | 5 | Desktop model cache: downloads missing GGUFs once into `<userData>/models`, verifies byte size + SHA-256, writes mode 0600, emits progress, reuses cache on a new manager instance (simulated updated launch) without network, reuses dev `.models` without network, env override precedence, corrupt download discarded with friendly `MODEL_LOAD_FAILED`, cancel cleans up and keeps state clean. |
 | `tests/mobile-design-system.test.ts` | 9 | Static mobile design-system invariants: single token entry point, zero hardcoded hex colors, zero raw fontSize/radius literals, no legacy shadows/Touchable*/gradients/raw `<Text>` outside primitives, single shared BottomSheet modal, Ionicons icon family, safe-area provider + accessible tab bar, optional native safe-area adapter for OTA compatibility, AppButton/IconButton/BottomSheet/Toast contracts. |
 | `tests/mobile-ota.test.ts` | 3 | OTA config/publisher invariants: linked EAS project enables `ON_LOAD` updates with `appVersion` policy, `AURA_RUNTIME_VERSION` overrides runtime for older binaries, `app.json` lists both compatible runtimes and the publisher script targets all of them. |
+| `tests/mobile-ux.test.ts` | 4 | Everyday-user mobile chat/speed budget: concise inference config (`contextSize ≤ 4096`, `imageMaxTokens ≤ 512`, `predict ≤ 160`, <60-word prompt instruction), tiny follow-up history and none for a new photo, photo-only send defaults with plain labels, and no technical model/mode jargon in primary chat screens. |
 | `tests/desktop-app.test.tsx` | 1 | Full jsdom `App` flow with mock `window.aura`: welcome → start Understand → switch to Read preset → attach image → send → simulated inference failure shows error + run recorded failed → Retry → streamed/complete answer with model/duration metadata → human edit → original still available → persisted store retains edit + original + successful run. |
 
 `@testing-library/react-native` is not installed; mobile logic is covered through
@@ -222,6 +224,14 @@ The Expo token supplied by the user (account `lintonsui`) was used through
   The npm update scripts now pass `--platform android` to skip the iOS bundle
   for Android-only updates. **Not verified:** installing the APK on a physical
   device and watching it fetch/reload the published update (no device attached).
+- **2026-12-20 — everyday-user simplification + faster answers (commit `caa3723`):**
+  removed technical/tutorial copy from primary chat, added photo-first send with
+  default questions and a compact Chat options sheet, and reduced mobile
+  inference budget (`ctxSize` 4096, `imageMaxTokens` 512, `predict` 160,
+  follow-up history 2 messages / 1200 chars, none for a new photo). `npm run
+  verify` passed: 11 files / 99 tests. New screenshots: `docs/ui-audit/simplified/`.
+  Published to runtime `0.1.0` and `0.2.0` via `scripts/publish-ota.mjs` (see
+  `docs/UPDATES.md` for update IDs).
 - **2026-12-20 — redesigned UI + OTA compatibility:** preview APK `0.2.0`
   finished (`b2790e80-27b4-44f8-9bfd-e055262d4206`, 208 MB, SHA-256
   `c3de45c53d5ce6742be462749848e522e19b1d87e43bec3d474834f703f5cf8e`, contains

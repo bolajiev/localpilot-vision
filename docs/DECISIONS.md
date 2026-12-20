@@ -292,7 +292,7 @@ why, the trade-off, and the current verification status.
   headless Chromium, 390×844) because Expo Simulators requires a paid EAS plan
   and no physical device was attached; real-device visual/keyboard/gesture
   verification remains in `docs/UI_AUDIT.md` §8. Final `expo export`, local
-  prebuild and EAS preview build (0.2.0) validate build compatibility; all 95
+  prebuild and EAS preview build (0.2.0) validate build compatibility; all 99
   tests and lint/typecheck pass.
 
 ## D18 — OTA-first delivery for every JS/UI change across installed runtimes
@@ -323,3 +323,29 @@ why, the trade-off, and the current verification status.
   `4372acdc-d2fd-494b-9929-3ca812a9cef4` (runtime 0.2.0) from commit `5d639cf`;
   Expo Updates manifest endpoint returned HTTP 200 with matching update IDs for
   both runtimes. On-device fetch/apply still requires a physical Android phone.
+
+## D19 — Everyday-user chat simplification + faster answers
+
+- **Problem:** after the first redesign, user feedback said the chat was
+  text-heavy/technical for non-technical people and answers took too long even
+  with the model loaded.
+- **Root causes:** mobile inference requested `imageMaxTokens: 1024` and up to
+  `predict: 640` tokens with no length instruction; follow-up turns sent up to
+  10 messages / 5000 chars of history that QVAC re-prefilled every request
+  (`cacheTokens: 0`); the waiting UI showed a long stale "first analysis loads
+  the model" paragraph and exposed model/timing metadata everywhere.
+- **Choice:** simplify primary screens (single-CTA Welcome, minimal Chats,
+  plain chat header with `⋯` options sheet, photo-first empty chat with
+  Choose/Take buttons and plain Photo/Document/Screen labels, photo-only send
+  with default questions, icon-only answer actions, compact Settings/Devices),
+  and tune mobile inference in `src/lib/vision-config.ts`: `ctxSize 4096`,
+  `imageMaxTokens 512`, `predict 160`, a 2–3 sentence/<60-word instruction,
+  follow-up history `{maxMessages: 2, maxChars: 1200}` and no history when a
+  new photo is attached. Waiting UI uses one plain line, live timer and
+  progress bar only while loading.
+- **Trade-off / verification:** shorter answers trade detail for speed (the
+  user can ask a follow-up for more); real-device timing remains unverified
+  (no phone attached). Static/behavior tests lock the budget and UI copy;
+  rendered screenshots are in `docs/ui-audit/simplified/`; `npm run verify`
+  passes 11 files / 99 tests. Published OTA to runtime 0.1.0 and 0.2.0 with the
+  existing dual-runtime script so no APK reinstall is needed.

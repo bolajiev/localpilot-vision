@@ -49,12 +49,16 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
   and copy a single-line suggested command **without executing it**. Every
   action is previewed and confirmed; there is no shell execution, UI automation,
   form submission, or destructive action.
-- **Polished monochrome UI** — black-and-white design system shared by desktop
-  and mobile: a single mobile token file (type ramp, 4-pt spacing, radii,
-  layout, motion, elevation), Ionicons throughout, grouped lists instead of
-  card stacks, shared bottom-sheet system with safe-area insets, native Switch
-  and interaction states. See [docs/UI_AUDIT.md](docs/UI_AUDIT.md) for the full
-  audit, before/after screenshots and design-system rules.
+- **Polished, everyday-user UI** — black-and-white design system shared by
+  desktop and mobile: a single mobile token file (type ramp, 4-pt spacing,
+  radii, layout, motion, elevation), Ionicons throughout, grouped lists instead
+  of card stacks, shared bottom-sheet system with safe-area insets, native
+  Switch and interaction states. The mobile chat is deliberately simple for
+  non-technical users: one-tap photo start, plain-language labels, no model
+  metadata in chat, photo-only send with a default question, concise answers
+  (≤60 words) and a compact speed budget (`512` vision tokens, `160` max new
+  tokens). See [docs/UI_AUDIT.md](docs/UI_AUDIT.md) for the full audit,
+  before/after screenshots and design-system rules.
 
 ## Repository layout
 
@@ -242,19 +246,18 @@ without reinstalling. Native dependency changes still need a new build +
 bumped app version and removing incompatible runtimes from that list. Full
 guide: [docs/UPDATES.md](docs/UPDATES.md).
 
-**Verified so far:** the 0.2.0 UI-redesign **EAS preview APK build finished
-successfully** (build `b2790e80-27b4-44f8-9bfd-e055262d4206`, 208 MB arm64 APK
-with the QVAC native worker, safe-area-context native library and Ionicons,
-saved locally at `artifacts/aura-preview-0.2.0.apk`, gitignored). The
-redesigned bundle was **published over the air to the `preview` branch for both
-runtime `0.1.0`** (Android update `01a292d9-426e-7ecb-aa3b-add99a6d9788`) **and
-runtime `0.2.0`** (Android update `01a292db-5b49-7843-9eed-7638d026c6fe`), using
-an optional safe-area adapter so an existing 0.1.0 preview APK can receive the
-redesign without reinstalling. The Expo Updates manifest endpoint returned
-HTTP 200 with the matching update ID for both runtime versions. Installing the
-APK and watching it fetch/reload an update on a physical Android device were
-not run here (no device attached). See
-[Verification status](#verification-status).
+**Verified so far:** the 0.2.0 **EAS preview APK build finished successfully**
+(build `b2790e80-27b4-44f8-9bfd-e055262d4206`, 208 MB arm64 APK with the QVAC
+native worker, safe-area-context native library and Ionicons, saved locally at
+`artifacts/aura-preview-0.2.0.apk`, gitignored). The latest simplified chat +
+faster-answers bundle was **published over the air to the `preview` branch for
+both runtime `0.1.0`** (Android update `01a29328-86aa-7584-bc59-3aa2b1ccd933`)
+**and runtime `0.2.0`** (Android update `01a2932a-909c-71b8-a212-8d7041488ea5`),
+using an optional safe-area adapter so an existing 0.1.0 preview APK can receive
+it without reinstalling. The Expo Updates manifest endpoint returned HTTP 200
+with the matching update ID for both runtime versions. Installing the APK and
+watching it fetch/reload an update on a physical Android device were not run
+here (no device attached). See [Verification status](#verification-status).
 
 ### Desktop updates + one-time model cache
 
@@ -324,9 +327,9 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Mobile TypeScript typecheck | **Verified** | `npm run typecheck -w @aura/mobile` |
 | Android JS bundle export | **Verified** (Expo export) | `npx expo export --platform android` log (see `docs/TEST_PROTOCOL.md`) |
 | Android preview APK via EAS Build (cloud) | **Verified — build finished (0.2.0 UI release)** | EAS build `b2790e80-27b4-44f8-9bfd-e055262d4206`; `@lintonsui/aura`; 208 MB APK at `artifacts/aura-preview-0.2.0.apk` (gitignored; SHA-256 `c3de45c5…f5cf8e`) |
-| Mobile OTA publish via EAS Update | **Verified — published to `preview` for both runtimes** | Runtime `0.1.0` update `01a292d9-426e-7ecb-aa3b-add99a6d9788` (group `ba830890-4eef-46cc-8b50-ba3d0b28a910`); runtime `0.2.0` update `01a292db-5b49-7843-9eed-7638d026c6fe` (group `4372acdc-d2fd-494b-9929-3ca812a9cef4`); Expo manifest endpoint verified HTTP 200 for both; on-device fetch pending |
+| Mobile OTA publish via EAS Update | **Verified — published to `preview` for both runtimes** | Latest (simple chat + faster answers, commit `caa3723`): runtime `0.1.0` update `01a29328-86aa-7584-bc59-3aa2b1ccd933`; runtime `0.2.0` update `01a2932a-909c-71b8-a212-8d7041488ea5`; Expo manifest endpoint verified HTTP 200 for both; on-device fetch pending |
 | Mobile OTA compatibility (`0.1.0` preview APK receives redesign) | **Verified publishing + manifest serving** | Optional safe-area adapter (`apps/mobile/src/components/safe-area.tsx`), dual-runtime publisher (`eas:update:preview`), `tests/mobile-ota.test.ts`; no APK reinstall needed for JS/UI changes |
-| Mobile UI/UX audit + design-system invariants | **Verified** | `docs/UI_AUDIT.md`, `docs/ui-audit/`, `tests/mobile-design-system.test.ts` (9 tests); rendered via RN Web harness — native device visual pass pending |
+| Mobile UI/UX audit + everyday-user simplification | **Verified by tests + RN Web renders** | `docs/UI_AUDIT.md`, `docs/ui-audit/`, `docs/ui-audit/simplified/`, `tests/mobile-design-system.test.ts` (9), `tests/mobile-ux.test.ts` (4); native device visual/timing pass pending |
 | Install / launch / on-device inference on physical Android | **Not verified** — no Android device attached | manual protocol in `docs/TEST_PROTOCOL.md` §7 |
 | Windows installer build / launch | **Not verified** — no Windows host/GPU in environment | — |
 | Live Supabase sync, pairing, handoff, revocation, account deletion | **Not verified** — no project credentials/second device | static SQL + unit tests only |
