@@ -2,7 +2,7 @@ import { Platform, StyleSheet, View } from 'react-native'
 import { colors, radii, spacing } from '../theme'
 import type { ScreenOrbController } from '../hooks/useScreenOrb'
 import { Icon, type IconName } from './icon'
-import { AppButton, AppText, Banner, BottomSheet, Group, Row, Separator } from './ui'
+import { AppButton, AppText, Banner, BottomSheet } from './ui'
 
 const c = colors
 
@@ -18,15 +18,15 @@ function StepRow({
   done?: boolean
 }) {
   return (
-    <Row>
-      <View style={styles.stepMark}>
-        <Icon name={done ? 'checkmark-circle-outline' : icon} size={20} color={done ? c.local : c.textMuted} />
+    <View style={styles.stepRow}>
+      <View style={styles.stepIcon}>
+        <Icon name={done ? 'checkmark-circle-outline' : icon} size={21} color={done ? c.local : c.textMuted} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
         <AppText variant="headline">{title}</AppText>
         <AppText variant="footnote">{detail}</AppText>
       </View>
-    </Row>
+    </View>
   )
 }
 
@@ -102,7 +102,7 @@ export function ScreenOrbSheet({
       visible={visible}
       onClose={close}
       title="Screen orb"
-      subtitle="A floating scan button for other apps."
+      subtitle="Tap once. The answer appears right over your screen."
       busy={busy}
       footer={footer}
     >
@@ -123,37 +123,45 @@ export function ScreenOrbSheet({
               <AppText variant="heading">{active ? 'Orb is on' : "Scan what's on your screen"}</AppText>
               <AppText variant="callout">
                 {active
-                  ? 'Leave LocalPilot Vision, then tap the floating orb over any app. That screen opens here for a private explanation.'
-                  : 'Turn on a small floating button. Tap it while using another app to bring that screen here for a private explanation.'}
+                  ? 'Leave LocalPilot Vision, tap the orb over any app, and the answer pops up there. Pull the result down to close it.'
+                  : 'Turn on a small floating button. Tap it over any app and the answer appears right there — no need to switch back here.'}
               </AppText>
             </View>
           </View>
 
-          <Group>
+          {!orb.overlayResultSupported ? (
+            <Banner
+              tone="info"
+              title="On-screen answers need the latest build"
+              message="This build opens the screen here in LocalPilot Vision instead."
+            />
+          ) : null}
+
+          <View style={styles.steps}>
             <StepRow
               icon="phone-portrait-outline"
               title="Display over other apps"
               detail={
                 orb.overlayPermission
-                  ? 'Allowed. The orb can float above other apps.'
-                  : 'Needed so the orb can float above other apps. Only the orb is shown.'
+                  ? 'Allowed. The orb and result can show above other apps.'
+                  : 'Needed so the orb and its answer can appear above other apps.'
               }
               done={orb.overlayPermission}
             />
-            <Separator inset={60} />
+            <View style={styles.hairline} />
             <StepRow
               icon="layers-outline"
               title="Screen capture"
               detail={
                 active
-                  ? 'On. A screen is captured only when you tap the orb.'
+                  ? 'On. One screen is captured only when you tap the orb; drag the result down to dismiss.'
                   : orb.overlayPermission
-                    ? 'Android will ask once when you turn the orb on. You can stop it any time from the notification or here.'
+                    ? 'Android asks once when you turn the orb on. You can stop it any time from the notification or here.'
                     : 'Android asks once after display permission is allowed.'
               }
               done={active}
             />
-          </Group>
+          </View>
 
           {active ? (
             <View style={styles.tipRow}>
@@ -171,8 +179,7 @@ export function ScreenOrbSheet({
       <View style={styles.privacyRow}>
         <Icon name="lock-closed-outline" size={15} color={c.textFaint} />
         <AppText variant="footnote" style={{ flex: 1 }}>
-          Only the moment you tap is captured. The image stays on this phone and is used for your result, just like a
-          photo you add.
+          Only the moment you tap is captured. The image, answer and history stay on this phone.
         </AppText>
       </View>
     </BottomSheet>
@@ -208,17 +215,16 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: c.borderStrong
   },
-  orbRingActive: {
-    borderColor: c.text
+  orbRingActive: { borderColor: c.text },
+  steps: { gap: spacing.xs },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm
   },
-  stepMark: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.surfaceRaised
-  },
+  stepIcon: { width: 26, alignItems: 'center', paddingTop: 1 },
+  hairline: { height: StyleSheet.hairlineWidth, backgroundColor: c.borderSubtle, marginLeft: 34 },
   tipRow: {
     flexDirection: 'row',
     alignItems: 'center',

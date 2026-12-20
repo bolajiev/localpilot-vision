@@ -6,6 +6,14 @@ export interface ScreenOrbStatus {
   overlayPermission: boolean
   orbActive: boolean
   projectionActive: boolean
+  overlayResultSupported: boolean
+}
+
+export interface OrbOverlayUpdate {
+  state: 'loading' | 'streaming' | 'complete' | 'error'
+  text?: string
+  detail?: string
+  sessionId?: string | null
 }
 
 export interface ScreenOrbResult extends ScreenOrbStatus {
@@ -27,6 +35,7 @@ interface NativeScreenOrbStatus {
   overlayPermission?: boolean
   orbActive?: boolean
   projectionActive?: boolean
+  overlayResultSupported?: boolean
   cancelled?: boolean
   error?: string | null
 }
@@ -52,13 +61,16 @@ declare class NativeScreenOrbModule extends NativeModule<ScreenOrbEvents> {
   requestEnableAsync(): Promise<NativeScreenOrbStatus>
   disableAsync(): Promise<NativeScreenOrbStatus>
   consumePendingScanAsync(): Promise<RawPendingScan | null>
+  updateResultOverlayAsync?(update: OrbOverlayUpdate): Promise<boolean>
+  consumePendingOpenSessionAsync?(): Promise<string | null>
 }
 
 const UNSUPPORTED: ScreenOrbStatus = {
   supported: false,
   overlayPermission: false,
   orbActive: false,
-  projectionActive: false
+  projectionActive: false,
+  overlayResultSupported: false
 }
 
 const UNSUPPORTED_RESULT: ScreenOrbResult = {
@@ -85,7 +97,8 @@ function toStatus(raw: NativeScreenOrbStatus): ScreenOrbStatus {
     supported: true,
     overlayPermission: Boolean(raw.overlayPermission),
     orbActive: Boolean(raw.orbActive),
-    projectionActive: Boolean(raw.projectionActive)
+    projectionActive: Boolean(raw.projectionActive),
+    overlayResultSupported: Boolean(raw.overlayResultSupported)
   }
 }
 
@@ -166,4 +179,19 @@ export async function consumePendingScreenScan(): Promise<PendingScreenScan | nu
     height,
     capturedAt
   }
+}
+
+/** Updates the native Android result sheet shown over the current app. */
+export async function updateScreenOrbOverlay(update: OrbOverlayUpdate): Promise<void> {
+  const native = getNativeScreenOrb()
+  if (!native || typeof native.updateResultOverlayAsync !== 'function') return
+  await native.updateResultOverlayAsync(update)
+}
+
+/** Returns a session id requested by the overlay's Open action, at most once. */
+export async function consumePendingOpenScreenSession(): Promise<string | null> {
+  const native = getNativeScreenOrb()
+  if (!native || typeof native.consumePendingOpenSessionAsync !== 'function') return null
+  const sessionId = await native.consumePendingOpenSessionAsync()
+  return typeof sessionId === 'string' && sessionId.length > 0 ? sessionId : null
 }

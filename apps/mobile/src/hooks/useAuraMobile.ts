@@ -39,7 +39,7 @@ import {
   defaultQuestionForPreset
 } from '../lib/vision-config'
 import { getVisionService, isVisionReady, prepareVision, subscribeVisionStatus } from '../services/vision'
-import type { PendingScreenScan } from '../services/screen-orb'
+import { updateScreenOrbOverlay, type PendingScreenScan } from '../services/screen-orb'
 import {
   clearLocalFiles,
   clearSession,
@@ -74,7 +74,7 @@ import type {
   ToastKind
 } from '../types'
 
-const APP_VERSION = '0.3.0'
+const APP_VERSION = '0.4.0'
 const MAX_IMAGES_PER_QUESTION = 4
 const MAX_QUESTION_LENGTH = 4000
 const ENV_SYNC_URL = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim()
@@ -137,6 +137,8 @@ interface RunAnalysisInput {
   imagePaths: string[]
   history: HistoryMessage[]
   preset: CapabilityPreset
+  /** Mirror real loading/streaming/final states into the Android result sheet. */
+  overlay?: boolean
 }
 
 export function useAuraMobile() {
@@ -852,6 +854,12 @@ export function useAuraMobile() {
     async (input: RunAnalysisInput): Promise<void> => {
       if (activeRunRef.current) {
         pushToast('warning', 'LocalPilot Vision is already analysing an image. Wait for it to finish or cancel it.')
+        if (input.overlay) {
+          void updateScreenOrbOverlay({
+            state: 'error',
+            text: 'Still finishing the last scan. Drag down to close, then try again.'
+          }).catch(() => undefined)
+        }
         return
       }
       const requestId = newId()
@@ -870,6 +878,14 @@ export function useAuraMobile() {
       activeRunRef.current = startedRun
       setActiveRun(startedRun)
       setRunError(null)
+      let streamedText = ''
+      if (input.overlay) {
+        void updateScreenOrbOverlay({
+          state: 'loading',
+          detail: isVisionReady() ? 'Understanding image…' : 'Getting ready…',
+          sessionId: input.conversationId
+        }).catch(() => undefined)
+      }
       try {
         const vision = getVisionService()
         const result = await vision.analyze({
@@ -879,14 +895,30 @@ export function useAuraMobile() {
           conversationHistory: input.history,
           signal: controller.signal,
           onToken: (token) => {
+            streamedText += token
+            const nextText = streamedText
             setActiveRun((previous) => {
               if (!previous || previous.requestId !== requestId) return previous
-              const next = { ...previous, text: previous.text + token }
+              const next = { ...previous, text: nextText }
               activeRunRef.current = next
               return next
             })
+            if (input.overlay) {
+              void updateScreenOrbOverlay({
+                state: 'streaming',
+                text: nextText,
+                sessionId: input.conversationId
+              }).catch(() => undefined)
+            }
           }
         })
+        if (input.overlay) {
+          void updateScreenOrbOverlay({
+            state: 'complete',
+            text: result.text,
+            sessionId: input.conversationId
+          }).catch(() => undefined)
+        }
         const finishedAt = new Date().toISOString()
         const snapshot = dataRef.current
         if (!snapshot) return
@@ -987,6 +1019,13 @@ export function useAuraMobile() {
           message: code === 'INFERENCE_CANCELLED' ? 'Analysis was cancelled. You can retry the same question.' : info.message,
           retryable: code === 'INFERENCE_CANCELLED' ? true : info.retryable !== false
         })
+        if (input.overlay) {
+          void updateScreenOrbOverlay({
+            state: 'error',
+            text: code === 'INFERENCE_CANCELLED' ? 'Analysis was stopped.' : info.message,
+            sessionId: input.conversationId
+          }).catch(() => undefined)
+        }
       } finally {
         if (abortControllerRef.current === controller) abortControllerRef.current = null
         if (activeRunRef.current?.requestId === requestId) {
@@ -1126,31 +1165,44 @@ export function useAuraMobile() {
   )
 
   const sendMessage = useCallback(
-    async (conversationId: string): Promise<boolean> => {
+    async (conversationId: string, options?: { overlay?: boolean }): Promise<boolean> => {
       const snapshot = dataRef.current
+      const overlay = Boolean(options?.overlay)
+      const overlayError = (text: string) => {
+        if (!overlay) return
+        void updateScreenOrbOverlay({ state: 'error', text, sessionId: conversationId }).catch(() => undefined)
+      }
       if (!snapshot) return false
       if (sendInFlightRef.current) {
         pushToast('warning', 'LocalPilot Vision is still preparing the last image. Wait a moment.')
+        overlayError('Still preparing the last image. Try again in a moment.')
         return false
       }
       if (activeRunRef.current) {
         pushToast('warning', 'LocalPilot Vision is still analysing an image. Wait for it to finish or cancel it.')
+        overlayError('Still finishing the last scan. Drag down to close, then try again.')
         return false
       }
       const conversation = snapshot.conversations.find((item) => item.id === conversationId && !item.deletedAt)
-      if (!conversation) return false
+      if (!conversation) {
+        overlayError('That scan is no longer available.')
+        return false
+      }
       const draft = draftsRef.current[conversationId] ?? { question: '', images: [] }
       const question = draft.question.trim() || (draft.images.length > 0 ? defaultQuestionForPreset(conversation.activePreset) : '')
       if (!question) {
         pushToast('warning', 'Add a photo or type a question first.')
+        overlayError('Add an image before asking LocalPilot Vision.')
         return false
       }
       if (question.length > MAX_QUESTION_LENGTH) {
         pushToast('warning', 'Keep the question under 4000 characters.')
+        overlayError('That question is too long.')
         return false
       }
       if (draft.images.length > MAX_IMAGES_PER_QUESTION) {
         pushToast('warning', 'Attach up to 4 images per question.')
+        overlayError('Attach up to 4 images at a time.')
         return false
       }
 
@@ -1170,6 +1222,7 @@ export function useAuraMobile() {
             const createdUris = persisted.map((item) => item.localUri ?? '').filter(Boolean)
             if (createdUris.length > 0) await deleteLocalFiles(createdUris)
             pushToast('error', errorInfo(error).message)
+            overlayError(errorInfo(error).message)
             return false
           }
           imagePaths = persisted.map((item) => item.localUri ?? '').filter(Boolean)
@@ -1186,6 +1239,7 @@ export function useAuraMobile() {
         }
         if (imagePaths.length === 0) {
           pushToast('warning', 'Add, capture, or pick an image before asking LocalPilot Vision.')
+          overlayError('Add an image before asking LocalPilot Vision.')
           return false
         }
 
@@ -1236,7 +1290,8 @@ export function useAuraMobile() {
           question,
           imagePaths,
           history,
-          preset: conversation.activePreset
+          preset: conversation.activePreset,
+          overlay
         })
         return true
       } finally {
@@ -1273,6 +1328,17 @@ export function useAuraMobile() {
     [update]
   )
 
+  const pendingImageFromScan = (scan: PendingScreenScan) => ({
+    id: newId(),
+    uri: scan.uri,
+    name: scan.name,
+    mimeType: 'image/jpeg',
+    size: scan.size,
+    width: scan.width,
+    height: scan.height
+  })
+
+  // Legacy path for 0.3.0 binaries whose service opens LocalPilot Vision directly.
   const startScreenScan = useCallback(
     (scan: PendingScreenScan): string | null => {
       if (!dataRef.current) return null
@@ -1282,21 +1348,37 @@ export function useAuraMobile() {
       }
       const id = startConversation('work', 'Screen scan')
       if (!id) return null
-      addPendingImages(id, [
-        {
-          id: newId(),
-          uri: scan.uri,
-          name: scan.name,
-          mimeType: 'image/jpeg',
-          size: scan.size,
-          width: scan.width,
-          height: scan.height
-        }
-      ])
+      addPendingImages(id, [pendingImageFromScan(scan)])
       void sendMessage(id)
       return id
     },
     [addPendingImages, pushToast, sendMessage, startConversation]
+  )
+
+  // 0.4.0+ path: run locally while the native result sheet stays over the current app.
+  const startScreenOrbScan = useCallback(
+    (scan: PendingScreenScan): string | null => {
+      if (!dataRef.current) {
+        void updateScreenOrbOverlay({
+          state: 'error',
+          text: 'LocalPilot Vision is still opening. Tap the orb again in a moment.'
+        }).catch(() => undefined)
+        return null
+      }
+      if (activeRunRef.current || sendInFlightRef.current) {
+        void updateScreenOrbOverlay({
+          state: 'error',
+          text: 'Still finishing the last scan. Drag down to close, then tap the orb again.'
+        }).catch(() => undefined)
+        return null
+      }
+      const id = startConversation('work', 'Screen scan')
+      if (!id) return null
+      addPendingImages(id, [pendingImageFromScan(scan)])
+      void sendMessage(id, { overlay: true })
+      return id
+    },
+    [addPendingImages, sendMessage, startConversation]
   )
 
   const changePreset = useCallback(
@@ -1499,6 +1581,7 @@ export function useAuraMobile() {
     attachmentMap,
     startConversation,
     startScreenScan,
+    startScreenOrbScan,
     changePreset,
     saveMessageEdit,
     deleteConversation,

@@ -15,7 +15,16 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.records.Field
+import expo.modules.kotlin.records.Record
 import java.io.File
+
+class OrbOverlayRecord : Record {
+  @Field var state: String = "loading"
+  @Field var text: String = ""
+  @Field var detail: String = ""
+  @Field var sessionId: String? = null
+}
 
 class AuraScreenOrbModule : Module() {
   private val context: Context
@@ -49,6 +58,11 @@ class AuraScreenOrbModule : Module() {
       val pending = pendingEnablePromise
       pendingEnablePromise = null
       pending?.resolve(statusMap(cancelled = true, error = "Screen orb setup was interrupted. Try again."))
+      // The local model runs in this JS runtime; without it a floating orb could
+      // capture but never answer. Stop the service if the app task/JS is torn down.
+      if (ScreenOrbRuntime.orbActive) {
+        context.stopService(Intent(context, AuraScreenOrbService::class.java))
+      }
     }
 
     OnActivityEntersForeground {
@@ -72,6 +86,8 @@ class AuraScreenOrbModule : Module() {
     OnNewIntent { intent ->
       if (intent.action == ScreenOrbRuntime.ACTION_SCREEN_SCAN) {
         sendEvent("onScreenScanReady", emptyMap<String, Any?>())
+      } else if (intent.action == ScreenOrbRuntime.ACTION_OPEN_SESSION) {
+        sendEvent("onScreenOrbStateChanged", statusMap())
       }
     }
 
@@ -113,6 +129,22 @@ class AuraScreenOrbModule : Module() {
 
     AsyncFunction("consumePendingScanAsync") { promise: Promise ->
       promise.resolve(consumePendingScan())
+    }
+
+    AsyncFunction("updateResultOverlayAsync") { update: OrbOverlayRecord ->
+      AuraScreenOrbService.updateOverlay(
+        OrbOverlayUpdate(
+          state = update.state,
+          text = update.text,
+          detail = update.detail,
+          sessionId = update.sessionId
+        )
+      )
+      true
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("consumePendingOpenSessionAsync") { promise: Promise ->
+      promise.resolve(consumePendingOpenSession())
     }
   }
 
@@ -219,9 +251,17 @@ class AuraScreenOrbModule : Module() {
     "overlayPermission" to Settings.canDrawOverlays(context),
     "orbActive" to ScreenOrbRuntime.orbActive,
     "projectionActive" to ScreenOrbRuntime.projectionActive,
+    "overlayResultSupported" to true,
     "cancelled" to cancelled,
     "error" to error
   )
+
+  private fun consumePendingOpenSession(): String? {
+    val prefs = ScreenOrbRuntime.prefs(context)
+    val sessionId = prefs.getString(ScreenOrbRuntime.KEY_PENDING_OPEN_SESSION, null) ?: return null
+    prefs.edit().remove(ScreenOrbRuntime.KEY_PENDING_OPEN_SESSION).apply()
+    return sessionId.takeIf { it.isNotEmpty() }
+  }
 
   private fun consumePendingScan(): Map<String, Any?>? {
     val prefs = ScreenOrbRuntime.prefs(context)

@@ -28,7 +28,7 @@ import {
 } from '../components/ui'
 
 const c = colors
-const APP_VERSION = '0.3.0'
+const APP_VERSION = '0.4.0'
 
 function errorText(error: unknown, fallback: string): string {
   if (isAuraError(error)) return error.userMessage
@@ -175,9 +175,9 @@ export function SettingsScreen({
                   <AppText variant="headline">{orbActive ? 'Screen orb is on' : 'Screen orb'}</AppText>
                   <AppText variant="footnote">
                     {orbActive
-                      ? 'Tap the floating button over any app to scan that screen.'
+                      ? 'Tap the floating button over any app. The answer pops up there.'
                       : orbSupported
-                        ? 'Turn on a floating scan button for other apps.'
+                        ? 'Turn on a floating scan button with on-screen answers.'
                         : 'Available in the latest Android app build.'}
                   </AppText>
                 </View>

@@ -16,7 +16,11 @@ import { DevicesScreen } from './src/screens/DevicesScreen'
 import { SettingsScreen } from './src/screens/SettingsScreen'
 import { ScreenOrbSheet } from './src/components/ScreenOrbSheet'
 import { useScreenOrb } from './src/hooks/useScreenOrb'
-import { consumePendingScreenScan } from './src/services/screen-orb'
+import {
+  consumePendingOpenScreenSession,
+  consumePendingScreenScan,
+  updateScreenOrbOverlay
+} from './src/services/screen-orb'
 import type { ScreenOrbController } from './src/hooks/useScreenOrb'
 import type { TabKey } from './src/types'
 
@@ -71,7 +75,7 @@ function TabsHome({
   tab: TabKey
   onTabChange: (tab: TabKey) => void
   onOpenSession: (conversationId: string, fromTab: TabKey) => void
-  onStartSession: (preset: CapabilityPreset, capture: 'camera' | 'library') => void
+  onStartSession: (capture: 'camera' | 'library') => void
   onOpenDevices: (fromTab: TabKey, openScanner?: boolean) => void
   orb: ScreenOrbController
   onOpenScreenOrb: () => void
@@ -87,8 +91,6 @@ function TabsHome({
           <AssistantScreen
             aura={aura}
             onStartSession={onStartSession}
-            onOpenSession={(id) => onOpenSession(id, 'assistant')}
-            onOpenHistory={() => onTabChange('history')}
             onOpenDevices={() =>
               onOpenDevices('assistant', Boolean(aura.syncConfigured && aura.auth.status === 'signed_in'))
             }
@@ -125,15 +127,21 @@ function AppContent() {
   const [orbSheetOpen, setOrbSheetOpen] = useState(false)
   const scanConsumeBusyRef = useRef(false)
 
-  // The floating orb launches this activity after saving one screenshot. Consume
-  // it once the store is ready, create a fresh screen session and analyse it.
+  // A tap saves one frame in the foreground service. On 0.4.0+ the native
+  // result sheet stays over the current app and JS only runs local inference;
+  // older binaries open LocalPilot Vision into a fresh Screen scan session.
   useEffect(() => {
-    if (!orb.supported || !orb.appActive || aura.loading || !aura.data || aura.activeRun) return
+    if (!orb.supported || aura.loading || !aura.data) return
+    if (!orb.overlayResultSupported && !orb.appActive) return
     if (scanConsumeBusyRef.current) return
     scanConsumeBusyRef.current = true
     void consumePendingScreenScan()
       .then((pending) => {
         if (!pending) return
+        if (orb.overlayResultSupported) {
+          aura.startScreenOrbScan(pending)
+          return
+        }
         const id = aura.startScreenScan(pending)
         if (id) {
           setOrbSheetOpen(false)
@@ -143,12 +151,38 @@ function AppContent() {
         }
       })
       .catch(() => {
+        if (orb.overlayResultSupported) {
+          void updateScreenOrbOverlay({
+            state: 'error',
+            text: 'Could not open the screen capture. Drag down and tap the orb again.'
+          }).catch(() => undefined)
+        }
         aura.pushToast('error', 'Could not open the screen capture. Try tapping the orb again.')
       })
       .finally(() => {
         scanConsumeBusyRef.current = false
       })
-  }, [orb.signal, orb.supported, orb.appActive, aura.loading, aura.data, aura.activeRun])
+  }, [orb.signal, orb.supported, orb.appActive, orb.overlayResultSupported, aura.loading, aura.data])
+
+  // "Open in LocalPilot" on the native result sheet opens that saved Screen scan.
+  useEffect(() => {
+    if (!orb.supported || !orb.appActive || aura.loading || !aura.data) return
+    let cancelled = false
+    void consumePendingOpenScreenSession()
+      .then((conversationId) => {
+        if (cancelled || !conversationId) return
+        const exists = aura.data?.conversations.some(
+          (conversation) => conversation.id === conversationId && !conversation.deletedAt
+        )
+        if (!exists) return
+        setOrbSheetOpen(false)
+        setNav({ view: 'session', conversationId, returnTab: 'assistant' })
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [orb.signal, orb.supported, orb.appActive, aura.loading, aura.data])
 
   const goBackToTabs = useCallback(() => {
     setNav((previous) =>
@@ -235,7 +269,7 @@ function AppContent() {
           tab={nav.tab}
           onTabChange={(tab) => setNav({ view: 'tabs', tab })}
           onOpenSession={openConversation}
-          onStartSession={(preset, capture) => startSession(preset, capture)}
+          onStartSession={(capture) => startSession('understand', capture)}
           onOpenDevices={(fromTab, openScanner) => openDevices(fromTab, openScanner)}
           orb={orb}
           onOpenScreenOrb={() => setOrbSheetOpen(true)}

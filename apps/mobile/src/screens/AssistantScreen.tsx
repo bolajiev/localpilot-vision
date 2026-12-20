@@ -1,20 +1,15 @@
-import { useMemo, useState } from 'react'
-import { Image, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
-import type { Attachment, CapabilityPreset, Message } from '@aura/schemas'
-import { colors, layout, radii, spacing } from '../theme'
-import { formatRelative } from '../lib/format'
+import { colors, radii, spacing } from '../theme'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { Icon } from '../components/icon'
-import { AppButton, AppText, Group, PresetBar, Row, Separator } from '../components/ui'
+import { AppText } from '../components/ui'
 
 const c = colors
 
 export function AssistantScreen({
   aura,
   onStartSession,
-  onOpenSession,
-  onOpenHistory,
   onOpenDevices,
   orbActive,
   orbSupported,
@@ -22,9 +17,7 @@ export function AssistantScreen({
   onOpenScreenOrb
 }: {
   aura: AuraMobileController
-  onStartSession: (preset: CapabilityPreset, capture: 'camera' | 'library') => void
-  onOpenSession: (conversationId: string) => void
-  onOpenHistory: () => void
+  onStartSession: (capture: 'camera' | 'library') => void
   onOpenDevices: () => void
   orbActive: boolean
   orbSupported: boolean
@@ -32,29 +25,11 @@ export function AssistantScreen({
   onOpenScreenOrb: () => void
 }) {
   const insets = useSafeAreaInsets()
-  const [preset, setPreset] = useState<CapabilityPreset>('understand')
   const loading = aura.visionStatus?.phase === 'loading' || aura.visionStatus?.phase === 'checking'
-  const recent = aura.conversations.slice(0, 3)
   const waitingHandoffs = aura.handoffs.filter(
     (handoff) => handoff.status === 'available' || handoff.status === 'pending'
   ).length
   const signedIn = aura.auth.status === 'signed_in'
-
-  const summaries = useMemo(() => {
-    const byConversation = new Map<string, { result: Message | null; image: Attachment | null }>()
-    for (const conversation of recent) {
-      const messages = (aura.data?.messages ?? []).filter(
-        (message) => message.conversationId === conversation.id
-      )
-      const result = [...messages].reverse().find((message) => message.role === 'assistant') ?? null
-      const image =
-        (aura.data?.attachments ?? []).find(
-          (attachment) => attachment.conversationId === conversation.id && Boolean(attachment.localUri)
-        ) ?? null
-      byConversation.set(conversation.id, { result, image })
-    }
-    return byConversation
-  }, [aura.data?.attachments, aura.data?.messages, recent])
 
   let linkText: string
   let linkAction: string
@@ -68,8 +43,8 @@ export function AssistantScreen({
     linkText = `${waitingHandoffs} handoff${waitingHandoffs === 1 ? '' : 's'} waiting from your desktop.`
     linkAction = 'Open'
   } else {
-    linkText = `Signed in as ${aura.auth.email ?? 'your account'} · pair your desktop with one QR scan.`
-    linkAction = 'Link desktop'
+    linkText = `Signed in as ${aura.auth.email ?? 'your account'} · pair with one QR scan.`
+    linkAction = 'Link'
   }
 
   return (
@@ -77,20 +52,18 @@ export function AssistantScreen({
       style={{ flex: 1 }}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top + spacing.md, paddingBottom: spacing.xxl }
+        { paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xxxl }
       ]}
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.topRow}>
-        <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-          <AppText variant="caption" tone="secondary" style={styles.kicker}>
-            LocalPilot Vision
-          </AppText>
-          <AppText variant="title" accessibilityRole="header">
-            Assistant
-          </AppText>
-        </View>
-        <View style={styles.statusPill} accessibilityLabel={`Local model ${aura.visionReady ? 'ready' : loading ? 'preparing' : 'on demand'}`}>
+        <AppText variant="caption" tone="secondary" style={styles.kicker}>
+          LocalPilot Vision
+        </AppText>
+        <View
+          style={styles.status}
+          accessibilityLabel={`Local model ${aura.visionReady ? 'ready' : loading ? 'preparing' : 'on demand'}`}
+        >
           <View
             style={[
               styles.statusDot,
@@ -103,145 +76,92 @@ export function AssistantScreen({
         </View>
       </View>
 
-      <View style={styles.capturePanel}>
-        <View style={styles.captureHead}>
-          <View style={styles.captureMark}>
-            <Icon name="scan-outline" size={24} color={c.text} />
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
-            <AppText variant="heading">Understand anything you see.</AppText>
-            <AppText variant="callout">
-              Take a photo or choose an image. Get a clear, private result on this phone.
-            </AppText>
-          </View>
-        </View>
-
-        <View style={styles.presetBlock}>
-          <AppText variant="footnote" tone="secondary">
-            What are you capturing?
-          </AppText>
-          <PresetBar value={preset} onChange={setPreset} />
-        </View>
-
-        <View style={styles.captureActions}>
-          <AppButton
-            label="Take photo"
-            icon="camera-outline"
-            onPress={() => onStartSession(preset, 'camera')}
-            style={{ flex: 1 }}
-          />
-          <AppButton
-            label="Choose image"
-            icon="images-outline"
-            variant="secondary"
-            onPress={() => onStartSession(preset, 'library')}
-            style={{ flex: 1 }}
-          />
-        </View>
+      <View style={styles.hero}>
+        <AppText variant="display" accessibilityRole="header">
+          What do you see?
+        </AppText>
+        <AppText variant="body" tone="secondary" style={styles.heroCopy}>
+          Snap it, pick it, or scan any screen. Explained privately on this phone.
+        </AppText>
       </View>
 
-      {Platform.OS === 'android' || orbSupported ? (
-        <View style={styles.orbPanel}>
-          <View style={[styles.orbMark, orbActive ? styles.orbMarkActive : null]}>
-            <View style={styles.orbMarkRing}>
-              <Icon name="scan-outline" size={20} color={c.text} />
-            </View>
+      <View style={styles.captureStage}>
+        <View style={styles.captureHalo}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Take photo"
+            onPress={() => onStartSession('camera')}
+            style={({ pressed }) => [styles.captureButton, pressed && styles.captureButtonPressed]}
+          >
+            <Icon name="camera-outline" size={38} color={c.onAccent} />
+          </Pressable>
+        </View>
+        <AppText variant="headline" style={styles.captureLabel}>
+          Take photo
+        </AppText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Choose from library"
+          hitSlop={8}
+          onPress={() => onStartSession('library')}
+          style={({ pressed }) => [styles.secondaryAction, pressed && { opacity: 0.6 }]}
+        >
+          <Icon name="images-outline" size={17} color={c.textMuted} />
+          <AppText variant="calloutStrong" tone="secondary">
+            Choose from library
+          </AppText>
+        </Pressable>
+      </View>
+
+      <View style={styles.rows}>
+        {Platform.OS === 'android' || orbSupported ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Screen orb${orbActive ? ', on' : ''}`}
+              onPress={onOpenScreenOrb}
+              style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+            >
+              <View style={[styles.orbGlyph, orbActive ? styles.orbGlyphActive : null]}>
+                <View style={[styles.orbGlyphRing, orbActive ? styles.orbGlyphRingActive : null]}>
+                  <Icon name="scan-outline" size={18} color={c.text} />
+                </View>
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                <AppText variant="headline">Screen orb</AppText>
+                <AppText variant="footnote">
+                  {orbActive
+                    ? 'On · tap it over any app for a pop-up answer.'
+                    : orbSupported
+                      ? 'One floating button. Answers appear right over any app.'
+                      : 'Available in the latest Android app build.'}
+                </AppText>
+              </View>
+              <AppText variant="calloutStrong" tone={orbActive ? 'primary' : 'secondary'}>
+                {orbActive ? 'On' : orbOverlayPermission ? 'Turn on' : 'Set up'}
+              </AppText>
+            </Pressable>
+            <View style={styles.hairline} />
+          </>
+        ) : null}
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Desktop link. ${linkText}`}
+          onPress={onOpenDevices}
+          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+        >
+          <View style={styles.plainIcon}>
+            <Icon name="desktop-outline" size={22} color={c.textMuted} />
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-            <View style={styles.orbTitleRow}>
-              <AppText variant="headline">Screen orb</AppText>
-              {orbActive ? (
-                <AppText variant="caption" tone="secondary" style={styles.orbStatus}>
-                  ON
-                </AppText>
-              ) : null}
-            </View>
-            <AppText variant="footnote">
-              {orbActive
-                ? 'Tap the floating orb over any app to explain that screen.'
-                : orbSupported
-                  ? 'Scan other apps with one tap using a floating button.'
-                  : 'Available in the latest Android app build.'}
-            </AppText>
+            <AppText variant="headline">Desktop link</AppText>
+            <AppText variant="footnote">{linkText}</AppText>
           </View>
-          <AppButton
-            label={orbActive ? 'On' : orbOverlayPermission ? 'Turn on' : 'Set up'}
-            variant="secondary"
-            size="sm"
-            onPress={onOpenScreenOrb}
-          />
-        </View>
-      ) : null}
-
-      <View style={styles.linkPanel}>
-        <View style={styles.linkMark}>
-          <Icon name="desktop-outline" size={19} color={c.text} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-          <AppText variant="headline">Desktop link</AppText>
-          <AppText variant="footnote">{linkText}</AppText>
-        </View>
-        <AppButton label={linkAction} variant="secondary" size="sm" onPress={onOpenDevices} />
-      </View>
-
-      <View style={{ gap: spacing.sm }}>
-        <View style={styles.sectionRow}>
-          <AppText variant="headline">Recent results</AppText>
-          {recent.length > 0 ? (
-            <AppButton label="History" variant="ghost" size="sm" onPress={onOpenHistory} />
-          ) : null}
-        </View>
-
-        {recent.length === 0 ? (
-          <View style={styles.emptyResults}>
-            <View style={styles.emptyMark}>
-              <Icon name="file-tray-outline" size={20} color={c.textMuted} />
-            </View>
-            <View style={{ flex: 1, gap: spacing.xxs }}>
-              <AppText variant="calloutStrong">No results yet</AppText>
-              <AppText variant="footnote">Your captures and results will be saved here on this phone.</AppText>
-            </View>
-          </View>
-        ) : (
-          <Group>
-            {recent.map((conversation, index) => {
-              const summary = summaries.get(conversation.id)
-              const thumbnail = summary?.image?.localUri
-              return (
-                <View key={conversation.id}>
-                  {index > 0 ? <Separator inset={spacing.lg + 42 + spacing.md} /> : null}
-                  <Row
-                    onPress={() => onOpenSession(conversation.id)}
-                    accessibilityLabel={`Open result ${conversation.title}`}
-                  >
-                    {thumbnail ? (
-                      <Image
-                        source={{ uri: thumbnail }}
-                        style={styles.thumb}
-                        resizeMode="cover"
-                        accessibilityLabel={`Preview image for ${conversation.title}`}
-                      />
-                    ) : (
-                      <View style={styles.thumbFallback}>
-                        <Icon name="image-outline" size={18} color={c.textMuted} />
-                      </View>
-                    )}
-                    <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                      <AppText variant="headline" numberOfLines={1}>
-                        {conversation.title}
-                      </AppText>
-                      <AppText variant="footnote" numberOfLines={1}>
-                        {summary?.result?.content?.replace(/\s+/g, ' ') ?? 'Analysis in progress'}
-                      </AppText>
-                      <AppText variant="footnote">{formatRelative(conversation.updatedAt)}</AppText>
-                    </View>
-                    <Icon name="chevron-forward" size={17} color={c.textFaint} />
-                  </Row>
-                </View>
-              )
-            })}
-          </Group>
-        )}
+          <AppText variant="calloutStrong" tone="secondary">
+            {linkAction}
+          </AppText>
+        </Pressable>
       </View>
     </ScrollView>
   )
@@ -249,8 +169,8 @@ export function AssistantScreen({
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: layout.screen,
-    gap: spacing.xl
+    paddingHorizontal: spacing.xxl,
+    gap: spacing.xxl
   },
   topRow: {
     flexDirection: 'row',
@@ -258,58 +178,60 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md
   },
-  kicker: { letterSpacing: 0.8, textTransform: 'uppercase' },
-  statusPill: {
+  kicker: { letterSpacing: 1, textTransform: 'uppercase' },
+  status: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    gap: spacing.xs
+  },
+  statusDot: { width: 6, height: 6, borderRadius: radii.full },
+  statusText: { letterSpacing: 0.8 },
+  hero: { gap: spacing.sm, marginTop: spacing.lg },
+  heroCopy: { maxWidth: 310 },
+  captureStage: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md
+  },
+  captureHalo: {
+    width: 164,
+    height: 164,
     borderRadius: radii.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderSubtle,
-    backgroundColor: c.surface
-  },
-  statusDot: { width: 7, height: 7, borderRadius: radii.full },
-  statusText: { letterSpacing: 0.6 },
-  capturePanel: {
-    gap: spacing.lg,
-    padding: spacing.lg,
-    borderRadius: radii.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderSubtle,
-    backgroundColor: c.surface
-  },
-  captureHead: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md
-  },
-  captureMark: {
-    width: 46,
-    height: 46,
-    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.surfaceRaised,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.borderSubtle
   },
-  presetBlock: { gap: spacing.sm },
-  captureActions: { flexDirection: 'row', gap: spacing.sm },
-  orbPanel: {
+  captureButton: {
+    width: 128,
+    height: 128,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.accent
+  },
+  captureButtonPressed: { transform: [{ scale: 0.96 }], opacity: 0.9 },
+  captureLabel: { letterSpacing: -0.1, marginTop: spacing.xs },
+  secondaryAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md
+  },
+  rows: { marginTop: spacing.sm },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radii.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderSubtle,
-    backgroundColor: c.surface
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radii.lg
   },
-  orbMark: {
-    width: 46,
-    height: 46,
+  rowPressed: { backgroundColor: c.surface },
+  orbGlyph: {
+    width: 42,
+    height: 42,
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -317,85 +239,28 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: c.borderStrong
   },
-  orbMarkActive: {
+  orbGlyphActive: {
     borderColor: c.text,
     backgroundColor: c.surfaceRaised
   },
-  orbMarkRing: {
-    width: 32,
-    height: 32,
+  orbGlyphRing: {
+    width: 28,
+    height: 28,
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: c.borderSubtle
   },
-  orbTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm
-  },
-  orbStatus: {
-    letterSpacing: 0.6,
-    color: c.text
-  },
-  linkPanel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderSubtle,
-    backgroundColor: c.surfaceSunken
-  },
-  linkMark: {
-    width: 38,
-    height: 38,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderSubtle
-  },
-  sectionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: spacing.xxxl,
-    paddingHorizontal: spacing.xs
-  },
-  emptyResults: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderSubtle,
-    backgroundColor: c.surface
-  },
-  emptyMark: {
-    width: 38,
-    height: 38,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.surfaceRaised
-  },
-  thumb: {
+  orbGlyphRingActive: { borderColor: c.text },
+  plainIcon: {
     width: 42,
-    height: 42,
-    borderRadius: radii.md,
-    backgroundColor: c.surfaceRaised
-  },
-  thumbFallback: {
-    width: 42,
-    height: 42,
-    borderRadius: radii.md,
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.surfaceRaised
+    justifyContent: 'center'
+  },
+  hairline: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: c.borderSubtle,
+    marginHorizontal: spacing.xs
   }
 })

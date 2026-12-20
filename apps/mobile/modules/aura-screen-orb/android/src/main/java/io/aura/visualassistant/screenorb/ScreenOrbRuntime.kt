@@ -19,14 +19,18 @@ internal object ScreenOrbRuntime {
   const val KEY_PENDING_WIDTH = "pending_width"
   const val KEY_PENDING_HEIGHT = "pending_height"
   const val KEY_PENDING_SIZE = "pending_size"
+  const val KEY_PENDING_OPEN_SESSION = "pending_open_session"
 
   const val ACTION_SCREEN_SCAN = "io.aura.visualassistant.SCREEN_SCAN"
+  const val ACTION_OPEN_SESSION = "io.aura.visualassistant.OPEN_SCAN_SESSION"
   const val EXTRA_SCAN_PATH = "aura_screen_scan_path"
+  const val EXTRA_SESSION_ID = "aura_scan_session_id"
 
   @Volatile var orbActive: Boolean = false
   @Volatile var projectionActive: Boolean = false
   @Volatile var appInForeground: Boolean = false
   @Volatile var scanning: Boolean = false
+  @Volatile var overlayVisible: Boolean = false
 
   @Volatile var stateListener: (() -> Unit)? = null
   @Volatile var scanListener: (() -> Unit)? = null

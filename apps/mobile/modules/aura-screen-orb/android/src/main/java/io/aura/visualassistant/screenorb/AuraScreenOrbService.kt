@@ -57,6 +57,7 @@ class AuraScreenOrbService : Service() {
   private var orbView: OrbOverlayView? = null
   private var orbParams: WindowManager.LayoutParams? = null
   private var orbAttached = false
+  private var resultOverlayView: ResultOverlayView? = null
 
   private var foregroundStarted = false
   private var stopping = false
@@ -134,6 +135,7 @@ class AuraScreenOrbService : Service() {
 
   override fun onDestroy() {
     stopping = true
+    dismissResultOverlay(sync = false)
     detachOrb()
     activeCapture?.let { request ->
       try {
@@ -177,6 +179,7 @@ class AuraScreenOrbService : Service() {
     ScreenOrbRuntime.orbActive = false
     ScreenOrbRuntime.projectionActive = false
     ScreenOrbRuntime.scanning = false
+    ScreenOrbRuntime.overlayVisible = false
     if (foregroundStarted) {
       try {
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -255,7 +258,9 @@ class AuraScreenOrbService : Service() {
     }
     val shouldShow = ScreenOrbRuntime.orbActive &&
       !ScreenOrbRuntime.appInForeground &&
-      !ScreenOrbRuntime.scanning
+      !ScreenOrbRuntime.scanning &&
+      !ScreenOrbRuntime.overlayVisible &&
+      resultOverlayView == null
     if (shouldShow) attachOrb() else detachOrb()
   }
 
@@ -367,7 +372,7 @@ class AuraScreenOrbService : Service() {
   // --- Capture ---------------------------------------------------------------
 
   private fun onOrbTapped() {
-    if (stopping || captureInFlight || ScreenOrbRuntime.scanning) return
+    if (stopping || captureInFlight || ScreenOrbRuntime.scanning || ScreenOrbRuntime.overlayVisible) return
     val reader = imageReader
     if (reader == null || !ScreenOrbRuntime.projectionActive) {
       finishCaptureError("Screen capture is not ready. Turn the orb off and on again.")
@@ -526,8 +531,9 @@ class AuraScreenOrbService : Service() {
         .apply()
       captureInFlight = false
       ScreenOrbRuntime.scanning = false
-      ScreenOrbRuntime.notifyScanReady()
-      if (!launchAppForScan()) {
+      if (showResultOverlay()) {
+        ScreenOrbRuntime.notifyScanReady()
+      } else {
         prefs.edit()
           .remove(ScreenOrbRuntime.KEY_PENDING_PATH)
           .remove(ScreenOrbRuntime.KEY_PENDING_AT)
@@ -537,7 +543,11 @@ class AuraScreenOrbService : Service() {
           .apply()
         file.delete()
         syncOrbVisibility()
-        Toast.makeText(applicationContext, "Could not open LocalPilot Vision.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+          applicationContext,
+          "Could not show the screen result. Turn Screen orb off and on again.",
+          Toast.LENGTH_SHORT
+        ).show()
       }
     }
   }
@@ -552,17 +562,90 @@ class AuraScreenOrbService : Service() {
     }
   }
 
-  private fun launchAppForScan(): Boolean {
+  // --- Result overlay --------------------------------------------------------
+
+  private fun showResultOverlay(): Boolean {
+    if (resultOverlayView != null) return true
+    if (!Settings.canDrawOverlays(this)) return false
+    val manager = windowManager ?: return false
+    val view = ResultOverlayView(
+      context = this,
+      bottomInset = max(navigationBarHeight(), dp(16)),
+      onDismiss = { dismissResultOverlay(sync = true) },
+      onOpen = { sessionId -> openSessionInApp(sessionId) }
+    )
+    val params = WindowManager.LayoutParams(
+      WindowManager.LayoutParams.MATCH_PARENT,
+      WindowManager.LayoutParams.WRAP_CONTENT,
+      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+      PixelFormat.TRANSLUCENT
+    ).apply {
+      gravity = Gravity.BOTTOM
+    }
+    return try {
+      manager.addView(view, params)
+      resultOverlayView = view
+      ScreenOrbRuntime.overlayVisible = true
+      detachOrb()
+      view.render(OrbOverlayUpdate(state = "loading", detail = "Getting ready…"))
+      view.animateIn()
+      true
+    } catch (_: Throwable) {
+      resultOverlayView = null
+      ScreenOrbRuntime.overlayVisible = false
+      false
+    }
+  }
+
+  private fun dismissResultOverlay(sync: Boolean = true) {
+    val view = resultOverlayView ?: return
+    resultOverlayView = null
+    ScreenOrbRuntime.overlayVisible = false
+    try {
+      windowManager?.removeView(view)
+    } catch (_: Throwable) {
+      // The overlay may already be detached by the system.
+    }
+    if (sync) syncOrbVisibility()
+  }
+
+  fun updateResultOverlay(update: OrbOverlayUpdate) {
+    if (Looper.myLooper() == Looper.getMainLooper()) {
+      resultOverlayView?.render(update)
+    } else {
+      mainHandler.post { resultOverlayView?.render(update) }
+    }
+  }
+
+  private fun openSessionInApp(sessionId: String) {
+    val prefs = ScreenOrbRuntime.prefs(this)
+    prefs.edit().putString(ScreenOrbRuntime.KEY_PENDING_OPEN_SESSION, sessionId).apply()
+    dismissResultOverlay(sync = false)
+    if (!launchAppForSession()) {
+      prefs.edit().remove(ScreenOrbRuntime.KEY_PENDING_OPEN_SESSION).apply()
+      syncOrbVisibility()
+      Toast.makeText(applicationContext, "Could not open LocalPilot Vision.", Toast.LENGTH_SHORT).show()
+    }
+  }
+
+  private fun launchAppForSession(): Boolean {
     return try {
       val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
         ?: Intent().setClassName(packageName, "$packageName.MainActivity")
-      launchIntent.action = ScreenOrbRuntime.ACTION_SCREEN_SCAN
+      launchIntent.action = ScreenOrbRuntime.ACTION_OPEN_SESSION
       launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
       startActivity(launchIntent)
       true
     } catch (_: Throwable) {
       false
     }
+  }
+
+  private fun navigationBarHeight(): Int {
+    val id = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+    return if (id > 0) resources.getDimensionPixelSize(id) else dp(20)
   }
 
   // --- Projection sizing -----------------------------------------------------
@@ -672,8 +755,15 @@ class AuraScreenOrbService : Service() {
     fun setAppForeground(foreground: Boolean) {
       ScreenOrbRuntime.appInForeground = foreground
       instance?.let { service ->
-        service.mainHandler.post { service.syncOrbVisibility() }
+        service.mainHandler.post {
+          if (foreground) service.dismissResultOverlay(sync = false)
+          service.syncOrbVisibility()
+        }
       }
+    }
+
+    fun updateOverlay(update: OrbOverlayUpdate) {
+      instance?.updateResultOverlay(update)
     }
   }
 }

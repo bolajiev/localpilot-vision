@@ -101,6 +101,13 @@ export const textStyles = {
     fontWeight: '600',
     color: colors.text
   },
+  answer: {
+    fontSize: 19,
+    lineHeight: 28,
+    fontWeight: '500',
+    letterSpacing: -0.1,
+    color: colors.text
+  },
   callout: {
     fontSize: 14,
     lineHeight: 20,

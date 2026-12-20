@@ -17,6 +17,7 @@ export interface ScreenOrbController {
   overlayPermission: boolean
   orbActive: boolean
   projectionActive: boolean
+  overlayResultSupported: boolean
   busy: ScreenOrbBusyAction
   error: string | null
   appActive: boolean
@@ -46,15 +47,18 @@ function friendlyError(code: string | null, cancelled: boolean): string | null {
   return null
 }
 
-function initialStatus(): Pick<
+type OrbStatusFields = Pick<
   ScreenOrbController,
-  'supported' | 'overlayPermission' | 'orbActive' | 'projectionActive'
-> {
+  'supported' | 'overlayPermission' | 'orbActive' | 'projectionActive' | 'overlayResultSupported'
+>
+
+function initialStatus(): OrbStatusFields {
   return {
     supported: isScreenOrbNativeAvailable(),
     overlayPermission: false,
     orbActive: false,
-    projectionActive: false
+    projectionActive: false,
+    overlayResultSupported: false
   }
 }
 
@@ -65,12 +69,13 @@ export function useScreenOrb(): ScreenOrbController {
   const [appActive, setAppActive] = useState(AppState.currentState === 'active')
   const [signal, setSignal] = useState(0)
 
-  const applyStatus = useCallback((next: Pick<ScreenOrbController, 'supported' | 'overlayPermission' | 'orbActive' | 'projectionActive'>) => {
+  const applyStatus = useCallback((next: OrbStatusFields) => {
     setStatus({
       supported: next.supported,
       overlayPermission: next.overlayPermission,
       orbActive: next.orbActive,
-      projectionActive: next.projectionActive
+      projectionActive: next.projectionActive,
+      overlayResultSupported: next.overlayResultSupported
     })
   }, [])
 
