@@ -400,5 +400,6 @@ why, the trade-off, and the current verification status.
   `ConversationScreen` removed) while keeping `useAuraMobile` business logic
   and all data flows. Verified by mobile typecheck/lint/Vitest and 8 rendered
   RN Web screens at 390×844 @2x (`docs/ui-audit/mobile-control/`); published
-  over OTA to runtime 0.1.0 and 0.2.0. Physical Android visual/keyboard/gesture
-  checks remain pending hardware.
+  over OTA to runtime 0.1.0 (`01a293b5-cc68-73d7-b2cd-cd04c0b2df22`) and 0.2.0
+  (`01a293b7-e1e1-771c-a417-ac5cc0bbfb76`); manifest HTTP 200 verified for both.
+  Physical Android visual/keyboard/gesture checks remain pending hardware.

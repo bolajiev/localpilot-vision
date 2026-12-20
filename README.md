@@ -273,11 +273,11 @@ guide: [docs/UPDATES.md](docs/UPDATES.md).
 **Verified so far:** the 0.2.0 **EAS preview APK build finished successfully**
 (build `b2790e80-27b4-44f8-9bfd-e055262d4206`, 208 MB arm64 APK with the QVAC
 native worker, safe-area-context native library and Ionicons, saved locally at
-`artifacts/aura-preview-0.2.0.apk`, gitignored). The latest **LocalPilot Vision
-companion branding + integrated bottom navigation** bundle was **published over
-the air to the `preview` branch for both runtime `0.1.0`** (Android update
-`01a29387-225c-7bcd-97d3-08f7e653c9a6`) **and runtime `0.2.0`** (Android update
-`01a29389-4129-7a5e-867d-dec5fd58de78`), using an optional safe-area adapter so
+`artifacts/aura-preview-0.2.0.apk`, gitignored). The latest **capture-first
+mobile companion redesign** bundle was **published over the air to the
+`preview` branch for both runtime `0.1.0`** (Android update
+`01a293b5-cc68-73d7-b2cd-cd04c0b2df22`) **and runtime `0.2.0`** (Android update
+`01a293b7-e1e1-771c-a417-ac5cc0bbfb76`), using an optional safe-area adapter so
 an existing 0.1.0 preview APK can receive it without reinstalling. The Expo
 Updates manifest endpoint returned HTTP 200 with the matching update ID and app
 name `LocalPilot Vision` for both runtime versions. Installing the APK and
@@ -353,7 +353,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Mobile TypeScript typecheck | **Verified** | `npm run typecheck -w @aura/mobile` |
 | Android JS bundle export | **Verified** (Expo export) | `npx expo export --platform android` log (see `docs/TEST_PROTOCOL.md`) |
 | Android preview APK via EAS Build (cloud) | **Verified — build finished (0.2.0 UI release)** | EAS build `b2790e80-27b4-44f8-9bfd-e055262d4206`; `@lintonsui/aura`; 208 MB APK at `artifacts/aura-preview-0.2.0.apk` (gitignored; SHA-256 `c3de45c5…f5cf8e`) |
-| Mobile OTA publish via EAS Update | **Verified — published to `preview` for both runtimes** | Latest (LocalPilot Vision branding + bottom nav, commit `89e2a10`): runtime `0.1.0` update `01a29387-225c-7bcd-97d3-08f7e653c9a6`; runtime `0.2.0` update `01a29389-4129-7a5e-867d-dec5fd58de78`; Expo manifest endpoint verified HTTP 200 for both; on-device fetch pending |
+| Mobile OTA publish via EAS Update | **Verified — published to `preview` for both runtimes** | Latest (capture-first companion, commit `3af7084`): runtime `0.1.0` update `01a293b5-cc68-73d7-b2cd-cd04c0b2df22`; runtime `0.2.0` update `01a293b7-e1e1-771c-a417-ac5cc0bbfb76`; Expo manifest endpoint verified HTTP 200 for both; on-device fetch pending |
 | Mobile OTA compatibility (`0.1.0` preview APK receives redesign) | **Verified publishing + manifest serving** | Optional safe-area adapter (`apps/mobile/src/components/safe-area.tsx`), dual-runtime publisher (`eas:update:preview`), `tests/mobile-ota.test.ts`; no APK reinstall needed for JS/UI changes |
 | Mobile capture-first companion (Assistant/History/Settings, structured session cards, follow-up sheet, direct desktop scanner) | **Verified by typecheck/lint/tests + RN Web renders** | `docs/MOBILE_COMPANION.md`, `docs/ui-audit/mobile-control/` (8 screens at 390×844 @2x), `tests/mobile-design-system.test.ts`, `tests/mobile-ux.test.ts`; native device visual pass pending |
 | Mobile UI/UX audit + everyday-user simplification | **Verified by tests + RN Web renders** | `docs/UI_AUDIT.md`, `docs/ui-audit/`, `docs/ui-audit/simplified/`, `tests/mobile-design-system.test.ts` (9), `tests/mobile-ux.test.ts` (4); native device visual/timing pass pending |

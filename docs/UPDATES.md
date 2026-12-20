@@ -326,6 +326,19 @@ Using the supplied Expo token (`lintonsui`, never committed):
     `expo-update-id`; both manifests report app name `LocalPilot Vision`,
     channel branch `preview`. On-device download/reload remains pending
     hardware.
+- **Capture-first mobile companion redesign published** (commit `3af7084`,
+  2026-12-20; dual-runtime publisher):
+  - runtime `0.1.0`: Android update `01a293b5-cc68-73d7-b2cd-cd04c0b2df22`,
+    group `fd71b3b4-f695-4beb-8842-bae278e9f1a8`, manifest
+    <https://u.expo.dev/update/01a293b5-cc68-73d7-b2cd-cd04c0b2df22>.
+  - runtime `0.2.0`: Android update `01a293b7-e1e1-771c-a417-ac5cc0bbfb76`,
+    group `eb7aa80a-42dd-475b-bcd0-ed18447f8ddf`, manifest
+    <https://u.expo.dev/update/01a293b7-e1e1-771c-a417-ac5cc0bbfb76>.
+  - Manifest lookup returned HTTP 200 with matching `expo-update-id` for both
+    runtimes; both manifests report app name `LocalPilot Vision` and branch
+    `preview`. No native dependency changed, so existing preview APKs receive
+    the Assistant / History / Settings companion via OTA. On-device reload
+    remains pending a physical phone.
 
 ### Earlier EAS cloud results (2026-12-19 — 0.1.0)
 

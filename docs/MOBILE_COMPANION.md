@@ -108,8 +108,11 @@ A capture session is an evidence/result record, not a chat:
   All eight screens rendered with zero application errors; the intake screen's
   initial auto-scroll issue was found in the rendered check and fixed so the
   heading, preview and form field start at the top.
-- Mobile OTA for this pass is published from the follow-up commit to both
-  runtime `0.1.0` and `0.2.0` (IDs recorded in `docs/UPDATES.md` and
-  `docs/TEST_PROTOCOL.md`); the Expo Updates manifest endpoint returns HTTP 200
-  for both runtimes. Physical Android device visual/gesture/keyboard checks
-  remain pending hardware.
+- Mobile OTA for commit `3af7084` was published to both runtimes:
+  - runtime `0.1.0`: Android update `01a293b5-cc68-73d7-b2cd-cd04c0b2df22`,
+    group `fd71b3b4-f695-4beb-8842-bae278e9f1a8`.
+  - runtime `0.2.0`: Android update `01a293b7-e1e1-771c-a417-ac5cc0bbfb76`,
+    group `eb7aa80a-42dd-475b-bcd0-ed18447f8ddf`.
+  The Expo Updates manifest endpoint returns HTTP 200 with matching IDs and
+  app name `LocalPilot Vision` for both runtimes. Physical Android device
+  visual/gesture/keyboard checks remain pending hardware.
