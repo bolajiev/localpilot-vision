@@ -1,0 +1,64 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  CONCISE_ANSWER_INSTRUCTION,
+  MOBILE_DEFAULT_QUESTIONS,
+  MOBILE_HISTORY_LIMITS,
+  MOBILE_MODEL_CONFIG,
+  MOBILE_PRESET_LABELS,
+  defaultQuestionForPreset
+} from '../apps/mobile/src/lib/vision-config'
+
+const ROOT = resolve(process.cwd(), 'apps/mobile/src')
+
+describe('mobile everyday-user chat and inference budget', () => {
+  it('keeps inference concise so a loaded model answers quickly', () => {
+    expect(MOBILE_MODEL_CONFIG.contextSize).toBeLessThanOrEqual(4096)
+    expect(MOBILE_MODEL_CONFIG.imageMaxTokens).toBeLessThanOrEqual(512)
+    expect(MOBILE_MODEL_CONFIG.predictTokens).toBeLessThanOrEqual(160)
+    expect(CONCISE_ANSWER_INSTRUCTION).toMatch(/short sentences/i)
+    expect(CONCISE_ANSWER_INSTRUCTION).toMatch(/60 words/i)
+    const vision = readFileSync(resolve(ROOT, 'services/vision.ts'), 'utf8')
+    expect(vision).toContain('MOBILE_MODEL_CONFIG.imageMaxTokens')
+    expect(vision).toContain('MOBILE_MODEL_CONFIG.predictTokens')
+  })
+
+  it('sends only a tiny follow-up history and none when a new photo is attached', () => {
+    expect(MOBILE_HISTORY_LIMITS.maxMessages).toBeLessThanOrEqual(2)
+    expect(MOBILE_HISTORY_LIMITS.maxChars).toBeLessThanOrEqual(1200)
+    const hook = readFileSync(resolve(ROOT, 'hooks/useAuraMobile.ts'), 'utf8')
+    expect(hook).toContain('draft.images.length > 0\n          ? []\n          : buildModelHistory(conversationMessages')
+    expect(hook).toContain('MOBILE_HISTORY_LIMITS.maxMessages')
+    expect(hook).toContain('MOBILE_HISTORY_LIMITS.maxChars')
+    expect(hook).toContain('CONCISE_ANSWER_INSTRUCTION')
+  })
+
+  it('lets a photo be sent without typing and uses plain-language defaults', () => {
+    expect(MOBILE_PRESET_LABELS).toEqual({ understand: 'Photo', read: 'Document', work: 'Screen' })
+    for (const question of Object.values(MOBILE_DEFAULT_QUESTIONS)) {
+      expect(question.length).toBeGreaterThan(8)
+      expect(question.length).toBeLessThan(80)
+    }
+    expect(defaultQuestionForPreset('understand')).toMatch(/what is this/i)
+    expect(defaultQuestionForPreset('read')).toMatch(/read this/i)
+    expect(defaultQuestionForPreset('work')).toMatch(/screen/i)
+    const hook = readFileSync(resolve(ROOT, 'hooks/useAuraMobile.ts'), 'utf8')
+    expect(hook).toContain('defaultQuestionForPreset(conversation.activePreset)')
+  })
+
+  it('keeps technical model jargon and mode descriptions out of the primary chat screens', () => {
+    const files = [
+      'screens/WelcomeScreen.tsx',
+      'screens/ChatsScreen.tsx',
+      'screens/ConversationScreen.tsx',
+      'components/MessageBubble.tsx'
+    ]
+    const combined = files.map((file) => readFileSync(resolve(ROOT, file), 'utf8')).join('\n')
+    expect(combined).not.toMatch(/VisionPsy2|@qvac|MOBILE_RUNTIME_LABEL|QVAC|Choose a mode|TECHNICAL/)
+    expect(combined).not.toMatch(/formatDuration|durationMs|modelId/)
+    const ui = readFileSync(resolve(ROOT, 'components/ui.tsx'), 'utf8')
+    expect(ui).toContain('MOBILE_PRESET_LABELS[preset]')
+    expect(ui).not.toContain('current.tagline')
+  })
+})

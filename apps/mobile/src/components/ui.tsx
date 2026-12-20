@@ -18,9 +18,10 @@ import {
   type ViewStyle
 } from 'react-native'
 import { useSafeAreaInsets } from './safe-area'
-import { CAPABILITIES, CAPABILITY_ORDER } from '@aura/core'
+import { CAPABILITY_ORDER } from '@aura/core'
 import type { CapabilityPreset } from '@aura/schemas'
 import { colors, elevation, layout, motion, radii, spacing, textStyles, type TextVariant } from '../theme'
+import { MOBILE_PRESET_LABELS } from '../lib/vision-config'
 import type { ToastItem, ToastKind } from '../types'
 import { Icon, type IconName } from './icon'
 
@@ -759,7 +760,7 @@ export function ConfirmSheet({
 /* -------------------------------------------------------------------------- */
 
 const PRESET_ICONS: Record<CapabilityPreset, IconName> = {
-  understand: 'eye-outline',
+  understand: 'image-outline',
   read: 'document-text-outline',
   work: 'desktop-outline'
 }
@@ -775,39 +776,33 @@ export function PresetBar({
   onChange: (preset: CapabilityPreset) => void
   disabled?: boolean
 }) {
-  const current = CAPABILITIES[value]
   return (
-    <View style={{ gap: spacing.sm }}>
-      <View style={styles.presetRow} accessibilityRole="tablist">
-        {CAPABILITY_ORDER.map((preset) => {
-          const definition = CAPABILITIES[preset]
-          const active = preset === value
-          return (
-            <Pressable
-              key={preset}
-              accessibilityRole="tab"
-              accessibilityLabel={`${definition.label} mode`}
-              accessibilityState={{ selected: active, disabled }}
-              disabled={disabled}
-              onPress={() => onChange(preset)}
-              style={({ pressed }) => [
-                styles.presetButton,
-                active && styles.presetButtonActive,
-                pressed && !active && !disabled && { backgroundColor: c.surface },
-                disabled && { opacity: 0.55 }
-              ]}
-            >
-              <Icon name={PRESET_ICONS[preset]} size={16} color={active ? c.text : c.textFaint} />
-              <AppText variant="buttonSmall" tone={active ? 'primary' : 'tertiary'}>
-                {definition.label}
-              </AppText>
-            </Pressable>
-          )
-        })}
-      </View>
-      <AppText variant="footnote" numberOfLines={2}>
-        {current.tagline} · {current.description}
-      </AppText>
+    <View style={styles.presetRow} accessibilityRole="tablist" accessibilityLabel="What are you sharing?">
+      {CAPABILITY_ORDER.map((preset) => {
+        const label = MOBILE_PRESET_LABELS[preset]
+        const active = preset === value
+        return (
+          <Pressable
+            key={preset}
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+            accessibilityState={{ selected: active, disabled }}
+            disabled={disabled}
+            onPress={() => onChange(preset)}
+            style={({ pressed }) => [
+              styles.presetButton,
+              active && styles.presetButtonActive,
+              pressed && !active && !disabled && { backgroundColor: c.surface },
+              disabled && { opacity: 0.55 }
+            ]}
+          >
+            <Icon name={PRESET_ICONS[preset]} size={16} color={active ? c.text : c.textFaint} />
+            <AppText variant="buttonSmall" tone={active ? 'primary' : 'tertiary'}>
+              {label}
+            </AppText>
+          </Pressable>
+        )
+      })}
     </View>
   )
 }

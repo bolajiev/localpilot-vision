@@ -224,7 +224,7 @@ export function DevicesScreen({
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader title="Devices" subtitle="Optional sync, pairing and handoffs between your phone and desktop." />
+        <ScreenHeader title="Devices" subtitle="Use AURA on more than one device." />
 
         {!aura.syncConfigured ? (
           <>
@@ -233,20 +233,18 @@ export function DevicesScreen({
                 <Icon name="cloud-offline-outline" size={22} color={c.text} />
               </View>
               <View style={{ flex: 1, gap: spacing.xxs }}>
-                <AppText variant="subheading">Local-only on this phone</AppText>
+                <AppText variant="subheading">Works on this phone</AppText>
                 <AppText variant="callout">
-                  Analysis, history and images work without an account. Connect Supabase only if you want sync and
-                  handoffs.
+                  AURA works without an account. Set up sync only if you want to use it on more than one device.
                 </AppText>
               </View>
             </View>
 
             <View style={{ gap: spacing.sm }}>
-              <SectionHeader title="Connect Supabase" />
+              <SectionHeader title="Connect sync" />
               <Group style={{ padding: spacing.lg, gap: spacing.lg }}>
                 <AppText variant="subhead">
-                  Use the same project URL and anon/public key as your desktop build. Row-level security protects your
-                  rows and storage.
+                  Enter the same project details you use on your computer.
                 </AppText>
                 <Field
                   label="Project URL"
@@ -259,7 +257,7 @@ export function DevicesScreen({
                   editable={!configBusy}
                 />
                 <Field
-                  label="Anon / public key"
+                  label="Public key"
                   value={anonKey}
                   onChangeText={setAnonKey}
                   placeholder="eyJhbGciOi…"
@@ -267,7 +265,7 @@ export function DevicesScreen({
                   autoCorrect={false}
                   secureTextEntry
                   editable={!configBusy}
-                  hint="Only the anon/public key goes here — never a service-role key."
+                  hint="Use the public key only."
                 />
                 {configError ? (
                   <View style={styles.inlineError} accessibilityRole="alert">
@@ -286,7 +284,7 @@ export function DevicesScreen({
                 />
               </Group>
               <AppText variant="footnote" style={{ paddingHorizontal: spacing.xs }}>
-                No Supabase project yet? See the README for local setup and the SQL migration in supabase/migrations.
+                Need setup help? See the README.
               </AppText>
             </View>
           </>
@@ -309,8 +307,7 @@ export function DevicesScreen({
               <SectionHeader title="Sign in" />
               <Group style={{ padding: spacing.lg, gap: spacing.lg }}>
                 <AppText variant="callout">
-                  Sign in with the same account you use on your desktop. Session tokens are kept in the phone’s secure
-                  keystore.
+                  Use the same account you use on your computer.
                 </AppText>
                 <AuthForm onSignIn={aura.signIn} onSignUp={aura.signUp} />
               </Group>
@@ -343,7 +340,7 @@ export function DevicesScreen({
                   <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
                     <AppText variant="headline">{aura.data?.deviceName ?? 'Android phone'}</AppText>
                     <AppText variant="footnote" numberOfLines={1}>
-                      ID {currentDeviceId.slice(0, 8)}… · {thisDevice?.revokedAt ? 'revoked for sync' : 'active on this account'}
+                      {thisDevice?.revokedAt ? 'Sync is off for this phone' : 'This phone'}
                     </AppText>
                   </View>
                 </Row>
@@ -372,8 +369,7 @@ export function DevicesScreen({
                   <View style={{ flex: 1, gap: spacing.xxs }}>
                     <AppText variant="headline">Scan desktop QR code</AppText>
                     <AppText variant="footnote">
-                      On desktop open Devices → Show pairing code, then scan it here. Codes are one-time and expire in 5
-                      minutes.
+                      On your computer, open Devices and show the pairing code. Then scan it here.
                     </AppText>
                   </View>
                   <Icon name="chevron-forward" size={17} color={c.textFaint} />
@@ -409,7 +405,7 @@ export function DevicesScreen({
                     <View style={{ flex: 1, gap: spacing.xxs }}>
                       <AppText variant="calloutStrong">No other devices yet</AppText>
                       <AppText variant="footnote">
-                        Sign in on your desktop with the same account; it will appear here after you pair this phone.
+                        Sign in on your computer with the same account, then pair this phone.
                       </AppText>
                     </View>
                   </Row>
@@ -453,7 +449,7 @@ export function DevicesScreen({
                 )}
               </Group>
               <AppText variant="footnote" style={{ paddingHorizontal: spacing.xs }}>
-                Revoking blocks sync and handoffs immediately. Already-downloaded local data stays on that device.
+                Revoking turns off sync for that device. Chats already on it stay there.
               </AppText>
             </View>
 
@@ -490,7 +486,7 @@ export function DevicesScreen({
                     <View style={{ flex: 1, gap: spacing.xxs }}>
                       <AppText variant="calloutStrong">No handoffs waiting</AppText>
                       <AppText variant="footnote">
-                        Send a conversation from your desktop and it will appear here so you can continue on this phone.
+                        Send a chat from your computer and it will appear here.
                       </AppText>
                     </View>
                   </Row>
@@ -557,8 +553,7 @@ export function DevicesScreen({
                 )}
               </Group>
               <AppText variant="footnote" style={{ paddingHorizontal: spacing.xs }}>
-                Handoffs carry conversation text automatically. Images stay on the sending device unless ticked for
-                upload when sending.
+                Text is sent automatically. Photos stay on the sending device unless you choose to share them.
               </AppText>
             </View>
           </>

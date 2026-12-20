@@ -1,179 +1,72 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
-import { CAPABILITIES, CAPABILITY_ORDER } from '@aura/core'
 import type { CapabilityPreset } from '@aura/schemas'
-import { colors, layout, radii, spacing } from '../theme'
+import { colors, radii, spacing } from '../theme'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
-import { ACTIVE_MODEL, MOBILE_RUNTIME_LABEL } from '../services/vision'
 import { Icon } from '../components/icon'
-import { AppButton, AppText, Badge, Group, ProgressBar, SectionHeader, presetIcon } from '../components/ui'
+import { AppButton, AppText } from '../components/ui'
 
 const c = colors
 
 export function WelcomeScreen({
-  aura,
   onStart
 }: {
   aura: AuraMobileController
   onStart: (preset: CapabilityPreset) => void
 }) {
   const insets = useSafeAreaInsets()
-  const status = aura.visionStatus
-  const loading = status?.phase === 'loading' || status?.phase === 'checking'
-  const phaseLabel = aura.visionReady
-    ? 'Ready on this phone'
-    : loading
-      ? 'Preparing local model…'
-      : status?.phase === 'error'
-        ? 'Could not load yet'
-        : 'Loads on first analysis'
-
   return (
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xxxl }
+    <View
+      style={[
+        styles.screen,
+        { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }
       ]}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
     >
       <View style={styles.brandRow}>
         <View style={styles.brandMark}>
           <Icon name="aperture-outline" size={22} color={c.accent} />
         </View>
-        <View style={{ flex: 1 }}>
-          <AppText variant="subheading" style={{ letterSpacing: 2.4, fontWeight: '700' }}>
-            AURA
-          </AppText>
-          <AppText variant="footnote">Local-first visual assistant</AppText>
-        </View>
-        <View style={styles.localPill}>
-          <Icon name="lock-closed-outline" size={12} color={c.textMuted} />
-          <AppText variant="caption" tone="secondary" style={{ letterSpacing: 0.5 }}>
-            ON-DEVICE
-          </AppText>
-        </View>
-      </View>
-
-      <View style={{ gap: spacing.md }}>
-        <AppText variant="caption" tone="secondary">
-          SEE IT · UNDERSTAND IT · CONTINUE ANYWHERE
-        </AppText>
-        <AppText variant="display">What do you want to look at?</AppText>
-        <AppText variant="body" tone="secondary">
-          Analyse a photo, document or screenshot with VisionPsy2-850M running on this phone. Continue on your desktop
-          whenever you want.
+        <AppText variant="subheading" style={styles.brandName}>
+          AURA
         </AppText>
       </View>
 
-      <Group style={styles.modelGroup}>
-        <View style={styles.rowBetween}>
-          <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-            <AppText variant="subheadStrong">Local analysis · {ACTIVE_MODEL.id}</AppText>
-            <AppText variant="footnote">QVAC {MOBILE_RUNTIME_LABEL} · no cloud vision API</AppText>
-          </View>
-          <Badge
-            label={aura.visionReady ? 'READY' : loading ? 'LOADING' : status?.phase === 'error' ? 'ERROR' : 'LOCAL'}
-            tone={aura.visionReady ? 'local' : status?.phase === 'error' ? 'danger' : 'muted'}
-          />
+      <View style={styles.hero}>
+        <View style={styles.heroMark}>
+          <Icon name="images-outline" size={34} color={c.text} />
         </View>
-        {loading ? <ProgressBar progress={status?.progress} /> : null}
-        {status?.message && !loading ? <AppText variant="subhead">{status.message}</AppText> : null}
-        {aura.visionError ? (
-          <AppText variant="subhead" tone="danger" selectable>
-            {aura.visionError}
-          </AppText>
-        ) : null}
-        <View style={styles.rowBetween}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2, flex: 1, minWidth: 0 }}>
-            <Icon
-              name={aura.visionReady ? 'checkmark-circle-outline' : 'time-outline'}
-              size={15}
-              color={aura.visionReady ? c.local : c.textMuted}
-            />
-            <AppText variant="footnote" style={{ flex: 1 }}>
-              {phaseLabel}
-            </AppText>
-          </View>
-          {!aura.visionReady && !loading ? (
-            <AppButton
-              label="Prepare model"
-              icon="download-outline"
-              variant="secondary"
-              size="sm"
-              onPress={() => void aura.prepareLocalModel()}
-            />
-          ) : null}
-        </View>
-        <AppText variant="footnote">
-          First load downloads model weights once through QVAC and caches them in app documents, so app updates reuse
-          them. Apache-2.0.
+        <AppText variant="display" style={styles.title}>
+          Ask about any photo.
         </AppText>
-      </Group>
-
-      <View style={{ gap: spacing.sm }}>
-        <SectionHeader title="Choose a mode" />
-        <Group>
-          {CAPABILITY_ORDER.map((preset, index) => {
-            const capability = CAPABILITIES[preset]
-            return (
-              <View key={preset}>
-                {index > 0 ? <View style={styles.insetSeparator} /> : null}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Start a ${capability.label} conversation`}
-                  onPress={() => onStart(preset)}
-                  style={({ pressed }) => [styles.modeRow, pressed && { backgroundColor: c.surfacePressed }]}
-                >
-                  <View style={styles.modeIcon}>
-                    <Icon name={presetIcon(preset)} size={21} color={c.text} />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                    <AppText variant="subheading">{capability.label}</AppText>
-                    <AppText variant="subhead" style={{ color: c.textMuted }}>
-                      {capability.tagline}
-                    </AppText>
-                    <AppText variant="footnote" style={{ marginTop: 1 }}>
-                      {capability.description}
-                    </AppText>
-                  </View>
-                  <Icon name="chevron-forward" size={18} color={c.textFaint} />
-                </Pressable>
-              </View>
-            )
-          })}
-        </Group>
+        <AppText variant="body" tone="secondary" style={styles.subtitle}>
+          Take a photo or choose one from your phone. AURA gives you a simple answer.
+        </AppText>
       </View>
 
-      <View style={{ gap: spacing.md }}>
+      <View style={styles.footer}>
+        <AppButton label="Get started" icon="arrow-forward-outline" onPress={() => onStart('understand')} />
         <View style={styles.privacyRow}>
-          <Icon name="shield-checkmark-outline" size={17} color={c.textMuted} />
-          <AppText variant="footnote" style={{ flex: 1 }}>
-            Images stay in AURA’s private app storage. Optional sync carries conversation text to your desktop; images
-            only leave this phone when you explicitly share one.
-          </AppText>
-        </View>
-        <View style={styles.privacyRow}>
-          <Icon name="lock-closed-outline" size={17} color={c.textMuted} />
-          <AppText variant="footnote" style={{ flex: 1 }}>
-            AURA explains and suggests. It never clicks, sends, buys or runs commands on its own.
+          <Icon name="lock-closed-outline" size={14} color={c.textFaint} />
+          <AppText variant="footnote" style={{ textAlign: 'center' }}>
+            Works on this phone. Your photos stay private.
           </AppText>
         </View>
       </View>
-    </ScrollView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: layout.screen,
-    gap: spacing.xxl
+  screen: {
+    flex: 1,
+    backgroundColor: c.canvas,
+    paddingHorizontal: spacing.xxl,
+    justifyContent: 'space-between'
   },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   brandMark: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -181,46 +74,26 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.borderAccent
   },
-  localPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderSubtle
-  },
-  modelGroup: { padding: spacing.lg, gap: spacing.md },
-  rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    flexWrap: 'wrap'
-  },
-  modeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg - 2,
-    minHeight: 76
-  },
-  modeIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: radii.md,
+  brandName: { letterSpacing: 2.4, fontWeight: '700' },
+  hero: { alignItems: 'center', gap: spacing.md },
+  heroMark: {
+    width: 76,
+    height: 76,
+    borderRadius: radii.xl,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: c.surfaceRaised,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderSubtle
+    borderColor: c.borderSubtle,
+    marginBottom: spacing.sm
   },
-  insetSeparator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: c.borderSubtle,
-    marginLeft: spacing.lg + 42 + spacing.md
-  },
-  privacyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingHorizontal: spacing.xs }
+  title: { textAlign: 'center' },
+  subtitle: { textAlign: 'center', maxWidth: 300 },
+  footer: { gap: spacing.md },
+  privacyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs
+  }
 })

@@ -76,7 +76,6 @@ function TabsHome({
             aura={aura}
             onOpenConversation={(id) => onOpenConversation(id, 'chats')}
             onOpenDevices={() => onTabChange('devices')}
-            onOpenSettings={() => onTabChange('settings')}
             onStartConversation={onStartConversation}
           />
         ) : tab === 'devices' ? (

@@ -8,11 +8,12 @@ import {
   type AuraModelId,
   type VisionStatus
 } from '@aura/ai'
+import { MOBILE_MODEL_CONFIG } from '../lib/vision-config'
 
-const MODEL_CONTEXT_SIZE = 8192
-const IMAGE_MAX_TOKENS = 1024
-const PREDICT_TOKENS = 640
-const INFERENCE_TIMEOUT_MS = 600_000
+const MODEL_CONTEXT_SIZE = MOBILE_MODEL_CONFIG.contextSize
+const IMAGE_MAX_TOKENS = MOBILE_MODEL_CONFIG.imageMaxTokens
+const PREDICT_TOKENS = MOBILE_MODEL_CONFIG.predictTokens
+const INFERENCE_TIMEOUT_MS = MOBILE_MODEL_CONFIG.timeoutMs
 
 export const ACTIVE_MODEL_ID: AuraModelId = PRIMARY_MODEL_ID
 export const ACTIVE_MODEL = MODEL_CATALOG[ACTIVE_MODEL_ID]

@@ -33,6 +33,11 @@ import {
   updateMessageContent
 } from '@aura/sync'
 import type { VisionStatus } from '@aura/ai'
+import {
+  CONCISE_ANSWER_INSTRUCTION,
+  MOBILE_HISTORY_LIMITS,
+  defaultQuestionForPreset
+} from '../lib/vision-config'
 import { getVisionService, isVisionReady, prepareVision, subscribeVisionStatus } from '../services/vision'
 import {
   clearLocalFiles,
@@ -231,7 +236,7 @@ export function useAuraMobile() {
     try {
       await prepareVision()
       setVisionReady(true)
-      pushToast('success', 'VisionPsy2-850M is ready for local analysis.')
+      pushToast('success', 'AURA is ready to use.')
     } catch (error) {
       const info = errorInfo(error)
       setVisionError(info.message)
@@ -868,7 +873,7 @@ export function useAuraMobile() {
         const vision = getVisionService()
         const result = await vision.analyze({
           preset: input.preset,
-          question: input.question,
+          question: `${input.question}\n\n${CONCISE_ANSWER_INSTRUCTION}`,
           imageUris: input.imagePaths,
           conversationHistory: input.history,
           signal: controller.signal,
@@ -1129,9 +1134,9 @@ export function useAuraMobile() {
       const conversation = snapshot.conversations.find((item) => item.id === conversationId && !item.deletedAt)
       if (!conversation) return false
       const draft = draftsRef.current[conversationId] ?? { question: '', images: [] }
-      const question = draft.question.trim()
+      const question = draft.question.trim() || (draft.images.length > 0 ? defaultQuestionForPreset(conversation.activePreset) : '')
       if (!question) {
-        pushToast('warning', 'Type a question about the image first.')
+        pushToast('warning', 'Add a photo or type a question first.')
         return false
       }
       if (question.length > MAX_QUESTION_LENGTH) {
@@ -1176,7 +1181,15 @@ export function useAuraMobile() {
         return false
       }
 
-      const history = buildModelHistory(conversationMessages, { maxMessages: 10, maxChars: 5000 })
+      // A new photo starts a fresh visual question; only a follow-up reuses the
+      // last exchange, within a tiny text budget so CPU prefill stays fast.
+      const history =
+        draft.images.length > 0
+          ? []
+          : buildModelHistory(conversationMessages, {
+              maxMessages: MOBILE_HISTORY_LIMITS.maxMessages,
+              maxChars: MOBILE_HISTORY_LIMITS.maxChars
+            })
       const now = new Date().toISOString()
       const userMessage = createMessage(
         {
@@ -1188,7 +1201,8 @@ export function useAuraMobile() {
         },
         { id: newId(), userId: LOCAL_USER_ID, deviceId: snapshot.deviceId, now }
       )
-      const shouldTitle = conversation.title === 'New conversation' && conversationMessages.length === 0
+      const isUntitled = conversation.title === 'New conversation' || conversation.title === 'New chat'
+      const shouldTitle = isUntitled && conversationMessages.length === 0
       const nextConversation = updateConversation(conversation, {
         ...(shouldTitle ? { title: deriveConversationTitle(question) } : {}),
         updatedAt: now
@@ -1227,7 +1241,7 @@ export function useAuraMobile() {
       const created: Conversation = {
         id: newId(),
         userId: LOCAL_USER_ID,
-        title: 'New conversation',
+        title: 'New chat',
         activePreset: preset,
         createdAt: now,
         updatedAt: now,
@@ -1283,7 +1297,7 @@ export function useAuraMobile() {
           conversation.id === message.conversationId ? { ...conversation, updatedAt: now } : conversation
         )
       }))
-      pushToast('success', 'Answer edited. The original model output is preserved on the message.')
+      pushToast('success', 'Answer edited. The original is kept.')
       if (authRef.current.status === 'signed_in' && dataRef.current?.settings.syncEnabled) {
         void syncConversationNow(message.conversationId, { silent: true })
       }

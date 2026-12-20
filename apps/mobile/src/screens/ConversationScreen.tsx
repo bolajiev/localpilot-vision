@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Image,
@@ -13,20 +13,22 @@ import {
   type ScrollViewInstance
 } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
-import { CAPABILITIES, isAuraError } from '@aura/core'
+import { isAuraError } from '@aura/core'
 import type { Attachment, Message } from '@aura/schemas'
 import { colors, layout, radii, spacing, textStyles } from '../theme'
-import { formatBytes, formatClock } from '../lib/format'
+import { MOBILE_PRESET_EMPTY_TEXT } from '../lib/vision-config'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { Icon } from '../components/icon'
 import {
   AppButton,
   AppText,
   Banner,
+  BottomSheet,
   ConfirmSheet,
   Group,
   IconButton,
   PresetBar,
+  ProgressBar,
   Row,
   Separator,
   presetIcon
@@ -49,6 +51,12 @@ function sortMessages(messages: Message[]): Message[] {
   })
 }
 
+function formatElapsed(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`
+  const minutes = Math.floor(seconds / 60)
+  return `${minutes}m ${seconds % 60}s`
+}
+
 export function ConversationScreen({
   aura,
   conversationId,
@@ -65,6 +73,7 @@ export function ConversationScreen({
   const insets = useSafeAreaInsets()
   const conversation = aura.data?.conversations.find((item) => item.id === conversationId && !item.deletedAt)
   const [sending, setSending] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [handoffOpen, setHandoffOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteBusy, setDeleteBusy] = useState(false)
@@ -75,6 +84,7 @@ export function ConversationScreen({
   const [sharingId, setSharingId] = useState<string | null>(null)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const scrollRef = useRef<ScrollViewInstance>(null)
 
   const messages = useMemo(
@@ -84,7 +94,6 @@ export function ConversationScreen({
 
   const draft = aura.drafts[conversationId] ?? { question: '', images: [] }
   const preset = conversation?.activePreset ?? 'understand'
-  const capability = CAPABILITIES[preset]
 
   const hasPriorLocalImage = useMemo(() => {
     for (let index = messages.length - 1; index >= 0; index -= 1) {
@@ -105,8 +114,28 @@ export function ConversationScreen({
   const signedIn = aura.auth.status === 'signed_in'
   const syncOn = Boolean(aura.data?.settings.syncEnabled)
   const hasImageSource = draft.images.length > 0 || hasPriorLocalImage
-  const canSend = Boolean(conversation) && !runHere && !otherRun && !sending && draft.question.trim().length > 0 && hasImageSource
+  const canSend =
+    Boolean(conversation) &&
+    !runHere &&
+    !otherRun &&
+    !sending &&
+    hasImageSource &&
+    (draft.question.trim().length > 0 || draft.images.length > 0)
   const syncingNow = syncing || aura.syncingConversationId === conversationId
+
+  const runStartedAt = runHere?.startedAt ?? null
+  const runRequestId = runHere?.requestId ?? null
+
+  useEffect(() => {
+    if (!runStartedAt) {
+      setElapsedSeconds(0)
+      return
+    }
+    const update = () => setElapsedSeconds(Math.max(0, Math.floor((Date.now() - runStartedAt) / 1000)))
+    update()
+    const timer = setInterval(update, 1000)
+    return () => clearInterval(timer)
+  }, [runRequestId, runStartedAt])
 
   const scrollToEnd = useCallback((animated = true) => {
     scrollRef.current?.scrollToEnd({ animated })
@@ -145,7 +174,7 @@ export function ConversationScreen({
       setDeleteOpen(false)
       onBack()
     } catch (error) {
-      setDeleteError(errorText(error, 'This conversation could not be deleted.'))
+      setDeleteError(errorText(error, 'This chat could not be deleted.'))
     } finally {
       setDeleteBusy(false)
     }
@@ -158,10 +187,10 @@ export function ConversationScreen({
     setSharingId(shareTarget.id)
     try {
       await aura.shareAttachment(shareTarget.id)
-      aura.pushToast('success', 'Image uploaded to your private storage. Only signed-in paired devices can download it.')
+      aura.pushToast('success', 'Photo shared with your devices.')
       setShareTarget(null)
     } catch (error) {
-      setShareError(errorText(error, 'That image could not be shared.'))
+      setShareError(errorText(error, 'That photo could not be shared.'))
     } finally {
       setShareBusy(false)
       setSharingId(null)
@@ -173,9 +202,9 @@ export function ConversationScreen({
     setDownloadingId(attachment.id)
     try {
       await aura.downloadSharedAttachment(attachment.id)
-      aura.pushToast('success', 'Image downloaded to this phone. It stays local unless you share it onwards.')
+      aura.pushToast('success', 'Photo saved to this phone.')
     } catch (error) {
-      aura.pushToast('error', errorText(error, 'That image could not be downloaded.'))
+      aura.pushToast('error', errorText(error, 'That photo could not be downloaded.'))
     } finally {
       setDownloadingId(null)
     }
@@ -194,12 +223,9 @@ export function ConversationScreen({
           <Icon name="chatbubble-ellipses-outline" size={24} color={c.textMuted} />
         </View>
         <AppText variant="heading" style={{ textAlign: 'center' }}>
-          This conversation is no longer here
+          This chat is no longer here
         </AppText>
-        <AppText variant="callout" style={{ textAlign: 'center' }}>
-          It may have been deleted on this phone or on another device.
-        </AppText>
-        <AppButton label="Back to conversations" onPress={onBack} variant="secondary" />
+        <AppButton label="Back to chats" onPress={onBack} variant="secondary" />
       </View>
     )
   }
@@ -209,8 +235,9 @@ export function ConversationScreen({
       .map((id) => aura.attachmentMap[id])
       .filter((attachment): attachment is Attachment => Boolean(attachment))
 
-  const syncLabel = signedIn && syncOn && aura.syncConfigured ? 'text synced' : 'on this phone'
   const canSendNow = canSend && !runHere
+  const waiting = Boolean(runHere) && !runHere?.text
+  const modelLoading = aura.visionStatus?.phase === 'loading' || aura.visionStatus?.phase === 'checking'
 
   return (
     <KeyboardAvoidingView
@@ -220,50 +247,27 @@ export function ConversationScreen({
       <View style={[styles.header, { paddingTop: insets.top + spacing.xs }]}>
         <IconButton
           icon="chevron-back"
-          accessibilityLabel="Back to conversations"
+          accessibilityLabel="Back to chats"
           onPress={onBack}
           tint={c.text}
           iconSize={25}
           style={{ marginLeft: -spacing.sm }}
         />
-        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-          <AppText variant="subheading" numberOfLines={1} accessibilityRole="header">
-            {conversation.title}
-          </AppText>
-          <AppText variant="footnote" numberOfLines={1}>
-            {messages.length} message{messages.length === 1 ? '' : 's'} · {syncLabel}
-          </AppText>
-        </View>
+        <AppText variant="subheading" numberOfLines={1} accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>
+          {conversation.title}
+        </AppText>
         <IconButton
-          icon="cloud-upload-outline"
-          accessibilityLabel={signedIn ? 'Sync conversation text' : 'Set up sync'}
-          onPress={() => void handleSync()}
-          loading={syncingNow}
-          disabled={syncingNow}
-        />
-        <IconButton
-          icon="paper-plane-outline"
-          accessibilityLabel="Send conversation to another device"
-          onPress={() => setHandoffOpen(true)}
-          variant="surface"
+          icon="ellipsis-horizontal"
+          accessibilityLabel="Chat options"
+          onPress={() => setMenuOpen(true)}
           tint={c.text}
-        />
-        <IconButton
-          icon="trash-outline"
-          accessibilityLabel="Delete conversation"
-          onPress={() => {
-            setDeleteError(null)
-            setDeleteOpen(true)
-          }}
+          iconSize={22}
         />
       </View>
 
       {otherRun ? (
         <View style={{ paddingHorizontal: layout.screen, paddingBottom: spacing.sm }}>
-          <Banner
-            tone="warning"
-            message="Another conversation is analysing an image. Wait for it to finish or cancel it there before asking here."
-          />
+          <Banner tone="warning" message="Another chat is still answering." />
         </View>
       ) : null}
 
@@ -276,56 +280,46 @@ export function ConversationScreen({
         showsVerticalScrollIndicator={false}
         onContentSizeChange={() => scrollToEnd(false)}
       >
-        <View style={{ gap: spacing.sm }}>
-          <PresetBar
-            value={preset}
-            disabled={Boolean(runHere)}
-            onChange={(next) => aura.changePreset(conversationId, next)}
-          />
-        </View>
-
         {messages.length === 0 && !runHere ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyMark}>
-              <Icon name={presetIcon(preset)} size={25} color={c.text} />
+              <Icon name={presetIcon(preset)} size={28} color={c.text} />
             </View>
             <AppText variant="heading" style={{ textAlign: 'center' }}>
-              {capability.tagline}
+              {draft.images.length > 0 ? 'Photo ready' : 'Send a photo to get started'}
             </AppText>
-            <AppText variant="callout" style={{ textAlign: 'center', maxWidth: 310 }}>
-              {capability.description}
+            <AppText variant="callout" style={{ textAlign: 'center', maxWidth: 290 }}>
+              {draft.images.length > 0
+                ? 'Tap the arrow to ask. You can add a question first if you like.'
+                : MOBILE_PRESET_EMPTY_TEXT[preset]}
             </AppText>
 
-            <View style={{ alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.md }}>
-              <AppText variant="caption" tone="secondary" style={{ textTransform: 'uppercase', paddingHorizontal: spacing.xs }}>
-                Try an example
-              </AppText>
-              <Group>
-                {capability.exampleQuestions.map((example, index) => (
-                  <View key={example}>
-                    {index > 0 ? <Separator inset={spacing.lg} /> : null}
-                    <Row
-                      onPress={() => aura.setDraftQuestion(conversationId, example)}
-                      accessibilityLabel={`Use example question: ${example}`}
-                    >
-                      <Icon name="chatbubble-ellipses-outline" size={18} color={c.textMuted} />
-                      <AppText variant="callout" style={{ flex: 1 }}>
-                        {example}
-                      </AppText>
-                      <Icon name="arrow-forward-outline" size={16} color={c.textFaint} />
-                    </Row>
-                  </View>
-                ))}
-              </Group>
-            </View>
+            {draft.images.length === 0 ? (
+              <View style={styles.emptyActions}>
+                <AppButton
+                  label="Choose photo"
+                  icon="image-outline"
+                  onPress={() => void aura.pickImages(conversationId)}
+                />
+                <AppButton
+                  label="Take photo"
+                  icon="camera-outline"
+                  variant="secondary"
+                  onPress={() => void aura.takePhoto(conversationId)}
+                />
+              </View>
+            ) : null}
 
-            <View style={styles.privacyRow}>
-              <Icon name="lock-closed-outline" size={15} color={c.textFaint} />
-              <AppText variant="footnote" style={{ flex: 1 }}>
-                Answers come from VisionPsy2-850M running on this phone. Nothing is sent to a cloud vision service.
+            <View style={styles.presetWrap}>
+              <AppText variant="footnote" style={{ textAlign: 'center' }}>
+                What are you sharing?
               </AppText>
+              <PresetBar
+                value={preset}
+                disabled={Boolean(runHere)}
+                onChange={(next) => aura.changePreset(conversationId, next)}
+              />
             </View>
-
           </View>
         ) : null}
 
@@ -346,29 +340,20 @@ export function ConversationScreen({
 
         {runHere ? (
           <View style={styles.streamingBlock}>
-            <View style={styles.streamingHead}>
-              <View style={styles.avatar}>
-                <Icon name="aperture-outline" size={17} color={c.accent} />
+            {waiting ? (
+              <View style={styles.waitingRow}>
+                <ActivityIndicator size="small" color={c.textMuted} />
+                <AppText variant="callout" style={{ flex: 1 }}>
+                  {modelLoading ? 'Getting ready…' : 'Looking at your photo…'}
+                </AppText>
+                <AppText variant="footnote">{formatElapsed(elapsedSeconds)}</AppText>
               </View>
-              <AppText variant="subheadStrong">
-                {runHere.text ? 'VisionPsy2-850M is answering…' : 'Analysing locally…'}
-              </AppText>
-              <ActivityIndicator size="small" color={c.textMuted} />
-              <View style={{ flex: 1 }} />
-              <AppText variant="footnote">
-                {runHere.preset} · {formatClock(new Date(runHere.startedAt).toISOString())}
-              </AppText>
-            </View>
-            {runHere.text ? (
+            ) : (
               <AppText variant="body" selectable>
                 {runHere.text}
               </AppText>
-            ) : (
-              <AppText variant="callout">
-                The first analysis loads the model and can take a few minutes on a phone CPU. Stop it any time with the
-                button below.
-              </AppText>
             )}
+            {modelLoading && waiting ? <ProgressBar progress={aura.visionStatus?.progress} /> : null}
           </View>
         ) : null}
 
@@ -376,12 +361,12 @@ export function ConversationScreen({
           <View style={{ gap: spacing.sm }}>
             <Banner
               tone="danger"
-              title={errorHere.code === 'INFERENCE_CANCELLED' ? 'Analysis cancelled' : 'Analysis did not finish'}
+              title={errorHere.code === 'INFERENCE_CANCELLED' ? 'Stopped' : 'Could not finish'}
               message={errorHere.message}
             />
             <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
               <AppButton
-                label="Retry same question"
+                label="Try again"
                 icon="refresh-outline"
                 variant="secondary"
                 size="sm"
@@ -399,7 +384,12 @@ export function ConversationScreen({
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pendingRow}>
             {draft.images.map((image) => (
               <View key={image.id} style={styles.pendingCard}>
-                <Image source={{ uri: image.uri }} style={styles.pendingImage} resizeMode="cover" accessibilityLabel={`Attached image ${image.name}`} />
+                <Image
+                  source={{ uri: image.uri }}
+                  style={styles.pendingImage}
+                  resizeMode="cover"
+                  accessibilityLabel={`Attached photo ${image.name}`}
+                />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${image.name}`}
@@ -418,28 +408,34 @@ export function ConversationScreen({
           <TextInput
             value={draft.question}
             onChangeText={(text) => aura.setDraftQuestion(conversationId, text)}
-            placeholder={capability.placeholder}
+            placeholder={
+              draft.images.length > 0
+                ? 'Add a question (optional)'
+                : hasPriorLocalImage
+                  ? 'Ask a follow-up…'
+                  : 'Ask about your photo…'
+            }
             placeholderTextColor={c.textFaint}
             selectionColor={c.accent}
             multiline
             editable={!runHere}
             maxLength={4000}
             style={styles.questionInput}
-            accessibilityLabel="Question about the image"
+            accessibilityLabel="Question about the photo"
           />
           {runHere ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Cancel analysis"
+              accessibilityLabel="Stop"
               onPress={aura.cancelAnalysis}
               style={({ pressed }) => [styles.sendButton, styles.sendButtonStop, pressed && { opacity: 0.72 }]}
             >
-              <Icon name="stop" size={20} color={c.text} />
+              <Icon name="stop" size={19} color={c.text} />
             </Pressable>
           ) : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Ask AURA locally"
+              accessibilityLabel="Send"
               accessibilityState={{ disabled: !canSendNow, busy: sending }}
               disabled={!canSendNow}
               onPress={() => void handleSend()}
@@ -477,18 +473,75 @@ export function ConversationScreen({
             disabled={Boolean(runHere) || draft.images.length >= 4}
             onPress={() => void aura.takePhoto(conversationId)}
           />
-          <AppText variant="footnote" style={{ flex: 1 }} numberOfLines={2}>
-            {draft.images.length > 0
-              ? `${draft.images.length} image${draft.images.length === 1 ? '' : 's'} stay on this phone unless you share ${draft.images.length === 1 ? 'it' : 'them'}.`
-              : hasPriorLocalImage
-                ? 'Follow-up uses the last image in this conversation.'
-                : 'Add a photo or screenshot first. Images stay in private storage.'}
-          </AppText>
-          <AppText variant="footnote" style={{ fontVariant: ['tabular-nums'] }}>
-            {draft.images.length}/4
-          </AppText>
+          {draft.images.length > 0 ? (
+            <>
+              <View style={{ flex: 1 }} />
+              <AppText variant="footnote">{draft.images.length}/4</AppText>
+            </>
+          ) : null}
         </View>
       </View>
+
+      <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)} title="Chat options">
+        <Group>
+          {signedIn && syncOn && aura.syncConfigured ? (
+            <>
+              <Row
+                onPress={() => {
+                  setMenuOpen(false)
+                  void handleSync()
+                }}
+                disabled={syncingNow}
+                accessibilityLabel="Sync chat"
+              >
+                <View style={styles.menuIcon}>
+                  <Icon name="cloud-upload-outline" size={19} color={c.text} />
+                </View>
+                <AppText variant="headline" style={{ flex: 1 }}>
+                  Sync chat
+                </AppText>
+                {syncingNow ? (
+                  <ActivityIndicator size="small" color={c.textMuted} />
+                ) : (
+                  <Icon name="chevron-forward" size={17} color={c.textFaint} />
+                )}
+              </Row>
+              <Separator inset={60} />
+            </>
+          ) : null}
+          <Row
+            onPress={() => {
+              setMenuOpen(false)
+              setHandoffOpen(true)
+            }}
+            accessibilityLabel="Send to another device"
+          >
+            <View style={styles.menuIcon}>
+              <Icon name="paper-plane-outline" size={19} color={c.text} />
+            </View>
+            <AppText variant="headline" style={{ flex: 1 }}>
+              Send to another device
+            </AppText>
+            <Icon name="chevron-forward" size={17} color={c.textFaint} />
+          </Row>
+          <Separator inset={60} />
+          <Row
+            onPress={() => {
+              setMenuOpen(false)
+              setDeleteError(null)
+              setDeleteOpen(true)
+            }}
+            accessibilityLabel="Delete chat"
+          >
+            <View style={styles.menuIcon}>
+              <Icon name="trash-outline" size={19} color={c.textMuted} />
+            </View>
+            <AppText variant="headline" tone="danger" style={{ flex: 1 }}>
+              Delete chat
+            </AppText>
+          </Row>
+        </Group>
+      </BottomSheet>
 
       <HandoffSheet
         visible={handoffOpen}
@@ -507,8 +560,8 @@ export function ConversationScreen({
 
       <ConfirmSheet
         visible={deleteOpen}
-        title="Delete this conversation?"
-        confirmLabel={signedIn && syncOn ? 'Delete everywhere' : 'Delete conversation'}
+        title="Delete this chat?"
+        confirmLabel={signedIn && syncOn ? 'Delete everywhere' : 'Delete chat'}
         tone="danger"
         busy={deleteBusy}
         error={deleteError}
@@ -518,15 +571,16 @@ export function ConversationScreen({
         onConfirm={handleDelete}
       >
         <AppText variant="callout">
-          This removes the conversation and its local image copies from this phone. If sync is on and you are signed in,
-          the account copy is deleted too. This cannot be undone.
+          {signedIn && syncOn
+            ? 'This deletes the chat and its photos from this phone and your account. It cannot be undone.'
+            : 'This deletes the chat and its photos from this phone. It cannot be undone.'}
         </AppText>
       </ConfirmSheet>
 
       <ConfirmSheet
         visible={Boolean(shareTarget)}
-        title="Upload this image?"
-        confirmLabel="Upload image"
+        title="Share this photo?"
+        confirmLabel="Share photo"
         busy={shareBusy}
         error={shareError}
         onCancel={() => {
@@ -543,21 +597,13 @@ export function ConversationScreen({
               {shareTarget.localUri ? (
                 <Image source={{ uri: shareTarget.localUri }} style={styles.shareThumb} resizeMode="cover" />
               ) : null}
-              <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                <AppText variant="calloutStrong" numberOfLines={2}>
-                  {shareTarget.filename}
-                </AppText>
-                <AppText variant="footnote">
-                  {formatBytes(shareTarget.fileSize)} · {shareTarget.mimeType}
-                </AppText>
-              </View>
+              <AppText variant="calloutStrong" numberOfLines={2} style={{ flex: 1 }}>
+                {shareTarget.filename}
+              </AppText>
             </View>
             <AppText variant="callout">
-              This is the only time AURA uploads this image. It goes to your private Supabase storage bucket so your
-              signed-in, paired devices can download it. Conversation sync on its own never uploads images.
-            </AppText>
-            <AppText variant="footnote">
-              You can remove the shared copy later by deleting the conversation.
+              This uploads the photo to your private storage so your signed-in devices can see it. Nothing else is
+              uploaded.
             </AppText>
           </>
         ) : null}
@@ -579,20 +625,20 @@ const styles = StyleSheet.create({
   },
   thread: {
     paddingHorizontal: layout.screen,
-    paddingTop: spacing.md,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
     gap: spacing.xl
   },
   emptyState: {
     alignItems: 'center',
     gap: spacing.sm,
-    paddingTop: spacing.lg,
+    paddingTop: spacing.xl,
     paddingBottom: spacing.md
   },
   emptyMark: {
-    width: 56,
-    height: 56,
-    borderRadius: radii.lg,
+    width: 68,
+    height: 68,
+    borderRadius: radii.xl,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: c.surfaceRaised,
@@ -600,32 +646,17 @@ const styles = StyleSheet.create({
     borderColor: c.borderSubtle,
     marginBottom: spacing.xs
   },
-  privacyRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-    paddingHorizontal: spacing.xs
-  },
-  streamingBlock: {
-    gap: spacing.md,
-    paddingHorizontal: spacing.xs
-  },
-  streamingHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    flexWrap: 'wrap'
-  },
-  avatar: {
-    width: 28,
-    height: 28,
-    borderRadius: radii.sm,
+  emptyActions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.md },
+  presetWrap: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.md },
+  streamingBlock: { gap: spacing.md, paddingHorizontal: spacing.xs },
+  waitingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  menuIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.accentMuted,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderAccent
+    backgroundColor: c.surfaceRaised
   },
   composer: {
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -637,8 +668,8 @@ const styles = StyleSheet.create({
   },
   pendingRow: { gap: spacing.sm, paddingBottom: spacing.xs },
   pendingCard: {
-    width: 78,
-    height: 78,
+    width: 72,
+    height: 72,
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.borderSubtle,
@@ -660,8 +691,8 @@ const styles = StyleSheet.create({
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   questionInput: {
     flex: 1,
-    minHeight: 70,
-    maxHeight: 136,
+    minHeight: layout.controlMinHeight + 2,
+    maxHeight: 120,
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: c.borderStrong,
