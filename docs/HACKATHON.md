@@ -172,10 +172,13 @@ From the three real cases in `evaluation/RESULTS.md`:
 - [ ] **User:** record and upload the ≤ 2 minute demo video (public, no login
       required), including the tricky case and correction, and attach it with
       "+ Video".
-- [ ] **User:** install `artifacts/aura-preview-0.2.0.apk` (or rebuild with
-      `npm run eas:build:preview -w @aura/mobile`) on a physical Android device
-      via `adb install -r`, verify local inference, and confirm the published
-      preview EAS Update is picked up; verify Windows/live Supabase flows on
+- [ ] **User:** install `artifacts/aura-preview-0.3.0.apk` (Screen orb release;
+      or rebuild with `npm run eas:build:preview -w @aura/mobile`) on a physical
+      Android device via `adb install -r`, verify local inference, confirm a
+      newer preview EAS Update is picked up, and run the Screen orb checklist in
+      `docs/SCREEN_ORB.md` §4 (allow display over other apps, enable orb, grant
+      screen capture, tap over another app, confirm `Screen scan` result excludes
+      the orb, turn off from notification). Verify Windows/live Supabase flows on
       your own hardware/account and add screenshots/results if available (see
       `docs/TEST_PROTOCOL.md` §7); do not claim unverified results in the form.
 - [ ] **User:** submit the project on DoraHacks between **2027-01-11 12:00 UTC**

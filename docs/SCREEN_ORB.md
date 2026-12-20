@@ -162,18 +162,37 @@ native SDK was added.
   and the non-exported `ScreenOrbActionReceiver`.
 - Rendered UI check with a temporary react-native-web + Vite + headless
   Chromium harness at `390×844 @2x` (real mobile components, real tokens and
-  Ionicons font; mock controller data): 15 screens plus follow-up and
-  settings-to-sheet interactions rendered with zero application errors. Saved
-  screenshots: `docs/ui-audit/mobile-screen-orb/`:
+  Ionicons font; mock controller data): 14 screen states plus follow-up and
+  settings-to-sheet interactions (16 renders) completed with zero application
+  errors. Saved screenshots: `docs/ui-audit/mobile-screen-orb/`:
   - `assistant.png`, `assistant-orb-on.png`, `history.png`, `settings.png`,
     `settings-orb-on.png`
   - `session-empty.png`, `session-intake.png`, `session-result.png`,
     `session-streaming.png`, `session-followup.png`, `settings-orb-sheet.png`
   - `screen-orb-off.png`, `screen-orb-ready.png`, `screen-orb-on.png`,
     `screen-orb-error.png`, `screen-orb-unsupported.png`
-- EAS preview APK build and OTA publish — release results are recorded in
-  `docs/UPDATES.md` and `docs/TEST_PROTOCOL.md` (updated in the release-record
-  commit after the build/publish finishes).
+- **EAS preview APK 0.3.0 finished** — build
+  `6feebb7d-159a-4497-a510-65c8468cffde`, versionCode 3, runtime `0.3.0`,
+  completed 2026-12-20T15:34:49Z; local artifact
+  `artifacts/aura-preview-0.3.0.apk` (gitignored), 208 MB (217,186,296 bytes),
+  SHA-256 `56a31f900ada1d08b57a7a5a24a09b00ebe1cf85d6eb557f3744efc209119619`.
+  `aapt2 dump badging` / `xmltree` confirmed package `io.aura.visualassistant`,
+  versionName `0.3.0`, versionCode `3`, label `LocalPilot Vision`,
+  `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`,
+  `AuraScreenOrbService` with `foregroundServiceType=0x20` (`mediaProjection`)
+  and non-exported `ScreenOrbActionReceiver`. Build page:
+  <https://expo.dev/accounts/lintonsui/projects/aura/builds/6feebb7d-159a-4497-a510-65c8468cffde>.
+- **Triple-runtime OTA published** — commit `e150b0a`, message “Android Screen
+  orb with floating screen capture”, branch `preview`, platform Android:
+  - runtime `0.1.0`: Android update `01a2941a-619b-703d-b594-2adea562e6f0`,
+    group `83093132-e972-4daa-bfa8-b012099c51dd`.
+  - runtime `0.2.0`: Android update `01a2941c-6798-713d-8985-ed45abd64bdb`,
+    group `6f6fa530-7695-497b-8bac-bb688d3dca17`.
+  - runtime `0.3.0`: Android update `01a2941e-93b1-7e3a-8c37-95c657ce01d6`,
+    group `bed6941f-a2ba-4e92-ac5b-7f6e2c38cc02`.
+  Manifest lookup returned HTTP 200 with matching `expo-update-id`, branch
+  `preview` and app name `LocalPilot Vision` for all three runtimes.
 
 ### Not verified here (requires a physical Android phone)
 

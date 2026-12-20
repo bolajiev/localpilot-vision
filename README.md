@@ -281,19 +281,27 @@ the `0.3.0` APK adds the native Screen orb module. Native dependency changes
 still need a new build + bumped app version and removing incompatible runtimes
 from that list. Full guide: [docs/UPDATES.md](docs/UPDATES.md).
 
-**Verified so far:** the 0.2.0 **EAS preview APK build finished successfully**
-(build `b2790e80-27b4-44f8-9bfd-e055262d4206`, 208 MB arm64 APK with the QVAC
-native worker, safe-area-context native library and Ionicons, saved locally at
-`artifacts/aura-preview-0.2.0.apk`, gitignored). The latest **capture-first
-mobile companion redesign** bundle was **published over the air to the
-`preview` branch for both runtime `0.1.0`** (Android update
-`01a293b5-cc68-73d7-b2cd-cd04c0b2df22`) **and runtime `0.2.0`** (Android update
-`01a293b7-e1e1-771c-a417-ac5cc0bbfb76`), using an optional safe-area adapter so
-an existing 0.1.0 preview APK can receive it without reinstalling. The Expo
-Updates manifest endpoint returned HTTP 200 with the matching update ID and app
-name `LocalPilot Vision` for both runtime versions. Installing the APK and
-watching it fetch/reload an update on a physical Android device were not run
-here (no device attached). See [Verification status](#verification-status).
+**Verified so far:** the **0.3.0 Screen orb EAS preview APK build finished
+successfully** (build `6feebb7d-159a-4497-a510-65c8468cffde`, versionCode 3,
+finished 2026-12-20T15:34:49Z, 208 MB arm64 APK, SHA-256
+`56a31f900ada1d08b57a7a5a24a09b00ebe1cf85d6eb557f3744efc209119619`, saved locally at
+`artifacts/aura-preview-0.3.0.apk`, gitignored). `aapt2` inspection of the APK
+confirms `LocalPilot Vision` 0.3.0/versionCode 3, `SYSTEM_ALERT_WINDOW`,
+`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`,
+`POST_NOTIFICATIONS`, `AuraScreenOrbService` with `foregroundServiceType`
+`mediaProjection` (0x20) and `ScreenOrbActionReceiver`. The latest **Android
+Screen orb** JS bundle (commit `e150b0a`) was **published over the air to the
+`preview` branch for runtime `0.1.0`** (Android update
+`01a2941a-619b-703d-b594-2adea562e6f0`), **runtime `0.2.0`** (update
+`01a2941c-6798-713d-8985-ed45abd64bdb`) **and runtime `0.3.0`** (update
+`01a2941e-93b1-7e3a-8c37-95c657ce01d6`); the optional native-module lookup keeps
+older binaries working with an honest “not available in this build” orb sheet
+while 0.3.0 enables the real bubble. The Expo Updates manifest endpoint returned
+HTTP 200 with the matching update ID and app name `LocalPilot Vision` for all
+three runtime versions. Installing the APK, granting the overlay/capture
+permissions, and watching it fetch/reload an update on a physical Android device
+were not run here (no device attached). See
+[Verification status](#verification-status).
 
 ### Desktop updates + one-time model cache
 
@@ -360,12 +368,14 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Desktop control-centre redesign (screen-change cache, compact mode, activity, structured result, linking) | **Verified on Linux under Xvfb — 16/16 smoke checks** | `docs/DESKTOP_REDESIGN.md`, `evaluation/outputs/desktop-{control,result,history,compact,settings,light}.png`, `tests/desktop-control-centre.test.tsx`, `tests/screen-diff.test.ts` |
 | Desktop Electron launch, renderer/IPC/store/diagnostics smoke | **Verified on Linux under Xvfb — 16/16 checks** | `evaluation/outputs/desktop-smoke.json`, dark + light screenshots |
 | Model cache manager (one-time download, SHA-256, reuse across updates) | **Verified by unit tests** | `tests/model-manager.test.ts` |
-| Desktop auto-update feed, EAS cloud build/OTA | **Not verified here** — needs release feed/Expo account/hardware | mechanism + docs in `docs/UPDATES.md`; dev smoke verifies disabled state |
+| Desktop auto-update feed (packaged feed download/install) | **Not verified here** — needs hosted feed/code-signing/Windows host | mechanism + docs in `docs/UPDATES.md`; dev smoke verifies disabled state |
 | Mobile TypeScript typecheck | **Verified** | `npm run typecheck -w @aura/mobile` |
 | Android JS bundle export | **Verified** (Expo export) | `npx expo export --platform android` log (see `docs/TEST_PROTOCOL.md`) |
-| Android preview APK via EAS Build (cloud) | **Verified — build finished (0.2.0 UI release)** | EAS build `b2790e80-27b4-44f8-9bfd-e055262d4206`; `@lintonsui/aura`; 208 MB APK at `artifacts/aura-preview-0.2.0.apk` (gitignored; SHA-256 `c3de45c5…f5cf8e`) |
-| Mobile OTA publish via EAS Update | **Verified — published to `preview` for both runtimes** | Latest (capture-first companion, commit `3af7084`): runtime `0.1.0` update `01a293b5-cc68-73d7-b2cd-cd04c0b2df22`; runtime `0.2.0` update `01a293b7-e1e1-771c-a417-ac5cc0bbfb76`; Expo manifest endpoint verified HTTP 200 for both; on-device fetch pending |
-| Mobile OTA compatibility (`0.1.0` preview APK receives redesign) | **Verified publishing + manifest serving** | Optional safe-area adapter (`apps/mobile/src/components/safe-area.tsx`), dual-runtime publisher (`eas:update:preview`), `tests/mobile-ota.test.ts`; no APK reinstall needed for JS/UI changes |
+| Android preview APK via EAS Build (cloud) | **Verified — build finished (0.3.0 Screen orb release)** | Latest: build `6feebb7d-159a-4497-a510-65c8468cffde`, versionCode 3, `artifacts/aura-preview-0.3.0.apk` (208 MB; SHA-256 `56a31f90…9619`), APK manifest inspected with `aapt2`. Earlier 0.2.0 build `b2790e80-27b4-44f8-9bfd-e055262d4206` and 0.1.0 build `5dda86e8-5767-4b5a-adda-963fc6d90926` also FINISHED. |
+| Local Android native module compile | **Verified — Gradle BUILD SUCCESSFUL** | `./gradlew :aura-screen-orb:compileDebugKotlin` and `:app:processDebugMainManifest` passed locally; merged manifest has overlay/foreground/media-projection permissions + `AuraScreenOrbService` (`mediaProjection`) |
+| Mobile OTA publish via EAS Update | **Verified — published to `preview` for all three runtimes** | Latest (Screen orb, commit `e150b0a`): runtime `0.1.0` update `01a2941a-619b-703d-b594-2adea562e6f0`; runtime `0.2.0` update `01a2941c-6798-713d-8985-ed45abd64bdb`; runtime `0.3.0` update `01a2941e-93b1-7e3a-8c37-95c657ce01d6`; Expo manifest verified HTTP 200 for all three; on-device fetch pending |
+| Mobile OTA compatibility (`0.1.0`/`0.2.0` receive compatible JS) | **Verified publishing + manifest serving** | Optional safe-area adapter + optional Screen orb native-module lookup (`src/services/screen-orb.ts`), OTA publisher (`eas:update:preview`), `tests/mobile-ota.test.ts`, `tests/mobile-screen-orb.test.ts`; older binaries show “Not available in this build” for the orb |
+| Android floating Screen orb + MediaProjection capture | **Verified by Gradle compile/manifest, tests + 16 RN Web renders; on-device pending** | `docs/SCREEN_ORB.md`, `docs/ui-audit/mobile-screen-orb/` (16 screens/interactions at 390×844 @2x), `tests/mobile-screen-orb.test.ts` (7), `tests/mobile-design-system.test.ts`; needs the 0.3.0 APK and pending physical overlay/consent/capture test |
 | Mobile capture-first companion (Assistant/History/Settings, structured session cards, follow-up sheet, direct desktop scanner) | **Verified by typecheck/lint/tests + RN Web renders** | `docs/MOBILE_COMPANION.md`, `docs/ui-audit/mobile-control/` (8 screens at 390×844 @2x), `tests/mobile-design-system.test.ts`, `tests/mobile-ux.test.ts`; native device visual pass pending |
 | Mobile UI/UX audit + everyday-user simplification | **Verified by tests + RN Web renders** | `docs/UI_AUDIT.md`, `docs/ui-audit/`, `docs/ui-audit/simplified/`, `tests/mobile-design-system.test.ts` (9), `tests/mobile-ux.test.ts` (4); native device visual/timing pass pending |
 | Install / launch / on-device inference on physical Android | **Not verified** — no Android device attached | manual protocol in `docs/TEST_PROTOCOL.md` §7 |

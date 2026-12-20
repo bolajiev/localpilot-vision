@@ -442,4 +442,11 @@ why, the trade-off, and the current verification status.
   390×844 @2x are in `docs/ui-audit/mobile-screen-orb/` with documentation in
   `docs/SCREEN_ORB.md`. Physical-device overlay/MediaProjection/notification
   behaviour and the new APK/OTA apply remain pending hardware (no device
-  attached). EAS preview build and OTA publish results are in `docs/UPDATES.md`.
+  attached). EAS preview APK build `6feebb7d-159a-4497-a510-65c8468cffde`
+  finished (versionName 0.3.0 / versionCode 3, 208 MB, SHA-256
+  `56a31f90…9619`, `aapt2`-verified permissions/service/receiver) and the
+  triple-runtime OTA publish (commit `e150b0a`) is live for runtimes `0.1.0`
+  (`01a2941a-619b-703d-b594-2adea562e6f0`), `0.2.0`
+  (`01a2941c-6798-713d-8985-ed45abd64bdb`) and `0.3.0`
+  (`01a2941e-93b1-7e3a-8c37-95c657ce01d6`) with manifest HTTP 200 for all three;
+  details are in `docs/UPDATES.md` and `docs/SCREEN_ORB.md`.

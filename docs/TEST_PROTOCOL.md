@@ -17,14 +17,16 @@ claim tests or device checks that did not run.
 | `npm run smoke:desktop` | **pass — 16/16 checks** | Electron 39.8.10 built app under Xvfb; control centre, screen-observation cache, compact window mode, history, result, link modal, settings, themes; report + screenshots |
 | `npm run evaluate` | **pass (exit 0)** | Real QVAC VisionPsy2-850M CPU inference, 3 cases, 12 m 12 s |
 | `npm run evaluate -- --dry-run` | **pass** | Prints resolved model paths/settings/prompts, no inference |
-| `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | Hermes bundle ~19 MB + `Ionicons.ttf` (390 KB) with expo-updates; warnings only (see §5) |
-| `eas init` / `eas build -p android --profile preview` (EAS cloud) | **pass — build FINISHED** | UI release 0.2.0: build `b2790e80-27b4-44f8-9bfd-e055262d4206` (2026-12-20T08:37:54Z), 208 MB APK at `artifacts/aura-preview-0.2.0.apk`, SHA-256 `c3de45c5…f5cf8e`; includes safe-area-context native lib + Ionicons. Earlier 0.1.0 build `5dda86e8-5767-4b5a-adda-963fc6d90926` (207 MB) also FINISHED. |
+| `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | Latest 0.3.0 Screen orb export: 1150 modules, 19 MB Hermes bundle + 390 KB `Ionicons.ttf`; earlier exports also passed |
+| `./gradlew :aura-screen-orb:compileDebugKotlin` / `:app:processDebugMainManifest` (local) | **pass — BUILD SUCCESSFUL** | Local Expo module Kotlin compiled against SDK 37 / Expo SDK 58; merged debug manifest contains `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`, `AuraScreenOrbService` (`foregroundServiceType="mediaProjection"`), `ScreenOrbActionReceiver` |
+| `eas init` / `eas build -p android --profile preview` (EAS cloud) | **pass — build FINISHED** | Latest 0.3.0 Screen orb release: build `6feebb7d-159a-4497-a510-65c8468cffde` (finished 2026-12-20T15:34:49Z), 208 MB APK at `artifacts/aura-preview-0.3.0.apk`, SHA-256 `56a31f90…9619`; APK manifest verified via `aapt2`. Earlier 0.2.0 build `b2790e80-27b4-44f8-9bfd-e055262d4206` and 0.1.0 build `5dda86e8-5767-4b5a-adda-963fc6d90926` also FINISHED. |
 | `node scripts/publish-ota.mjs --branch preview --platform android ...` (EAS Update) | **pass — Published! (both runtimes)** | Commit `5d639cf`: runtime `0.1.0` update `01a292d9-426e-7ecb-aa3b-add99a6d9788` (group `ba830890-4eef-46cc-8b50-ba3d0b28a910`); runtime `0.2.0` update `01a292db-5b49-7843-9eed-7638d026c6fe` (group `4372acdc-d2fd-494b-9929-3ca812a9cef4`); both branch `preview`, Android bundle hash `HF2imtkcrtQK7sM6xpOiEo-LTPph_gr06…`. Earlier 0.2.0-only update `01a2929c-d2a0-7b5b-8711-e4e50ef38090` and 0.1.0 update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2` also published. |
 | `node scripts/publish-ota.mjs --branch preview ... "Simple chat and faster on-device answers"` | **pass — Published! (both runtimes)** | Commit `caa3723`: runtime `0.1.0` update `01a29328-86aa-7584-bc59-3aa2b1ccd933` (group `7a2069e3-2b08-4f93-8467-6d7594ec889c`); runtime `0.2.0` update `01a2932a-909c-71b8-a212-8d7041488ea5` (group `38461f7d-090d-4beb-a1e5-e10783ec2a3e`); branch `preview`, Android. |
 | `node scripts/publish-ota.mjs --branch preview ... "LocalPilot Vision companion branding and bottom navigation"` | **pass — Published! (both runtimes)** | Commit `89e2a10`: runtime `0.1.0` update `01a29387-225c-7bcd-97d3-08f7e653c9a6` (group `8de085a7-0159-4985-afd2-942b3782a59f`); runtime `0.2.0` update `01a29389-4129-7a5e-867d-dec5fd58de78` (group `b1b459de-115a-45e3-9b3e-27934d96e205`). |
 | `node scripts/publish-ota.mjs --branch preview ... "Capture-first mobile companion redesign"` | **pass — Published! (both runtimes)** | Commit `3af7084`: runtime `0.1.0` update `01a293b5-cc68-73d7-b2cd-cd04c0b2df22` (group `fd71b3b4-f695-4beb-8842-bae278e9f1a8`); runtime `0.2.0` update `01a293b7-e1e1-771c-a417-ac5cc0bbfb76` (group `eb7aa80a-42dd-475b-bcd0-ed18447f8ddf`). |
-| Expo Updates manifest lookup (`GET https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912`, channel `preview`, runtime `0.1.0` and `0.2.0`) | **pass — HTTP 200 for both** | Response header `expo-update-id` matched latest update IDs (`01a293b5-…` / `01a293b7-…`); multipart manifest reported `runtimeVersion` `0.1.0` / `0.2.0`, `branchName: preview` and app name `LocalPilot Vision`. On-device fetch still pending hardware. |
-| `cd apps/mobile && npx expo config --type public --json` | **pass** | Config resolves including `@qvac/sdk/expo-plugin`; linked project ID enables `expo-updates`, `updates` (`ON_LOAD`), `runtimeVersion: { policy: 'appVersion' }`; `AURA_RUNTIME_VERSION=0.1.0` overrides it to `"0.1.0"` for dual-runtime publishing. |
+| `node scripts/publish-ota.mjs --branch preview ... "Android Screen orb with floating screen capture"` | **pass — Published! (all three runtimes)** | Commit `e150b0a`: runtime `0.1.0` update `01a2941a-619b-703d-b594-2adea562e6f0` (group `83093132-e972-4daa-bfa8-b012099c51dd`); runtime `0.2.0` update `01a2941c-6798-713d-8985-ed45abd64bdb` (group `6f6fa530-7695-497b-8bac-bb688d3dca17`); runtime `0.3.0` update `01a2941e-93b1-7e3a-8c37-95c657ce01d6` (group `bed6941f-a2ba-4e92-ac5b-7f6e2c38cc02`). |
+| Expo Updates manifest lookup (`GET https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912`, channel `preview`, runtime `0.1.0`, `0.2.0` and `0.3.0`) | **pass — HTTP 200 for all three** | Response header `expo-update-id` matched latest update IDs (`01a2941a-…` / `01a2941c-…` / `01a2941e-…`); multipart manifest reported `runtimeVersion` `0.1.0` / `0.2.0` / `0.3.0`, `branchName: preview`, groups `83093132-…` / `6f6fa530-…` / `bed6941f-…`, and app name `LocalPilot Vision`. On-device fetch still pending hardware. |
+| `cd apps/mobile && npx expo config --type public --json` | **pass** | Config resolves including `@qvac/sdk/expo-plugin`; linked project ID enables `expo-updates`, `updates` (`ON_LOAD`), `runtimeVersion: { policy: 'appVersion' }`; `AURA_RUNTIME_VERSION=0.1.0` overrides it to `"0.1.0"` for compatible-runtime publishing. |
 
 ### Not executed (no hardware/credentials)
 
@@ -35,7 +37,7 @@ claim tests or device checks that did not run.
   sync/handoff, revocation, Edge Function account deletion.
 - 490M fallback benchmark.
 - Live packaged `electron-updater` download/install from a hosted feed and real on-device QVAC model-cache persistence.
-- Receiving/applying the published EAS Update on a physical device (no device attached); the update was published successfully to the `preview` branch for both runtime `0.1.0` and `0.2.0`, and the EAS manifest endpoint served it (HTTP 200) for both.
+- Receiving/applying the published EAS Update on a physical device (no device attached); the latest Screen orb update was published successfully to the `preview` branch for runtime `0.1.0`, `0.2.0` and `0.3.0`, and the EAS manifest endpoint served it (HTTP 200) for all three. On-device Screen orb permissions, overlay rendering/tap/drag, frame capture and automatic analysis are likewise unverified on hardware.
 
 A protocol for these is in §7.
 
@@ -170,8 +172,14 @@ MediaProjection capture + notification stop action). Executed checks:
   lint and JS bundle build pass.
 - `cd apps/mobile && npx expo export --platform android` — **pass (exit 0)**:
   1150 modules bundled to a 19 MB Hermes bundle + 390 KB `Ionicons.ttf`.
-- EAS preview APK build and triple-runtime OTA publish results are recorded in
-  §1 and `docs/UPDATES.md` after the build finishes.
+- EAS preview APK **0.3.0 Screen orb** FINISHED (`6feebb7d-159a-4497-a510-65c8468cffde`,
+  208 MB APK at `artifacts/aura-preview-0.3.0.apk`, SHA-256
+  `56a31f900ada1d08b57a7a5a24a09b00ebe1cf85d6eb557f3744efc209119619`); `aapt2`
+  verified versionCode 3/versionName 0.3.0 and the new permissions,
+  `AuraScreenOrbService` (`foregroundServiceType=0x20` = mediaProjection) and
+  `ScreenOrbActionReceiver` inside the APK. Triple-runtime OTA publish (commit
+  `e150b0a`) succeeded for runtimes `0.1.0`, `0.2.0` and `0.3.0` and manifest
+  lookup returned HTTP 200 for all three (details in §1 and `docs/UPDATES.md`).
 
 **Not verified here:** installing/launching the `0.3.0` APK on a physical
 Android phone, granting the actual overlay/notification/MediaProjection
@@ -353,6 +361,11 @@ in this environment.
    URL and shows "Shared"; verify revoking the phone blocks sync.
 7. Verify tokens survive app restart (SecureStore) and check no plaintext token
    in app logs.
+8. Screen orb (0.3.0 APK): complete the manual checklist in
+   `docs/SCREEN_ORB.md` §4 — allow Display over other apps, turn on the orb,
+   grant Android screen capture, tap the orb over another app, confirm the
+   resulting `Screen scan` session runs locally and excludes the orb, drag it,
+   follow up, then turn it off from the notification and Settings.
 
 **B. Windows desktop**
 
