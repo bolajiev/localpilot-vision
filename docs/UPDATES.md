@@ -314,6 +314,18 @@ Using the supplied Expo token (`lintonsui`, never committed):
     (no device attached). This update also cuts mobile vision tokens 1024→512,
     max output tokens 640→160, follow-up history 10 msgs/5000 chars→2/1200
     (zero history for a new photo), and adds a <60-word answer instruction.
+- **LocalPilot Vision companion branding + integrated bottom navigation
+  published** (commit `89e2a10`, 2026-12-20; same dual-runtime publisher):
+  - runtime `0.1.0`: Android update `01a29387-225c-7bcd-97d3-08f7e653c9a6`,
+    group `8de085a7-0159-4985-afd2-942b3782a59f`, manifest
+    <https://u.expo.dev/update/01a29387-225c-7bcd-97d3-08f7e653c9a6>.
+  - runtime `0.2.0`: Android update `01a29389-4129-7a5e-867d-dec5fd58de78`,
+    group `b1b459de-115a-45e3-9b3e-27934d96e205`, manifest
+    <https://u.expo.dev/update/01a29389-4129-7a5e-867d-dec5fd58de78>.
+  - Manifest lookup returned HTTP 200 for both runtimes with the matching
+    `expo-update-id`; both manifests report app name `LocalPilot Vision`,
+    channel branch `preview`. On-device download/reload remains pending
+    hardware.
 
 ### Earlier EAS cloud results (2026-12-19 — 0.1.0)
 

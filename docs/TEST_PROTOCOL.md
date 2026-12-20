@@ -21,7 +21,8 @@ claim tests or device checks that did not run.
 | `eas init` / `eas build -p android --profile preview` (EAS cloud) | **pass — build FINISHED** | UI release 0.2.0: build `b2790e80-27b4-44f8-9bfd-e055262d4206` (2026-12-20T08:37:54Z), 208 MB APK at `artifacts/aura-preview-0.2.0.apk`, SHA-256 `c3de45c5…f5cf8e`; includes safe-area-context native lib + Ionicons. Earlier 0.1.0 build `5dda86e8-5767-4b5a-adda-963fc6d90926` (207 MB) also FINISHED. |
 | `node scripts/publish-ota.mjs --branch preview --platform android ...` (EAS Update) | **pass — Published! (both runtimes)** | Commit `5d639cf`: runtime `0.1.0` update `01a292d9-426e-7ecb-aa3b-add99a6d9788` (group `ba830890-4eef-46cc-8b50-ba3d0b28a910`); runtime `0.2.0` update `01a292db-5b49-7843-9eed-7638d026c6fe` (group `4372acdc-d2fd-494b-9929-3ca812a9cef4`); both branch `preview`, Android bundle hash `HF2imtkcrtQK7sM6xpOiEo-LTPph_gr06…`. Earlier 0.2.0-only update `01a2929c-d2a0-7b5b-8711-e4e50ef38090` and 0.1.0 update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2` also published. |
 | `node scripts/publish-ota.mjs --branch preview ... "Simple chat and faster on-device answers"` | **pass — Published! (both runtimes)** | Commit `caa3723`: runtime `0.1.0` update `01a29328-86aa-7584-bc59-3aa2b1ccd933` (group `7a2069e3-2b08-4f93-8467-6d7594ec889c`); runtime `0.2.0` update `01a2932a-909c-71b8-a212-8d7041488ea5` (group `38461f7d-090d-4beb-a1e5-e10783ec2a3e`); branch `preview`, Android. |
-| Expo Updates manifest lookup (`GET https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912`, channel `preview`, runtime `0.1.0` and `0.2.0`) | **pass — HTTP 200 for both** | Response header `expo-update-id` matched the latest update IDs (`01a29328-…` / `01a2932a-…`); multipart manifest reported `runtimeVersion` `0.1.0` / `0.2.0` and `branchName: preview`. On-device fetch still pending hardware. |
+| `node scripts/publish-ota.mjs --branch preview ... "LocalPilot Vision companion branding and bottom navigation"` | **pass — Published! (both runtimes)** | Commit `89e2a10`: runtime `0.1.0` update `01a29387-225c-7bcd-97d3-08f7e653c9a6` (group `8de085a7-0159-4985-afd2-942b3782a59f`); runtime `0.2.0` update `01a29389-4129-7a5e-867d-dec5fd58de78` (group `b1b459de-115a-45e3-9b3e-27934d96e205`). |
+| Expo Updates manifest lookup (`GET https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912`, channel `preview`, runtime `0.1.0` and `0.2.0`) | **pass — HTTP 200 for both** | Response header `expo-update-id` matched latest update IDs (`01a29387-…` / `01a29389-…`); multipart manifest reported `runtimeVersion` `0.1.0` / `0.2.0`, `branchName: preview` and app name `LocalPilot Vision`. On-device fetch still pending hardware. |
 | `cd apps/mobile && npx expo config --type public --json` | **pass** | Config resolves including `@qvac/sdk/expo-plugin`; linked project ID enables `expo-updates`, `updates` (`ON_LOAD`), `runtimeVersion: { policy: 'appVersion' }`; `AURA_RUNTIME_VERSION=0.1.0` overrides it to `"0.1.0"` for dual-runtime publishing. |
 
 ### Not executed (no hardware/credentials)
@@ -222,7 +223,7 @@ The Expo token supplied by the user (account `lintonsui`) was used through
   inference budget (`ctxSize` 4096, `imageMaxTokens` 512, `predict` 160,
   follow-up history 2 messages / 1200 chars, none for a new photo). `npm run
   verify` passed: 13 files / 106 tests. New screenshots: `docs/ui-audit/simplified/`.
-- **2026-12-20 — LocalPilot Vision desktop control centre (commit pending):**
+- **2026-12-20 — LocalPilot Vision desktop control centre (commit `89e2a10`):**
   Electron shell replaced with control rail + task stage rail + screen context
   cache + structured result + activity feed + History view; added real
   `capture:observe` change detection/cache and compact window mode via
@@ -230,8 +231,10 @@ The Expo token supplied by the user (account `lintonsui`) was used through
   checks under Xvfb; `npm run test` passed **13 files / 106 tests**; screenshots:
   `evaluation/outputs/desktop-{control,result,history,compact,settings,light}.png`.
   Mobile companion wording/navigation updated (same LocalPilot Vision brand and
-  integrated bottom bar); Windows-native visual/hotkey/IME verification remains
-  pending a Windows host.
+  integrated bottom bar), and published via dual-runtime OTA (runtime `0.1.0`
+  update `01a29387-225c-7bcd-97d3-08f7e653c9a6`; runtime `0.2.0` update
+  `01a29389-4129-7a5e-867d-dec5fd58de78`; manifest endpoint HTTP 200 for both).
+  Windows-native visual/hotkey/IME verification remains pending a Windows host.
   Published to runtime `0.1.0` and `0.2.0` via `scripts/publish-ota.mjs` (see
   `docs/UPDATES.md` for update IDs).
 - **2026-12-20 — redesigned UI + OTA compatibility:** preview APK `0.2.0`

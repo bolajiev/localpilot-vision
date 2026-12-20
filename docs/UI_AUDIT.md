@@ -12,6 +12,9 @@ Rendered evidence (final build `0.2.0`):
   Welcome, Conversation and Settings.
 - [`ui-audit/screens/`](ui-audit/screens/) — 23 screenshots at 390×844 @2x
   (780×1688 PNG) from the initial redesign pass.
+- Note: earlier mobile screenshots label the product AURA; visible mobile copy was
+  later aligned to LocalPilot Vision with the same layout and an integrated
+  bottom tab bar in commit `89e2a10`.
 - [`ui-audit/simplified/`](ui-audit/simplified/) — 10 screenshots from the
   everyday-user simplification follow-up: Welcome, Chats empty/list, Chat
   empty/photo-ready/answer/streaming, Settings, Settings loading, and the
