@@ -2,14 +2,14 @@
     "expo": {
         "name": "LocalPilot Vision",
         "slug": "aura",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "orientation": "portrait",
         "userInterfaceStyle": "dark",
         "scheme": "aura",
         "newArchEnabled": true,
         "android": {
             "package": "io.aura.visualassistant",
-            "versionCode": 2,
+            "versionCode": 3,
             "permissions": [
                 "CAMERA"
             ],
@@ -50,7 +50,8 @@
             "aura": {
                 "otaRuntimes": [
                     "0.1.0",
-                    "0.2.0"
+                    "0.2.0",
+                    "0.3.0"
                 ]
             }
         },

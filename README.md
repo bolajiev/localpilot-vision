@@ -58,6 +58,17 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
   composer; History shows thumbnails + result snippets. Desktop linking opens
   the QR scanner directly for signed-in configured devices. See
   [docs/MOBILE_COMPANION.md](docs/MOBILE_COMPANION.md).
+- **Android Screen orb** — a real floating Shazam-style bubble over other apps:
+  allow **Display over other apps**, allow Android screen capture once, leave
+  LocalPilot Vision, then tap the draggable monochrome orb while viewing any
+  app. It removes the orb before grabbing one fresh frame, opens a new **Screen
+  scan** session and explains that screen locally with VisionPsy2; follow-up
+  questions use the existing bottom sheet. Setup, status and **Turn off** live
+  in **Assistant / Settings → Screen orb** and the persistent notification. This
+  is a new native module + foreground service (`mediaProjection`), so it needs
+  the `0.3.0` APK; older OTA binaries still load the UI safely with an honest
+  “not available in this build” note. See
+  [docs/SCREEN_ORB.md](docs/SCREEN_ORB.md).
 - **Desktop control centre** — the Electron app is no longer laid out as a chat
   window. It now has a control rail (Control Centre, Activity, Conversations,
   linked phone, Handoff inbox, Settings), an active-task stage rail
@@ -264,11 +275,11 @@ in with your Expo account/token, then `npm run eas:build:preview -w @aura/mobile
 for a new native binary. Publish JS/UI-only changes with
 `npm run eas:update:preview -w @aura/mobile`: it publishes the current bundle
 to every compatible installed runtime in `apps/mobile/app.json`
-(`expo.extra.aura.otaRuntimes`: `0.1.0` and `0.2.0` today), so both existing
-0.1.0 preview installs and the new 0.2.0 APK receive updates over the air
-without reinstalling. Native dependency changes still need a new build +
-bumped app version and removing incompatible runtimes from that list. Full
-guide: [docs/UPDATES.md](docs/UPDATES.md).
+(`expo.extra.aura.otaRuntimes`: `0.1.0`, `0.2.0` and `0.3.0` today), so existing
+compatible installs receive JS/UI updates over the air without reinstalling;
+the `0.3.0` APK adds the native Screen orb module. Native dependency changes
+still need a new build + bumped app version and removing incompatible runtimes
+from that list. Full guide: [docs/UPDATES.md](docs/UPDATES.md).
 
 **Verified so far:** the 0.2.0 **EAS preview APK build finished successfully**
 (build `b2790e80-27b4-44f8-9bfd-e055262d4206`, 208 MB arm64 APK with the QVAC
@@ -364,6 +375,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 ## Documentation
 
 - [docs/HACKATHON.md](docs/HACKATHON.md) — VisionPsy Hackathon track alignment, judging map, demo script, submission checklist
+- [docs/SCREEN_ORB.md](docs/SCREEN_ORB.md) — Android floating Screen orb + MediaProjection capture, permissions, rendered setup/result screens and phone checklist
 - [docs/MOBILE_COMPANION.md](docs/MOBILE_COMPANION.md) — capture-first mobile companion redesign, structured session cards, follow-up sheet and RN Web renders
 - [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md) — LocalPilot Vision desktop control-centre redesign, screen-awareness cache, compact mode, linking, verification
 - [docs/UI_AUDIT.md](docs/UI_AUDIT.md) — mobile UI/UX audit, monochrome design system, before/after screenshots, motion and accessibility

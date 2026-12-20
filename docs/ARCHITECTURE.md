@@ -115,7 +115,14 @@ unpacked from asar. `electron-updater` is bundled into the main process bundle.
   Assistant / History / Settings via the integrated `BottomTabs`; a `session`
   view opens a structured capture/result session, and `devices` is a back-
   navigable `Desktop link` sub-screen (with Android hardware-back handling).
-  Onboarding (`WelcomeScreen`) precedes the tabs. All styling comes from
+  Onboarding (`WelcomeScreen`) precedes the tabs. The Android `0.3.0` build also
+  mounts the local Expo module `modules/aura-screen-orb` (`AuraScreenOrbModule`,
+  foreground `AuraScreenOrbService` with `foregroundServiceType="mediaProjection"`,
+  canvas `OrbOverlayView`, notification stop receiver) so a floating monochrome
+  orb can capture one screen frame on tap and launch a fresh `Screen scan`
+  session (`services/screen-orb.ts`, `hooks/useScreenOrb.ts`,
+  `components/ScreenOrbSheet.tsx`). JS loads the native module optionally so
+  older OTA binaries keep working. See `docs/SCREEN_ORB.md`. All styling comes from
   `src/theme.ts` (monochrome type ramp, 4-pt spacing, radii, motion, elevation)
   and the primitives in `src/components/ui.tsx` (AppText, AppButton, IconButton,
   Group/Row lists, BottomSheet/ConfirmSheet, ProgressBar, ToastStack) with
@@ -150,7 +157,7 @@ unpacked from asar. `electron-updater` is bundled into the main process bundle.
   EAS, and `eas.json` defines preview (APK) and production (AAB) profiles.
   `scripts/publish-ota.mjs` publishes the current committed JS bundle once per
   compatible runtime listed in `app.json` (`expo.extra.aura.otaRuntimes`:
-  `0.1.0` and `0.2.0`); `AURA_RUNTIME_VERSION` overrides the target runtime for
+  `0.1.0`, `0.2.0` and `0.3.0`); `AURA_RUNTIME_VERSION` overrides the target runtime for
   each publish. The QVAC model cache lives under `Paths.document` and survives
   OTA JS updates.
 - **Pairing** scans an `aura://pair?...` QR payload that carries only a

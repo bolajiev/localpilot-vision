@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Image, ScrollView, StyleSheet, View } from 'react-native'
+import { Image, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
 import type { Attachment, CapabilityPreset, Message } from '@aura/schemas'
 import { colors, layout, radii, spacing } from '../theme'
@@ -15,13 +15,21 @@ export function AssistantScreen({
   onStartSession,
   onOpenSession,
   onOpenHistory,
-  onOpenDevices
+  onOpenDevices,
+  orbActive,
+  orbSupported,
+  orbOverlayPermission,
+  onOpenScreenOrb
 }: {
   aura: AuraMobileController
   onStartSession: (preset: CapabilityPreset, capture: 'camera' | 'library') => void
   onOpenSession: (conversationId: string) => void
   onOpenHistory: () => void
   onOpenDevices: () => void
+  orbActive: boolean
+  orbSupported: boolean
+  orbOverlayPermission: boolean
+  onOpenScreenOrb: () => void
 }) {
   const insets = useSafeAreaInsets()
   const [preset, setPreset] = useState<CapabilityPreset>('understand')
@@ -131,6 +139,39 @@ export function AssistantScreen({
           />
         </View>
       </View>
+
+      {Platform.OS === 'android' || orbSupported ? (
+        <View style={styles.orbPanel}>
+          <View style={[styles.orbMark, orbActive ? styles.orbMarkActive : null]}>
+            <View style={styles.orbMarkRing}>
+              <Icon name="scan-outline" size={20} color={c.text} />
+            </View>
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+            <View style={styles.orbTitleRow}>
+              <AppText variant="headline">Screen orb</AppText>
+              {orbActive ? (
+                <AppText variant="caption" tone="secondary" style={styles.orbStatus}>
+                  ON
+                </AppText>
+              ) : null}
+            </View>
+            <AppText variant="footnote">
+              {orbActive
+                ? 'Tap the floating orb over any app to explain that screen.'
+                : orbSupported
+                  ? 'Scan other apps with one tap using a floating button.'
+                  : 'Available in the latest Android app build.'}
+            </AppText>
+          </View>
+          <AppButton
+            label={orbActive ? 'On' : orbOverlayPermission ? 'Turn on' : 'Set up'}
+            variant="secondary"
+            size="sm"
+            onPress={onOpenScreenOrb}
+          />
+        </View>
+      ) : null}
 
       <View style={styles.linkPanel}>
         <View style={styles.linkMark}>
@@ -256,6 +297,48 @@ const styles = StyleSheet.create({
   },
   presetBlock: { gap: spacing.sm },
   captureActions: { flexDirection: 'row', gap: spacing.sm },
+  orbPanel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radii.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle,
+    backgroundColor: c.surface
+  },
+  orbMark: {
+    width: 46,
+    height: 46,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.surfaceSunken,
+    borderWidth: 1,
+    borderColor: c.borderStrong
+  },
+  orbMarkActive: {
+    borderColor: c.text,
+    backgroundColor: c.surfaceRaised
+  },
+  orbMarkRing: {
+    width: 32,
+    height: 32,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: c.borderSubtle
+  },
+  orbTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm
+  },
+  orbStatus: {
+    letterSpacing: 0.6,
+    color: c.text
+  },
   linkPanel: {
     flexDirection: 'row',
     alignItems: 'center',

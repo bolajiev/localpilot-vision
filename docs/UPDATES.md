@@ -37,7 +37,10 @@ both the Android app and the desktop app.
     can be published to an older installed binary's runtime (for example
     `0.1.0`) while app builds continue to use the `appVersion` policy.
 - `apps/mobile/app.json` → `expo.extra.aura.otaRuntimes` lists every installed
-  binary runtime the current JS bundle safely supports: `["0.1.0", "0.2.0"]`.
+  binary runtime the current JS bundle safely supports: `["0.1.0", "0.2.0", "0.3.0"]`.
+  `0.3.0` adds the native Screen orb module/permissions (new APK required for
+  the orb); `0.1.0` and `0.2.0` remain listed because JS loads the module
+  optionally and the orb sheet reports “not available in this build”.
 - `apps/mobile/scripts/publish-ota.mjs` is wired to
   `npm run eas:update:preview -w @aura/mobile` and
   `npm run eas:update:production -w @aura/mobile`. It publishes the same
@@ -110,13 +113,14 @@ npm run eas:update:production -w @aura/mobile
 ```
 
 The script publishes the current JS bundle once to each runtime listed in
-`app.json` `expo.extra.aura.otaRuntimes` (`0.1.0` and `0.2.0` today). Installed
+`app.json` `expo.extra.aura.otaRuntimes` (`0.1.0`, `0.2.0` and `0.3.0` today). Installed
 preview/production builds with a matching `runtimeVersion` pick up the update
 on next launch (`ON_LOAD`) or when the user taps **Check for updates** in
 Settings → **App updates (over the air)** and then **Reload to apply update**.
-That means an existing 0.1.0 preview install and a new 0.2.0 preview install both
-receive the redesigned bundle; no new APK is required for JS/UI/copy/logic
-changes.
+That means existing 0.1.0/0.2.0 preview installs and a new 0.3.0 preview install
+receive compatible JS/UI/copy/logic changes; no new APK is required for JS/UI
+changes after installing 0.3.0. Native features such as the floating Screen orb
+still require the 0.3.0 APK (its optional-module guard keeps older binaries safe).
 
 **What OTA can and cannot change**
 

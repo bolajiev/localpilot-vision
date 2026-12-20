@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler, DevSettings, StyleSheet, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider, useSafeAreaInsets } from './src/components/safe-area'
@@ -14,6 +14,10 @@ import { HistoryScreen } from './src/screens/HistoryScreen'
 import { SessionScreen } from './src/screens/SessionScreen'
 import { DevicesScreen } from './src/screens/DevicesScreen'
 import { SettingsScreen } from './src/screens/SettingsScreen'
+import { ScreenOrbSheet } from './src/components/ScreenOrbSheet'
+import { useScreenOrb } from './src/hooks/useScreenOrb'
+import { consumePendingScreenScan } from './src/services/screen-orb'
+import type { ScreenOrbController } from './src/hooks/useScreenOrb'
 import type { TabKey } from './src/types'
 
 const c = colors
@@ -59,7 +63,9 @@ function TabsHome({
   onTabChange,
   onOpenSession,
   onStartSession,
-  onOpenDevices
+  onOpenDevices,
+  orb,
+  onOpenScreenOrb
 }: {
   aura: AuraMobileController
   tab: TabKey
@@ -67,6 +73,8 @@ function TabsHome({
   onOpenSession: (conversationId: string, fromTab: TabKey) => void
   onStartSession: (preset: CapabilityPreset, capture: 'camera' | 'library') => void
   onOpenDevices: (fromTab: TabKey, openScanner?: boolean) => void
+  orb: ScreenOrbController
+  onOpenScreenOrb: () => void
 }) {
   const handoffCount =
     aura.auth.status === 'signed_in'
@@ -84,6 +92,10 @@ function TabsHome({
             onOpenDevices={() =>
               onOpenDevices('assistant', Boolean(aura.syncConfigured && aura.auth.status === 'signed_in'))
             }
+            orbActive={orb.orbActive}
+            orbSupported={orb.supported}
+            orbOverlayPermission={orb.overlayPermission}
+            onOpenScreenOrb={onOpenScreenOrb}
           />
         ) : tab === 'history' ? (
           <HistoryScreen
@@ -92,7 +104,13 @@ function TabsHome({
             onOpenAssistant={() => onTabChange('assistant')}
           />
         ) : (
-          <SettingsScreen aura={aura} onOpenDevices={() => onOpenDevices('settings', false)} />
+          <SettingsScreen
+            aura={aura}
+            onOpenDevices={() => onOpenDevices('settings', false)}
+            onOpenScreenOrb={onOpenScreenOrb}
+            orbActive={orb.orbActive}
+            orbSupported={orb.supported}
+          />
         )}
       </View>
       <BottomTabs active={tab} onChange={onTabChange} handoffCount={handoffCount} />
@@ -102,7 +120,35 @@ function TabsHome({
 
 function AppContent() {
   const aura = useAuraMobile()
+  const orb = useScreenOrb()
   const [nav, setNav] = useState<NavState>({ view: 'tabs', tab: 'assistant' })
+  const [orbSheetOpen, setOrbSheetOpen] = useState(false)
+  const scanConsumeBusyRef = useRef(false)
+
+  // The floating orb launches this activity after saving one screenshot. Consume
+  // it once the store is ready, create a fresh screen session and analyse it.
+  useEffect(() => {
+    if (!orb.supported || !orb.appActive || aura.loading || !aura.data || aura.activeRun) return
+    if (scanConsumeBusyRef.current) return
+    scanConsumeBusyRef.current = true
+    void consumePendingScreenScan()
+      .then((pending) => {
+        if (!pending) return
+        const id = aura.startScreenScan(pending)
+        if (id) {
+          setOrbSheetOpen(false)
+          setNav({ view: 'session', conversationId: id, returnTab: 'assistant' })
+        } else {
+          aura.pushToast('warning', 'Screen scan could not start. Try tapping the orb again.')
+        }
+      })
+      .catch(() => {
+        aura.pushToast('error', 'Could not open the screen capture. Try tapping the orb again.')
+      })
+      .finally(() => {
+        scanConsumeBusyRef.current = false
+      })
+  }, [orb.signal, orb.supported, orb.appActive, aura.loading, aura.data, aura.activeRun])
 
   const goBackToTabs = useCallback(() => {
     setNav((previous) =>
@@ -191,8 +237,11 @@ function AppContent() {
           onOpenSession={openConversation}
           onStartSession={(preset, capture) => startSession(preset, capture)}
           onOpenDevices={(fromTab, openScanner) => openDevices(fromTab, openScanner)}
+          orb={orb}
+          onOpenScreenOrb={() => setOrbSheetOpen(true)}
         />
       )}
+      <ScreenOrbSheet visible={orbSheetOpen} orb={orb} onClose={() => setOrbSheetOpen(false)} />
       <ToastStack toasts={aura.toasts} onDismiss={aura.dismissToast} />
     </View>
   )

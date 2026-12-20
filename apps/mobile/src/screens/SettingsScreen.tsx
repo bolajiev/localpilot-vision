@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Switch, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, Switch, View } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
 import { isAuraError } from '@aura/core'
 import { colors, layout, radii, spacing } from '../theme'
@@ -16,6 +16,7 @@ import { Icon } from '../components/icon'
 import {
   AppButton,
   AppText,
+  Badge,
   Banner,
   ConfirmSheet,
   Group,
@@ -27,7 +28,7 @@ import {
 } from '../components/ui'
 
 const c = colors
-const APP_VERSION = '0.2.0'
+const APP_VERSION = '0.3.0'
 
 function errorText(error: unknown, fallback: string): string {
   if (isAuraError(error)) return error.userMessage
@@ -35,7 +36,19 @@ function errorText(error: unknown, fallback: string): string {
   return fallback
 }
 
-export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileController; onOpenDevices: () => void }) {
+export function SettingsScreen({
+  aura,
+  onOpenDevices,
+  onOpenScreenOrb,
+  orbActive,
+  orbSupported
+}: {
+  aura: AuraMobileController
+  onOpenDevices: () => void
+  onOpenScreenOrb: () => void
+  orbActive: boolean
+  orbSupported: boolean
+}) {
   const insets = useSafeAreaInsets()
   const [clearOpen, setClearOpen] = useState(false)
   const [clearBusy, setClearBusy] = useState(false)
@@ -149,6 +162,31 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
             ) : null}
           </Group>
         </View>
+
+        {Platform.OS === 'android' || orbSupported ? (
+          <View style={{ gap: spacing.sm }}>
+            <SectionHeader title="Screen orb" />
+            <Group>
+              <Row onPress={onOpenScreenOrb} accessibilityLabel="Screen orb settings">
+                <View style={styles.leadingMark}>
+                  <Icon name="scan-outline" size={20} color={c.text} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+                  <AppText variant="headline">{orbActive ? 'Screen orb is on' : 'Screen orb'}</AppText>
+                  <AppText variant="footnote">
+                    {orbActive
+                      ? 'Tap the floating button over any app to scan that screen.'
+                      : orbSupported
+                        ? 'Turn on a floating scan button for other apps.'
+                        : 'Available in the latest Android app build.'}
+                  </AppText>
+                </View>
+                {orbSupported ? <Badge label={orbActive ? 'ON' : 'OFF'} tone={orbActive ? 'local' : 'muted'} /> : null}
+                <Icon name="chevron-forward" size={17} color={c.textFaint} />
+              </Row>
+            </Group>
+          </View>
+        ) : null}
 
         <View style={{ gap: spacing.sm }}>
           <SectionHeader title="Devices & sync" />

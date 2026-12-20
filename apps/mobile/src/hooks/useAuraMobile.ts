@@ -39,6 +39,7 @@ import {
   defaultQuestionForPreset
 } from '../lib/vision-config'
 import { getVisionService, isVisionReady, prepareVision, subscribeVisionStatus } from '../services/vision'
+import type { PendingScreenScan } from '../services/screen-orb'
 import {
   clearLocalFiles,
   clearSession,
@@ -73,7 +74,7 @@ import type {
   ToastKind
 } from '../types'
 
-const APP_VERSION = '0.2.0'
+const APP_VERSION = '0.3.0'
 const MAX_IMAGES_PER_QUESTION = 4
 const MAX_QUESTION_LENGTH = 4000
 const ENV_SYNC_URL = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim()
@@ -1020,6 +1021,7 @@ export function useAuraMobile() {
   // --- Drafts + sending ------------------------------------------------------
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const draftsRef = useRef<Record<string, Draft>>({})
+  const sendInFlightRef = useRef(false)
 
   const commitDrafts = useCallback((updater: (previous: Record<string, Draft>) => Record<string, Draft>) => {
     const next = updater(draftsRef.current)
@@ -1127,6 +1129,10 @@ export function useAuraMobile() {
     async (conversationId: string): Promise<boolean> => {
       const snapshot = dataRef.current
       if (!snapshot) return false
+      if (sendInFlightRef.current) {
+        pushToast('warning', 'LocalPilot Vision is still preparing the last image. Wait a moment.')
+        return false
+      }
       if (activeRunRef.current) {
         pushToast('warning', 'LocalPilot Vision is still analysing an image. Wait for it to finish or cancel it.')
         return false
@@ -1148,103 +1154,108 @@ export function useAuraMobile() {
         return false
       }
 
-      const conversationMessages = sortMessages(
-        snapshot.messages.filter((message) => message.conversationId === conversationId)
-      )
-      let imagePaths: string[] = []
-      const persisted: Attachment[] = []
-      if (draft.images.length > 0) {
-        try {
-          for (const pending of draft.images) {
-            persisted.push(await persistImage(pending, conversationId, LOCAL_USER_ID))
+      sendInFlightRef.current = true
+      try {
+        const conversationMessages = sortMessages(
+          snapshot.messages.filter((message) => message.conversationId === conversationId)
+        )
+        let imagePaths: string[] = []
+        const persisted: Attachment[] = []
+        if (draft.images.length > 0) {
+          try {
+            for (const pending of draft.images) {
+              persisted.push(await persistImage(pending, conversationId, LOCAL_USER_ID))
+            }
+          } catch (error) {
+            const createdUris = persisted.map((item) => item.localUri ?? '').filter(Boolean)
+            if (createdUris.length > 0) await deleteLocalFiles(createdUris)
+            pushToast('error', errorInfo(error).message)
+            return false
           }
-        } catch (error) {
-          const createdUris = persisted.map((item) => item.localUri ?? '').filter(Boolean)
-          if (createdUris.length > 0) await deleteLocalFiles(createdUris)
-          pushToast('error', errorInfo(error).message)
+          imagePaths = persisted.map((item) => item.localUri ?? '').filter(Boolean)
+        } else {
+          // Follow-up questions reuse the most recent locally attached image(s).
+          for (let index = conversationMessages.length - 1; index >= 0 && imagePaths.length === 0; index -= 1) {
+            const message = conversationMessages[index]
+            if (!message || message.role !== 'user') continue
+            const paths = (message.attachmentIds ?? [])
+              .map((id) => snapshot.attachments.find((attachment) => attachment.id === id)?.localUri)
+              .filter((value): value is string => Boolean(value))
+            if (paths.length > 0) imagePaths = paths
+          }
+        }
+        if (imagePaths.length === 0) {
+          pushToast('warning', 'Add, capture, or pick an image before asking LocalPilot Vision.')
           return false
         }
-        imagePaths = persisted.map((item) => item.localUri ?? '').filter(Boolean)
-      } else {
-        // Follow-up questions reuse the most recent locally attached image(s).
-        for (let index = conversationMessages.length - 1; index >= 0 && imagePaths.length === 0; index -= 1) {
-          const message = conversationMessages[index]
-          if (!message || message.role !== 'user') continue
-          const paths = (message.attachmentIds ?? [])
-            .map((id) => snapshot.attachments.find((attachment) => attachment.id === id)?.localUri)
-            .filter((value): value is string => Boolean(value))
-          if (paths.length > 0) imagePaths = paths
-        }
-      }
-      if (imagePaths.length === 0) {
-        pushToast('warning', 'Add, capture, or pick an image before asking LocalPilot Vision.')
-        return false
-      }
 
-      // A new photo starts a fresh visual question; only a follow-up reuses the
-      // last exchange, within a tiny text budget so CPU prefill stays fast.
-      const history =
-        draft.images.length > 0
-          ? []
-          : buildModelHistory(conversationMessages, {
-              maxMessages: MOBILE_HISTORY_LIMITS.maxMessages,
-              maxChars: MOBILE_HISTORY_LIMITS.maxChars
-            })
-      const now = new Date().toISOString()
-      const userMessage = createMessage(
-        {
+        // A new photo starts a fresh visual question; only a follow-up reuses the
+        // last exchange, within a tiny text budget so CPU prefill stays fast.
+        const history =
+          draft.images.length > 0
+            ? []
+            : buildModelHistory(conversationMessages, {
+                maxMessages: MOBILE_HISTORY_LIMITS.maxMessages,
+                maxChars: MOBILE_HISTORY_LIMITS.maxChars
+              })
+        const now = new Date().toISOString()
+        const userMessage = createMessage(
+          {
+            conversationId,
+            role: 'user',
+            content: question,
+            preset: conversation.activePreset,
+            ...(persisted.length > 0 ? { attachmentIds: persisted.map((attachment) => attachment.id) } : {})
+          },
+          { id: newId(), userId: LOCAL_USER_ID, deviceId: snapshot.deviceId, now }
+        )
+        const isUntitled =
+          conversation.title === 'New conversation' ||
+          conversation.title === 'New chat' ||
+          conversation.title === 'New capture'
+        const shouldTitle = isUntitled && conversationMessages.length === 0
+        const nextConversation = updateConversation(conversation, {
+          ...(shouldTitle ? { title: deriveConversationTitle(question) } : {}),
+          updatedAt: now
+        })
+
+        update((previous) => ({
+          ...previous,
+          conversations: previous.conversations.map((item) =>
+            item.id === conversationId ? nextConversation : item
+          ),
+          messages: [...previous.messages, userMessage],
+          attachments: [...previous.attachments, ...persisted],
+          settings: { ...previous.settings, onboarded: true }
+        }))
+        clearDraft(conversationId)
+        setRunError(null)
+        void runAnalysis({
           conversationId,
-          role: 'user',
-          content: question,
-          preset: conversation.activePreset,
-          ...(persisted.length > 0 ? { attachmentIds: persisted.map((attachment) => attachment.id) } : {})
-        },
-        { id: newId(), userId: LOCAL_USER_ID, deviceId: snapshot.deviceId, now }
-      )
-      const isUntitled =
-        conversation.title === 'New conversation' ||
-        conversation.title === 'New chat' ||
-        conversation.title === 'New capture'
-      const shouldTitle = isUntitled && conversationMessages.length === 0
-      const nextConversation = updateConversation(conversation, {
-        ...(shouldTitle ? { title: deriveConversationTitle(question) } : {}),
-        updatedAt: now
-      })
-
-      update((previous) => ({
-        ...previous,
-        conversations: previous.conversations.map((item) =>
-          item.id === conversationId ? nextConversation : item
-        ),
-        messages: [...previous.messages, userMessage],
-        attachments: [...previous.attachments, ...persisted],
-        settings: { ...previous.settings, onboarded: true }
-      }))
-      clearDraft(conversationId)
-      setRunError(null)
-      void runAnalysis({
-        conversationId,
-        userMessageId: userMessage.id,
-        question,
-        imagePaths,
-        history,
-        preset: conversation.activePreset
-      })
-      return true
+          userMessageId: userMessage.id,
+          question,
+          imagePaths,
+          history,
+          preset: conversation.activePreset
+        })
+        return true
+      } finally {
+        sendInFlightRef.current = false
+      }
     },
     [clearDraft, pushToast, runAnalysis, update]
   )
 
   // --- Conversation + settings actions ---------------------------------------
   const startConversation = useCallback(
-    (preset: CapabilityPreset): string | null => {
+    (preset: CapabilityPreset, title?: string): string | null => {
       const snapshot = dataRef.current
       if (!snapshot) return null
       const now = new Date().toISOString()
       const created: Conversation = {
         id: newId(),
         userId: LOCAL_USER_ID,
-        title: 'New capture',
+        title: title ?? 'New capture',
         activePreset: preset,
         createdAt: now,
         updatedAt: now,
@@ -1260,6 +1271,32 @@ export function useAuraMobile() {
       return created.id
     },
     [update]
+  )
+
+  const startScreenScan = useCallback(
+    (scan: PendingScreenScan): string | null => {
+      if (!dataRef.current) return null
+      if (activeRunRef.current) {
+        pushToast('warning', 'LocalPilot Vision is still analysing an image. Wait for it to finish or cancel it.')
+        return null
+      }
+      const id = startConversation('work', 'Screen scan')
+      if (!id) return null
+      addPendingImages(id, [
+        {
+          id: newId(),
+          uri: scan.uri,
+          name: scan.name,
+          mimeType: 'image/jpeg',
+          size: scan.size,
+          width: scan.width,
+          height: scan.height
+        }
+      ])
+      void sendMessage(id)
+      return id
+    },
+    [addPendingImages, pushToast, sendMessage, startConversation]
   )
 
   const changePreset = useCallback(
@@ -1461,6 +1498,7 @@ export function useAuraMobile() {
     conversations,
     attachmentMap,
     startConversation,
+    startScreenScan,
     changePreset,
     saveMessageEdit,
     deleteConversation,

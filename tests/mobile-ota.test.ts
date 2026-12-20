@@ -27,7 +27,7 @@ describe('mobile OTA update publishing', () => {
       fallbackToCacheTimeout: 0
     })
     expect(config.runtimeVersion).toEqual({ policy: 'appVersion' })
-    expect(config.extra.aura.otaRuntimes).toEqual(['0.1.0', '0.2.0'])
+    expect(config.extra.aura.otaRuntimes).toEqual(['0.1.0', '0.2.0', '0.3.0'])
   })
 
   it('can publish a compatible JS bundle to an older runtime via AURA_RUNTIME_VERSION', () => {

@@ -28,7 +28,7 @@ describe('mobile everyday-user chat and inference budget', () => {
     expect(MOBILE_HISTORY_LIMITS.maxMessages).toBeLessThanOrEqual(2)
     expect(MOBILE_HISTORY_LIMITS.maxChars).toBeLessThanOrEqual(1200)
     const hook = readFileSync(resolve(ROOT, 'hooks/useAuraMobile.ts'), 'utf8')
-    expect(hook).toContain('draft.images.length > 0\n          ? []\n          : buildModelHistory(conversationMessages')
+    expect(hook).toMatch(/draft\.images\.length > 0\s*\?\s*\[\]\s*:\s*buildModelHistory\(conversationMessages/)
     expect(hook).toContain('MOBILE_HISTORY_LIMITS.maxMessages')
     expect(hook).toContain('MOBILE_HISTORY_LIMITS.maxChars')
     expect(hook).toContain('CONCISE_ANSWER_INSTRUCTION')
