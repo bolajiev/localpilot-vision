@@ -8,9 +8,9 @@ both the Android app and the desktop app.
 
 | Question | Answer |
 | --- | --- |
-| Can we build the Android app with Expo? | **Yes — EAS cloud preview APK builds finish successfully.** The latest **0.3.0 Screen orb** preview build is recorded below (`@lintonsui/aura`): versionCode 3, 208 MB, APK manifest verified with `aapt2`. `eas.json` also defines `production` (AAB). |
-| Can mobile updates ship without rebuilding? | **Yes — verified publishing to EAS**: for JS/UI/copy/prompt changes via **EAS Update** (`expo-updates` + `app.config.js`). The latest Screen orb JS bundle (commit `e150b0a`) is published to the `preview` branch for **runtime `0.1.0`, `0.2.0` and `0.3.0`**; older binaries receive compatible JS through the optional safe-area adapter and optional Screen orb native-module lookup. Settings → **App updates (over the air)** checks/downloads/reloads; `ON_LOAD` checks on launch. Native code/dependency changes still require a new build with a higher app version. |
-| Does the floating Screen orb work without a new build? | **No — it needs the 0.3.0 APK.** `apps/mobile/modules/aura-screen-orb` adds the Android overlay/MediaProjection foreground service, manifest permissions and `ScreenOrbActionReceiver`; the JS handles 0.1.0/0.2.0 gracefully with an honest unavailable notice. After installing 0.3.0, UI/logic changes remain OTA. |
+| Can we build the Android app with Expo? | **Yes — EAS cloud preview APK builds finish successfully.** The latest **0.4.0 Screen orb on-screen result sheet** preview build is recorded below (`@lintonsui/aura`): versionCode 4, 208 MB, APK manifest verified with `aapt2`. `eas.json` also defines `production` (AAB). |
+| Can mobile updates ship without rebuilding? | **Yes — verified publishing to EAS**: for JS/UI/copy/prompt changes via **EAS Update** (`expo-updates` + `app.config.js`). The latest 0.4.0 JS/UI bundle is published to the `preview` branch for **runtime `0.1.0`, `0.2.0`, `0.3.0` and `0.4.0`**; older binaries receive compatible JS through the optional safe-area adapter and Screen orb native-module guard. Settings → **App updates (over the air)** checks/downloads/reloads; `ON_LOAD` checks on launch. Native code/dependency changes still require a new build with a higher app version. |
+| Does the floating Screen orb / on-screen answer sheet need a new build? | **Yes — the on-screen answer sheet needs the 0.4.0 APK (versionCode 4).** `ResultOverlayView` + streaming overlay bridge are native; `0.3.0` falls back to opening LocalPilot Vision for the scan; `0.1.0`/`0.2.0` show an honest unavailable notice. After installing 0.4.0, UI/logic changes remain OTA. |
 | Does mobile re-download the model on updates? | No for Android app updates/OTA JS updates: QVAC stores its `.qvac` cache under `Paths.document` (persistent app documents) and OTA replaces only the JS bundle. Uninstalling or clearing app data removes it. |
 | Can PC updates arrive without manual reinstall? | Yes in packaged builds via **electron-updater**: Settings → **App updates (over the air)** check → download → restart & install; optional silent check on launch. This is the desktop equivalent of OTA (the app shell is a signed installer update, not remote HTML). |
 | Does PC re-download the model on updates? | No. Models are no longer bundled in the installer (`extraResources` removed). They download once into `<userData>/models` (verified SHA-256) and app updates replace only the install directory, leaving userData intact. |
@@ -38,10 +38,11 @@ both the Android app and the desktop app.
     can be published to an older installed binary's runtime (for example
     `0.1.0`) while app builds continue to use the `appVersion` policy.
 - `apps/mobile/app.json` → `expo.extra.aura.otaRuntimes` lists every installed
-  binary runtime the current JS bundle safely supports: `["0.1.0", "0.2.0", "0.3.0"]`.
-  `0.3.0` adds the native Screen orb module/permissions (new APK required for
-  the orb); `0.1.0` and `0.2.0` remain listed because JS loads the module
-  optionally and the orb sheet reports “not available in this build”.
+  binary runtime the current JS bundle safely supports:
+  `["0.1.0", "0.2.0", "0.3.0", "0.4.0"]`.
+  `0.3.0` added the native Screen orb module/permissions; `0.4.0` adds the
+  native bottom result sheet and drag-down dismissal. `0.1.0`/`0.2.0` show the
+  orb unavailable notice; `0.3.0` uses the older open-the-app fallback.
 - `apps/mobile/scripts/publish-ota.mjs` is wired to
   `npm run eas:update:preview -w @aura/mobile` and
   `npm run eas:update:production -w @aura/mobile`. It publishes the same
@@ -53,17 +54,21 @@ both the Android app and the desktop app.
   from `apps/mobile/modules/`, no new npm native dependency) providing the
   floating overlay orb and single-consent `MediaProjection` foreground service
   (`AuraScreenOrbService`, `foregroundServiceType="mediaProjection"`,
-  `OrbOverlayView`, `ScreenOrbActionReceiver`). Its manifest adds
-  `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`,
+  `OrbOverlayView`, `ResultOverlayView`, `ScreenOrbActionReceiver`). Its manifest
+  adds `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`,
   `FOREGROUND_SERVICE_MEDIA_PROJECTION` and `POST_NOTIFICATIONS`; app version
-  is `0.3.0` / Android `versionCode 3` (own runtime `0.3.0`). JS loads the
-  native module optionally only on Android (`src/services/screen-orb.ts`), so
-  older binaries still run the bundle and show “Not available in this build”
-  in the Screen orb sheet. Local verification: autolinking lists
+  is `0.4.0` / Android `versionCode 4` (own runtime `0.4.0`). `0.4.0` adds the
+  inline bottom result sheet (`updateResultOverlayAsync`,
+  `consumePendingOpenSessionAsync`, drag-down/chevron dismissal, Copy/Open) so a
+  scan no longer launches the Activity. JS loads the native module optionally
+  only on Android (`src/services/screen-orb.ts`), so older binaries still run
+  the bundle: `0.3.0` uses the open-the-app fallback, `0.1.0`/`0.2.0` show “not
+  available in this build”. Local verification: autolinking lists
   `aura-screen-orb`, `npx expo prebuild --platform android --no-install`
-  succeeds, `./gradlew :aura-screen-orb:compileDebugKotlin` and
-  `:app:processDebugMainManifest` both **BUILD SUCCESSFUL**, and the merged
-  debug manifest contains all permissions plus the service/receiver.
+  succeeds, `./gradlew :aura-screen-orb:compileDebugKotlin` **BUILD SUCCESSFUL**
+  for 0.4.0 (one deprecation warning), earlier
+  `:app:processDebugMainManifest` populated the merged manifest with all
+  permissions plus the service/receiver.
 - `apps/mobile/src/components/safe-area.tsx` is the OTA compatibility seam:
   at module load it checks `TurboModuleRegistry.get('RNCSafeAreaContext')`,
   lazily requires `react-native-safe-area-context` only when the native module
@@ -277,10 +282,33 @@ Executed after these changes:
 - `cd apps/mobile && npx expo export --platform android` — exit 0: Hermes
   bundle (~19 MB) plus `Ionicons.ttf` (390 KB) with `expo-updates` included.
 
-### Live EAS cloud results (2026-12-20 — current release 0.3.0 Screen orb)
+### Live EAS cloud results (2026-12-20 — current release 0.4.0 on-screen result sheet)
 
 Using the supplied Expo token (`lintonsui`, never committed):
 
+- **Preview APK 0.4.0 (Screen orb on-screen result sheet + mobile UI pass)
+  FINISHED** — build `dd11df86-81b2-40df-aebd-b1aac77121b3`, versionName `0.4.0`,
+  versionCode `4`, runtime `0.4.0`, profile `preview`, started
+  `2026-12-20T17:21:18Z`, build duration 526,226 ms (8 m 46 s), finished
+  `2026-12-20T17:30:13Z`; fingerprint `01a29478-dd6b-7b0c-8128-973c84e83d04` /
+  `1eeaea301ce577cc065b8ed5416fc5ca79127065`. Git commit
+  `514091fa6f115cfad3cf4b3f97cc3b9a96d98c3e`.
+  - Artifact: `artifacts/aura-preview-0.4.0.apk` (gitignored), 208 MB
+    (217,205,280 bytes), SHA-256
+    `1a9870bbd6d3f59b43ad5edafb4e83e94497e1afb307c877a3b0524c7124927a`;
+    EAS artifact
+    <https://expo.dev/artifacts/eas/4n193GdEM4rKp8b_vUDo_CltdL5FQrg1j_-rQgVYJ7w.apk>;
+    build page
+    <https://expo.dev/accounts/lintonsui/projects/aura/builds/dd11df86-81b2-40df-aebd-b1aac77121b3>.
+  - APK manifest inspected locally with `aapt2 dump badging` / `xmltree`:
+    package `io.aura.visualassistant`, versionName `0.4.0`, versionCode `4`,
+    targetSdk 36, label `LocalPilot Vision`; permissions include
+    `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`,
+    `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`;
+    `io.aura.visualassistant.screenorb.AuraScreenOrbService` declared with
+    `android:foregroundServiceType=0x20` (`mediaProjection`); non-exported
+    `ScreenOrbActionReceiver` present. On-device install/popup/drag/background
+    inference remains pending hardware (no device attached).
 - **Preview APK 0.3.0 (Android Screen orb) FINISHED** — build
   `6feebb7d-159a-4497-a510-65c8468cffde`, versionName `0.3.0`, versionCode `3`,
   runtime `0.3.0`, profile `preview`, started `2026-12-20T15:25:30Z`, build

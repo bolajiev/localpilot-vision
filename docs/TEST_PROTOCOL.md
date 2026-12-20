@@ -11,15 +11,15 @@ claim tests or device checks that did not run.
 | --- | --- | --- |
 | `npm run lint` | **pass** (0 errors, 0 warnings) | ESLint 9 + typescript-eslint across repo |
 | `npm run typecheck` | **pass** | All packages + desktop + mobile `tsc --noEmit` |
-| `npm run test` | **pass — 14 files, 113/113 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb and desktop control-centre/screen-diff suites |
+| `npm run test` | **pass — 14 files, 115/115 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb and desktop control-centre/screen-diff suites |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
 | `npm run smoke:desktop` | **pass — 16/16 checks** | Electron 39.8.10 built app under Xvfb; control centre, screen-observation cache, compact window mode, history, result, link modal, settings, themes; report + screenshots |
 | `npm run evaluate` | **pass (exit 0)** | Real QVAC VisionPsy2-850M CPU inference, 3 cases, 12 m 12 s |
 | `npm run evaluate -- --dry-run` | **pass** | Prints resolved model paths/settings/prompts, no inference |
-| `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | Latest 0.3.0 Screen orb export: 1150 modules, 19 MB Hermes bundle + 390 KB `Ionicons.ttf`; earlier exports also passed |
-| `./gradlew :aura-screen-orb:compileDebugKotlin` / `:app:processDebugMainManifest` (local) | **pass — BUILD SUCCESSFUL** | Local Expo module Kotlin compiled against SDK 37 / Expo SDK 58; merged debug manifest contains `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`, `AuraScreenOrbService` (`foregroundServiceType="mediaProjection"`), `ScreenOrbActionReceiver` |
-| `eas init` / `eas build -p android --profile preview` (EAS cloud) | **pass — build FINISHED** | Latest 0.3.0 Screen orb release: build `6feebb7d-159a-4497-a510-65c8468cffde` (finished 2026-12-20T15:34:49Z), 208 MB APK at `artifacts/aura-preview-0.3.0.apk`, SHA-256 `56a31f90…9619`; APK manifest verified via `aapt2`. Earlier 0.2.0 build `b2790e80-27b4-44f8-9bfd-e055262d4206` and 0.1.0 build `5dda86e8-5767-4b5a-adda-963fc6d90926` also FINISHED. |
+| `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | Latest 0.4.0 export: 1150 modules, 19 MB Hermes bundle + 390 KB `Ionicons.ttf`; earlier exports also passed |
+| `./gradlew :aura-screen-orb:compileDebugKotlin` / `:app:processDebugMainManifest` (local) | **pass — BUILD SUCCESSFUL** | Latest 0.4.0 Kotlin compile includes `ResultOverlayView` (one deprecation warning for `announceForAccessibility`); merged debug manifest contains `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`, `AuraScreenOrbService` (`foregroundServiceType="mediaProjection"`), `ScreenOrbActionReceiver` |
+| `eas init` / `eas build -p android --profile preview` (EAS cloud) | **pass — build FINISHED** | Latest 0.4.0 Screen orb on-screen result sheet release: build `dd11df86-81b2-40df-aebd-b1aac77121b3` (finished 2026-12-20T17:30:13Z), 208 MB APK at `artifacts/aura-preview-0.4.0.apk`, SHA-256 `1a9870bb…927a`, targetSdk 36; APK manifest verified via `aapt2`. Earlier 0.3.0 `6feebb7d-159a-4497-a510-65c8468cffde`, 0.2.0 and 0.1.0 builds also FINISHED. |
 | `node scripts/publish-ota.mjs --branch preview --platform android ...` (EAS Update) | **pass — Published! (both runtimes)** | Commit `5d639cf`: runtime `0.1.0` update `01a292d9-426e-7ecb-aa3b-add99a6d9788` (group `ba830890-4eef-46cc-8b50-ba3d0b28a910`); runtime `0.2.0` update `01a292db-5b49-7843-9eed-7638d026c6fe` (group `4372acdc-d2fd-494b-9929-3ca812a9cef4`); both branch `preview`, Android bundle hash `HF2imtkcrtQK7sM6xpOiEo-LTPph_gr06…`. Earlier 0.2.0-only update `01a2929c-d2a0-7b5b-8711-e4e50ef38090` and 0.1.0 update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2` also published. |
 | `node scripts/publish-ota.mjs --branch preview ... "Simple chat and faster on-device answers"` | **pass — Published! (both runtimes)** | Commit `caa3723`: runtime `0.1.0` update `01a29328-86aa-7584-bc59-3aa2b1ccd933` (group `7a2069e3-2b08-4f93-8467-6d7594ec889c`); runtime `0.2.0` update `01a2932a-909c-71b8-a212-8d7041488ea5` (group `38461f7d-090d-4beb-a1e5-e10783ec2a3e`); branch `preview`, Android. |
 | `node scripts/publish-ota.mjs --branch preview ... "LocalPilot Vision companion branding and bottom navigation"` | **pass — Published! (both runtimes)** | Commit `89e2a10`: runtime `0.1.0` update `01a29387-225c-7bcd-97d3-08f7e653c9a6` (group `8de085a7-0159-4985-afd2-942b3782a59f`); runtime `0.2.0` update `01a29389-4129-7a5e-867d-dec5fd58de78` (group `b1b459de-115a-45e3-9b3e-27934d96e205`). |
@@ -37,13 +37,13 @@ claim tests or device checks that did not run.
   sync/handoff, revocation, Edge Function account deletion.
 - 490M fallback benchmark.
 - Live packaged `electron-updater` download/install from a hosted feed and real on-device QVAC model-cache persistence.
-- Receiving/applying the published EAS Update on a physical device (no device attached); the latest Screen orb update was published successfully to the `preview` branch for runtime `0.1.0`, `0.2.0` and `0.3.0`, and the EAS manifest endpoint served it (HTTP 200) for all three. On-device Screen orb permissions, overlay rendering/tap/drag, frame capture and automatic analysis are likewise unverified on hardware.
+- Receiving/applying published EAS Updates on a physical device (no device attached); the latest 0.3.0 Screen orb update was published to `0.1.0`/`0.2.0`/`0.3.0` and served HTTP 200; the 0.4.0 publish results are recorded in §1 and `docs/UPDATES.md`. On-device Screen orb permissions, overlay rendering/tap/drag, native result sheet popup/drag/Copy/Open, background inference while the app is paused, frame capture and auto-analysis are likewise unverified on hardware.
 
 A protocol for these is in §7.
 
 ## 2. Automated tests (`npm test`)
 
-113 tests across 14 files, all passing. Tests never call a real model (except the
+115 tests across 14 files, all passing. Tests never call a real model (except the
 evaluation runner) or a real Supabase project; network and native boundaries are
 faked at module/service boundaries, and the real boundaries are verified
 separately by the evaluation runner, SQL static checks, Gradle compilation, and
@@ -60,7 +60,7 @@ Electron smoke.
 | `tests/model-manager.test.ts` | 5 | Desktop model cache: downloads missing GGUFs once into `<userData>/models`, verifies byte size + SHA-256, writes mode 0600, emits progress, reuses cache on a new manager instance (simulated updated launch) without network, reuses dev `.models` without network, env override precedence, corrupt download discarded with friendly `MODEL_LOAD_FAILED`, cancel cleans up and keeps state clean. |
 | `tests/mobile-design-system.test.ts` | 9 | Static mobile design-system invariants: single token entry point, zero hardcoded hex colors, zero raw fontSize/radius literals, no legacy shadows/Touchable*/gradients/raw `<Text>` outside primitives, single shared BottomSheet modal, Ionicons icon family, safe-area provider + accessible tab bar, optional native safe-area adapter for OTA compatibility, AppButton/IconButton/BottomSheet/Toast contracts. |
 | `tests/mobile-ota.test.ts` | 3 | OTA config/publisher invariants: linked EAS project enables `ON_LOAD` updates with `appVersion` policy, `AURA_RUNTIME_VERSION` overrides runtime for older binaries, `app.json` lists all compatible runtimes and the publisher script targets all of them. |
-| `tests/mobile-screen-orb.test.ts` | 7 | Android Screen orb invariants: manifest declares `SYSTEM_ALERT_WINDOW` + foreground-service permissions and a `mediaProjection` service; service starts foreground before `getMediaProjection`, registers the projection callback before `createVirtualDisplay`, hides/removes the orb window before capture, launches `ACTION_SCREEN_SCAN`; module requests overlay/display and system screen-capture consent explicitly, validates cache path; JS loads the native module optionally only on Android; orb capture creates a `Screen scan` (`work`) session and analyses automatically; app version/runtime bumped to `0.3.0`/versionCode 3 with old runtimes still listed. |
+| `tests/mobile-screen-orb.test.ts` | 9 | Android Screen orb/on-screen result invariants: manifest declares overlay + foreground media-projection service; service starts foreground before `getMediaProjection`, registers callback before `createVirtualDisplay`, hides orb before capture, shows the in-place result sheet without launching the Activity; `ResultOverlayView` has real loading/error/complete states, drag-down dismissal, Copy/Open actions, native clipboard and accessibility; module has overlay update/open-session bridge and explicit overlay/notification/capture consent; JS loads native module optionally, streams loading/streaming/complete/error to the sheet, falls back to opening the app on 0.3.0; no Recent results, preset tags or boxed `<Group>` in Assistant/Session/History; 0.4.0/versionCode 4 + four runtimes. |
 | `tests/mobile-ux.test.ts` | 4 | Everyday-user mobile chat/speed budget: concise inference config (`contextSize ≤ 4096`, `imageMaxTokens ≤ 512`, `predict ≤ 160`, <60-word prompt instruction), tiny follow-up history and none for a new photo, photo-only send defaults with plain labels, and no technical model/mode jargon in primary chat screens. |
 | `tests/desktop-app.test.tsx` | 2 | Full jsdom `App` flow with mock `window.aura`: Control Centre → switch to Read preset → attach image → send → simulated failure shows error/run recorded failed → Try again → complete answer with model/duration metadata → human edit preserving original → persisted store retains edit + original + successful run. New test covers real screen observation states (`New screen content captured` → `Unchanged · cached context reused`), cached image reuse and photo-only send enablement. |
 | `tests/screen-diff.test.ts` | 3 | Pure screen-change signature tests: 16×16 BGRA luminance signature length, identical-frame zero difference, large visual change flagged, small pixel noise ignored, malformed/mismatched signatures and bitmap validation. |
@@ -141,52 +141,53 @@ arrive. `npm run typecheck -w @aura/mobile`, `npm run lint`, and mobile
 Vitest suites pass. This is a rendered component check, not a native device
 test.
 
-### Mobile Screen orb verification (native compile + RN Web harness)
+### Mobile Screen orb + on-screen result sheet verification (native compile + RN Web harness)
 
-The `0.3.0` Android release adds the local Expo module
-`apps/mobile/modules/aura-screen-orb` (floating overlay orb + single-frame
-MediaProjection capture + notification stop action). Executed checks:
+The `0.4.0` Android release keeps the local Expo module
+`apps/mobile/modules/aura-screen-orb` and adds the native bottom result sheet
+(`ResultOverlayView`) plus the mobile cardless/editorial UI pass. Executed checks:
 
-- `npx expo-modules-autolinking search --platform android` lists the local
-  module `aura-screen-orb` (`isLocal: true`).
+- `npx expo-modules-autolinking search --platform android` lists local module
+  `aura-screen-orb` (`isLocal: true`).
 - `npx expo prebuild --platform android --no-install` succeeds; generated app
   manifest includes `SYSTEM_ALERT_WINDOW`.
-- `./gradlew :aura-screen-orb:compileDebugKotlin` — **BUILD SUCCESSFUL**
-  (environment now needed Gradle 9.4.1 + NDK 29 installed locally by the
-  wrapper; module compiled cleanly against Expo SDK 58 / compileSdk 37).
-- `./gradlew :app:processDebugMainManifest` — **BUILD SUCCESSFUL**; merged
-  debug manifest contains `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`,
+- `./gradlew :aura-screen-orb:compileDebugKotlin` — **BUILD SUCCESSFUL** for
+  0.4.0 (one deprecation warning for `announceForAccessibility`; no errors).
+  An earlier compile caught an `internal` visibility error on
+  `OrbOverlayUpdate`; fixed before the successful build.
+- `./gradlew :app:processDebugMainManifest` previously confirmed the merged
+  manifest: `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`,
   `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`,
-  `io.aura.visualassistant.screenorb.AuraScreenOrbService` with
-  `android:foregroundServiceType="mediaProjection"`, and non-exported
-  `ScreenOrbActionReceiver`.
+  `AuraScreenOrbService` (`foregroundServiceType="mediaProjection"`) and
+  non-exported `ScreenOrbActionReceiver`.
 - Temporary react-native-web + Vite + headless Chromium harness (`390×844 @2x`,
-  real mobile components, real tokens/Ionicons, mock controller data) rendered
-  16 screens/interactions with zero application errors: Assistant with orb card
-  off/on, History, Settings with orb section off/on, Session
-  empty/intake/result/streaming, follow-up sheet, Settings-to-orb-sheet click
-  path, and Screen orb sheet setup/ready/on/error/unsupported states. Saved
-  under `docs/ui-audit/mobile-screen-orb/`; the session mock uses a synthetic
-  settings screenshot rather than any personal image.
-- `npm run verify` — **pass (exit 0), 14 files / 113 tests**; mobile typecheck,
-  lint and JS bundle build pass.
+  real mobile components, real tokens/Ionicons, synthetic settings image, mock
+  controller data) rendered **18 screens/interactions** with zero application
+  errors, saved under `docs/ui-audit/mobile-orb2/`: new open Assistant
+  empty/populated/orb-on, History, Session empty/intake/result/streaming,
+  follow-up sheet, Settings off/on and orb sheet click-through, and Screen orb
+  setup/ready/on/error/unsupported/old-build notice states. Visual inspection
+  confirmed no Recent results, no Photo/Document/Screen tags, no chat bubbles or
+  boxed Instruction/Result cards.
+- `npm run verify` — **pass (exit 0), 14 files / 115 tests**; mobile typecheck,
+  lint and production build pass.
 - `cd apps/mobile && npx expo export --platform android` — **pass (exit 0)**:
   1150 modules bundled to a 19 MB Hermes bundle + 390 KB `Ionicons.ttf`.
-- EAS preview APK **0.3.0 Screen orb** FINISHED (`6feebb7d-159a-4497-a510-65c8468cffde`,
-  208 MB APK at `artifacts/aura-preview-0.3.0.apk`, SHA-256
-  `56a31f900ada1d08b57a7a5a24a09b00ebe1cf85d6eb557f3744efc209119619`); `aapt2`
-  verified versionCode 3/versionName 0.3.0 and the new permissions,
+- **EAS preview APK 0.4.0** FINISHED (`dd11df86-81b2-40df-aebd-b1aac77121b3`,
+  versionCode 4, 208 MB at `artifacts/aura-preview-0.4.0.apk`, SHA-256
+  `1a9870bbd6d3f59b43ad5edafb4e83e94497e1afb307c877a3b0524c7124927a`); `aapt2`
+  verified versionCode 4/versionName 0.4.0, targetSdk 36, permissions,
   `AuraScreenOrbService` (`foregroundServiceType=0x20` = mediaProjection) and
-  `ScreenOrbActionReceiver` inside the APK. Triple-runtime OTA publish (commit
-  `e150b0a`) succeeded for runtimes `0.1.0`, `0.2.0` and `0.3.0` and manifest
-  lookup returned HTTP 200 for all three (details in §1 and `docs/UPDATES.md`).
+  `ScreenOrbActionReceiver` inside the APK. Quadruple-runtime OTA publish
+  results are in §1 and `docs/UPDATES.md`.
 
-**Not verified here:** installing/launching the `0.3.0` APK on a physical
-Android phone, granting the actual overlay/notification/MediaProjection
-dialogs, rendering/tapping/dragging the native orb over other apps, verifying
-the captured frame excludes the orb on a real SurfaceFlinger compositor and
-survives device rotation, and applying the new OTA on device. No device/emulator
-is attached to this environment. Manual steps are in `docs/SCREEN_ORB.md` §4.
+**Not verified here:** the actual native `ResultOverlayView` rendered and
+touch-dragged over other apps on a real Android compositor/OEM (bottom insets,
+fling threshold, slide-in/out), background JS inference while the Activity is
+paused and token streaming into the overlay, `Open in LocalPilot` handoff from
+the sheet to the saved session, console dialogs, frame freshness/rotation, and
+installing the 0.4.0 APK/OTA on a device. No device/emulator is attached to this
+environment. Manual steps are in `docs/SCREEN_ORB.md` §5.
 
 ## 4. Real model evaluation (`npm run evaluate`)
 
@@ -361,11 +362,14 @@ in this environment.
    URL and shows "Shared"; verify revoking the phone blocks sync.
 7. Verify tokens survive app restart (SecureStore) and check no plaintext token
    in app logs.
-8. Screen orb (0.3.0 APK): complete the manual checklist in
-   `docs/SCREEN_ORB.md` §4 — allow Display over other apps, turn on the orb,
-   grant Android screen capture, tap the orb over another app, confirm the
-   resulting `Screen scan` session runs locally and excludes the orb, drag it,
-   follow up, then turn it off from the notification and Settings.
+8. Screen orb (0.4.0 APK): complete the manual checklist in
+   `docs/SCREEN_ORB.md` §5 — allow Display over other apps, turn on the orb,
+   grant Android screen capture, tap the orb over another app, confirm the app
+   does **not** open and a `Screen result` sheet pops up over the current app
+   with real loading then streamed answer, drag the sheet down to dismiss and
+   confirm the orb returns, test Copy and Open in LocalPilot, check History has
+   the scan while Assistant has no Recent results/tags, then turn it off from
+   the notification and Settings.
 
 **B. Windows desktop**
 

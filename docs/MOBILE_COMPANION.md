@@ -3,9 +3,13 @@
 Scope: Expo / React Native phone app (`apps/mobile`). The redesign removes the
 chat-app interaction model while keeping all working capture, inference,
 streaming, edit/original, sync/handoff, pairing, model cache, storage and OTA
-functionality. The follow-up `0.3.0` Android release adds the floating
-[Screen orb](SCREEN_ORB.md) on top of this capture-first shell (Assistant and
-Settings orb cards, setup sheet, and automatic `Screen scan` sessions).
+functionality. The follow-up `0.3.0` Android release added the floating
+[Screen orb](SCREEN_ORB.md); `0.4.0` moves the Screen orb answer into an
+on-screen bottom sheet over the current app (drag down to close, no app
+switch) and tightens this shell further: no Recent results on Assistant, no
+Photo/Document/Screen tag bar, no boxed chat/result cards — an open editorial
+layout (see [SCREEN_ORB.md](SCREEN_ORB.md) §2 and
+[`ui-audit/mobile-orb2/`](ui-audit/mobile-orb2/)).
 
 ## 1. What felt like a chat app
 

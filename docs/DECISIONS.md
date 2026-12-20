@@ -450,3 +450,56 @@ why, the trade-off, and the current verification status.
   (`01a2941c-6798-713d-8985-ed45abd64bdb`) and `0.3.0`
   (`01a2941e-93b1-7e3a-8c37-95c657ce01d6`) with manifest HTTP 200 for all three;
   details are in `docs/UPDATES.md` and `docs/SCREEN_ORB.md`.
+
+## D23 — On-screen answer sheet + cardless editorial mobile UI
+
+- **Choice:** replace the 0.3.0 “orb opens LocalPilot Vision” scan flow with a
+  native bottom result sheet shown over the current app (`ResultOverlayView` in
+  `apps/mobile/modules/aura-screen-orb`). On tap, the foreground service removes
+  the orb, captures one frame, shows the sheet in a real loading state and emits
+  `onScreenScanReady` without launching the Activity. JS (`startScreenOrbScan` →
+  local VisionPsy2 with `overlay: true`) runs inference in the background and
+  streams real loading/streaming/complete/error states to the sheet via
+  `updateResultOverlayAsync`. The sheet is a single open monochrome surface
+  (no nested cards/tags) with a grab handle, top-right chevron, **drag down to
+  dismiss** (threshold/fling with spring-back), native clipboard **Copy** and
+  **Open in LocalPilot** (saves the session id; JS consumes it once to navigate).
+  Closing the sheet restores the orb; `0.4.0` exposes
+  `overlayResultSupported` so `0.3.0` binaries keep the old open-the-app
+  fallback and `0.1.0`/`0.2.0` show the unavailable notice.
+  At the same time, the mobile UI was moved away from chat/card boxes:
+  **Assistant** loses Recent results (History tab is next to it), loses the
+  Photo/Document/Screen tag control and boxed panels, and becomes an open
+  editorial layout (What do you see? hero, one large white circular Take photo
+  action, quiet library action, borderless Screen orb and Desktop link rows).
+  **Session/MessageBubble** loses chat bubbles, Instruction/Result boxes and
+  preset tags: empty state uses open type + a big camera action; intake is a
+  rounded edge-to-edge preview + optional “Ask anything” field; results stream
+  as open 19/28 `answer` typography with quiet Copy/Share/Edit actions; History
+  is an open hairline list; ScreenOrbSheet's permission checklist is borderless.
+  Interaction inspiration came from Shazam (single circular action, bottom
+  result sheet, drag down), Google Lens/Circle to Search (answer sheet over the
+  current screen) and editorial AI answer layouts (Perplexity/Arc Search: open
+  type, hairlines, no chat-card boxes); no third-party assets/brands were used.
+- **Why:** user feedback: the orb must not send them back into the app to read
+  an answer, needs a Shazam-like popup with drag-down close, Recent results are
+  redundant with History, Photo/Document/Screen tags are noise, and boxy chat
+  cards feel wrong for a visual assistant. The answer sheet keeps the user in
+  context; the cardless UI makes images and answers the focus.
+- **Trade-off / risks:** the answer sheet requires new native code, so a new
+  APK/runtime `0.4.0` (`versionCode 4`) is needed; background inference depends
+  on the foreground-service process/JS runtime staying alive (module
+  `OnDestroy` stops the service if the task/JS is torn down so there is no
+  answerless ghost orb). Follow-up questions are not typed inside the sheet yet;
+  `Open in LocalPilot` opens the saved session where the existing follow-up
+  sheet is available. The native overlay/drag and paused-Activity inference
+  behaviour remain unverified without a physical phone.
+- **Verification:** `npm run verify` passes (14 files / 115 tests); local
+  Gradle `:aura-screen-orb:compileDebugKotlin` passes for 0.4.0; expo export
+  bundles 1150 modules (19 MB); 18 RN Web renders are saved in
+  `docs/ui-audit/mobile-orb2/` with zero app errors; docs in
+  `docs/SCREEN_ORB.md`. EAS preview APK `dd11df86-81b2-40df-aebd-b1aac77121b3`
+  finished (`0.4.0`/versionCode 4, 208 MB, SHA-256
+  `1a9870bb…927a`, `aapt2`-verified permissions/service/receiver). OTA publish
+  results (all four runtimes) are in `docs/UPDATES.md` and
+  `docs/TEST_PROTOCOL.md`. Physical-device testing remains pending hardware.

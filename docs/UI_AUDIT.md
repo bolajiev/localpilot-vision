@@ -20,7 +20,11 @@ Rendered evidence (final build `0.2.0`):
   [`ui-audit/mobile-control/`](ui-audit/mobile-control/). The `0.3.0` Android
   Screen orb cards, setup sheet states and follow-up/settings interaction
   renders are in [`ui-audit/mobile-screen-orb/`](ui-audit/mobile-screen-orb/)
-  and documented in [docs/SCREEN_ORB.md](SCREEN_ORB.md).
+  and documented in [docs/SCREEN_ORB.md](SCREEN_ORB.md). The follow-up `0.4.0`
+  pass removes Recent results, the Photo/Document/Screen tag control and the
+  boxed chat/result cards in favour of an open editorial layout plus an
+  on-screen answer sheet; 18 updated renders are in
+  [`ui-audit/mobile-orb2/`](ui-audit/mobile-orb2/).
 - [`ui-audit/simplified/`](ui-audit/simplified/) — 10 screenshots from the
   everyday-user simplification follow-up: Welcome, Chats empty/list, Chat
   empty/photo-ready/answer/streaming, Settings, Settings loading, and the

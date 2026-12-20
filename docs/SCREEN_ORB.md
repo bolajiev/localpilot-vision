@@ -1,123 +1,190 @@
-# LocalPilot Vision — Screen Orb (floating bubble + screen capture)
+# LocalPilot Vision — Screen Orb & On-Screen Answer Sheet
 
-The Screen Orb is a real Android floating button built in the style of a
-monochrome Shazam button: a small draggable black orb with a white scan ring.
-Tap it while using any other app and LocalPilot Vision captures that screen,
-opens a fresh **Screen scan** session and explains it locally with VisionPsy2.
-Follow-up questions use the same **Follow up on this image** sheet as other
-captures.
+The Screen Orb is a real Android floating button in the style of a monochrome
+Shazam button: a small draggable black orb with a white scan ring. Tap it while
+using any other app and the answer pops up **over that app** in a bottom sheet.
+You never have to switch back to LocalPilot Vision to read the answer. Pull the
+sheet down (or tap its chevron) to close it; the orb returns.
 
-Example: tap the orb over a settings page, a website or a document and the
-app opens with the screenshot already attached and the default question
-`What does this screen show? Explain anything that looks wrong.` running
-on-device. You can then ask a specific question from the follow-up sheet.
+Example: tap the orb over a settings page, a website or a document. The result
+sheet slides up saying `Reading this screen`, runs VisionPsy2 locally, streams
+the answer, and leaves **Copy** / **Open in LocalPilot** actions. Copy uses the
+native clipboard; Open in LocalPilot opens the saved `Screen scan` session in
+the app. Every scan is saved to **History** on this phone.
 
-## 1. What was built
+## 1. What changed in 0.4.0
 
-### Native Android layer (`apps/mobile/modules/aura-screen-orb`)
+### On-screen result sheet (no app switch)
 
-A local Expo module (autolinked from `apps/mobile/modules/`; no new npm native
-dependency) provides:
+- **`ResultOverlayView`** is a native bottom-docked window
+  (`TYPE_APPLICATION_OVERLAY`, `Gravity.BOTTOM`, `MATCH_PARENT` width,
+  `WRAP_CONTENT` height, `FLAG_NOT_FOCUSABLE | FLAG_LAYOUT_NO_LIMITS`). It is
+  one open surface with rounded top corners, a grab handle, small orb mark +
+  `Screen result` label, and a chevron-down close target:
+  - **Loading**: a real indeterminate spinner, `Reading this screen`, and a
+    real state line (`Getting ready…` while the model loads /
+    `Understanding image…` while inferring).
+  - **Streaming/complete**: the answer appears at 19sp with 1.3 line spacing,
+    streamed token by token from the real local run; no fake timeline.
+  - **Error**: `Could not finish` with the real error message; no fake answer.
+  - **Drag down to close**: `onTouchEvent` tracks raw Y, translates the sheet
+    with the finger, and dismisses when dragged past `84 dp` or flung faster
+    than `650 dp/s`; otherwise springs back. Dragging works anywhere on the
+    sheet except the clickable action labels. The top-right chevron also
+    closes.
+  - **Actions on complete**: `Copy` puts the answer on the Android clipboard
+    and briefly shows `Copied`; `Open in LocalPilot` launches the app with the
+    saved session id; a quiet `On this phone` label closes the row.
+  - Slide-in/out animations (`280 ms` decelerate / `180 ms` accelerate), no
+    nested cards or tag pills inside the sheet, accessibility labels for close/
+    copy/open, and a `Result ready` announcement when complete.
+- **No Activity launch on scan**: `AuraScreenOrbService.finishCaptureSuccess`
+  now shows the overlay sheet and emits `onScreenScanReady`; it does not call
+  `startActivity`. The app stays in the background while JS (`useAuraMobile` →
+  `startScreenOrbScan`) runs local inference. A foreground service keeps the
+  app process (and JS runtime) alive during this work.
+- **Real overlay state bridge**: `updateResultOverlayAsync({ state, text,
+  detail, sessionId })` updates the native sheet on every real transition:
+  loading → streaming tokens → complete, or error. The first loading update
+  includes the new conversation id; the complete state enables
+  `Open in LocalPilot`.
+- **Open in LocalPilot**: the sheet writes the pending session id to private
+  SharedPreferences, launches the singleTask activity with
+  `ACTION_OPEN_SESSION`, and `consumePendingOpenSessionAsync` returns it once.
+  JS navigates to that session (or a cold-started app does after the store
+  loads).
+- **Orb visibility**: the orb window is removed during capture and stays hidden
+  while the result sheet is visible. Closing the sheet restores the orb; opening
+  LocalPilot Vision hides both orb and sheet.
+- **No ghost orb**: if the app task/JS runtime is torn down, the module
+  `OnDestroy` stops the foreground service (the local model lives in JS, so an
+  orb without the app could not answer).
+- **Backward compatibility**: `getStatusAsync` now includes
+  `overlayResultSupported: true` in 0.4.0. Older binaries `0.3.0` (which lack
+  the result overlay) take the previous fallback: JS detects
+  `overlayResultSupported === false` and opens LocalPilot Vision into a
+  `Screen scan` session as before. `0.1.0`/`0.2.0` have no orb module and show
+  an honest unavailable notice. `otaRuntimes` is
+  `["0.1.0", "0.2.0", "0.3.0", "0.4.0"]`; version is `0.4.0` / Android
+  `versionCode 4`.
+
+### The rest of the native layer (from 0.3.0, updated)
 
 - **`AuraScreenOrbModule`** — JS bridge:
-  - `getStatusAsync()` → overlay permission, orb active, projection active
+  - `getStatusAsync()` → overlay permission, orb active, projection active,
+    `overlayResultSupported`
   - `openOverlaySettingsAsync()` → system **Display over other apps** screen
   - `requestEnableAsync()` → requests notification permission on Android 13+
     (optional), then launches Android's `MediaProjection` consent dialog; on
-    approval starts the foreground service and resolves when it is ready
-  - `disableAsync()` → stops the service and removes the orb
+    approval starts the foreground service and resolves when ready
+  - `disableAsync()` → stops the service and removes orb/sheet
   - `consumePendingScanAsync()` → returns and clears one pending screenshot
     URI/size/dimensions (cache path validated under `cache/aura/screen-orb`)
-  - emits `onScreenOrbStateChanged` and `onScreenScanReady`; `OnNewIntent`
-    forwards scan launches, and activity foreground/background events keep the
-    orb hidden while LocalPilot Vision itself is open.
+  - `updateResultOverlayAsync(record)` → updates/streams/completes the native
+    result sheet
+  - `consumePendingOpenSessionAsync()` → returns and clears one session id
+    requested by `Open in LocalPilot`
+  - emits `onScreenOrbStateChanged` and `onScreenScanReady`; lifecycle events
+    hide orb/sheet while LocalPilot Vision is foreground.
 - **`AuraScreenOrbService`** — foreground service with
   `android:foregroundServiceType="mediaProjection"`:
   - starts foreground with
     `ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION` **before**
     `getMediaProjection(...)`;
   - registers `MediaProjection.Callback` before `createVirtualDisplay(...)`;
-  - keeps one `VirtualDisplay` + `ImageReader` session, resizing the reader
-    with `setSurface` on orientation changes on Android 11+;
-  - a persistent low-importance notification (`Screen orb is on`) with a
+  - keeps one `VirtualDisplay` + `ImageReader` session, resizes the reader with
+    `setSurface` on orientation changes on Android 11+;
+  - persistent low-importance notification (`Screen orb is on`) with a
     **Turn off** broadcast action (`ScreenOrbActionReceiver`);
-  - stops itself if the system ends projection or overlay permission is
-    revoked, removing the orb and foreground notification.
+  - stops if the system ends projection, overlay permission is revoked, or JS
+    tears down, removing orb, sheet and notification.
 - **`OrbOverlayView`** — custom canvas-drawn 64 dp touch target with a
   black-lens radial gradient, monochrome outer ring, open white scan arc,
   centre dot and scanning animation; tap to scan, drag to move with position
   saved in SharedPreferences; accessible content description
   `Scan this screen with LocalPilot Vision`.
-- **`ScreenOrbRuntime`** — process-local state/listener bridge between the
-  module, service, Activity lifecycle and JS.
+- **`ScreenOrbRuntime`** — process-local state/listener bridge between module,
+  service, Activity lifecycle and JS (`overlayVisible`, pending open session).
 
 Manifest additions (merged from the module's manifest):
 `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`,
 `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`, the
 `AuraScreenOrbService` service with `foregroundServiceType="mediaProjection"`,
-and the non-exported `ScreenOrbActionReceiver`. No new npm package or third-party
-native SDK was added.
+and the non-exported `ScreenOrbActionReceiver`. No new npm package or
+third-party native SDK was added.
 
-### Capture and launch flow
+### Capture and answer flow
 
 1. User opens **Assistant → Screen orb** (or **Settings → Screen orb**) and taps
    through the real system steps in `ScreenOrbSheet`:
-   **Allow display** (opens Android's Display-over-other-apps screen for this
-   app) → return → **Turn on orb** → Android notification permission (if
-   needed) → Android screen-capture consent → **orb is on**.
+   **Allow display** → return → **Turn on orb** → Android notification
+   permission (if needed) → Android screen-capture consent → **orb is on**.
 2. When LocalPilot Vision goes to the background, the service adds the overlay
-   orb (hidden while LocalPilot Vision is foreground so it never covers its own
-   UI).
+   orb (hidden while LocalPilot Vision is foreground).
 3. On tap, the service marks scanning, **removes the orb window first**, waits
    `170 ms` for a compositor frame without the orb, waits for an `ImageReader`
    frame newer than the hide timestamp (1.5 s timeout fallback), converts the
    RGBA frame to a Bitmap (row-stride padding cropped), saves a JPEG quality 90
    under `cache/aura/screen-orb/`, writes the pending marker to
-   SharedPreferences, emits `onScreenScanReady` and launches the singleTask
-   `MainActivity` with `ACTION_SCREEN_SCAN`.
-4. JS (`useScreenOrb` + `App.tsx`) consumes the pending scan once the local
-   store and app are active, calls `aura.startScreenScan(scan)`, and opens the
-   new session. `startScreenScan` creates a `work` (`Screen`) preset session
-   titled `Screen scan`, attaches the screenshot as a normal pending image and
-   immediately runs the existing local vision pipeline. A send-in-flight guard
-   prevents a second send racing the first persist.
-5. The result is a normal structured **Instruction → Result** session with
-   Copy / Share / Edit / original, retry/stop, sync/handoff and follow-up sheet.
-   The screenshot is stored in the app's private attachments directory like any
-   chosen image; nothing is uploaded unless the existing explicit share/handoff
-   flow is used.
+   SharedPreferences, shows the result sheet in loading state, and emits
+   `onScreenScanReady`.
+4. JS (`useScreenOrb` + `App.tsx`) consumes the scan even while the Activity is
+   paused, calls `aura.startScreenOrbScan(scan)`, and keeps the user's current
+   app on screen. `startScreenOrbScan` creates a `work`/`Screen scan` session,
+   persists the screenshot, and runs local inference with `overlay: true`;
+   `runAnalysis` mirrors real loading, token streaming, complete and error
+   states into the native sheet. A send-in-flight guard prevents double sends.
+5. The sheet shows the live answer. **Copy** copies it; **Open in LocalPilot**
+   opens the saved session; drag down or the chevron dismisses the sheet and
+   the orb returns. The screenshot and result are stored in app-private
+   storage exactly like other captures; nothing is uploaded unless the existing
+   explicit share/handoff flow is used.
 
-### JS/UI (`apps/mobile/src`)
+## 2. Mobile UI pass: less chat, fewer boxes, no tags
 
-- `services/screen-orb.ts` loads the native module optionally **only on
-  Android** via `requireOptionalNativeModule('AuraScreenOrb')`, so JS bundles
-  can still ship to older runtimes (`0.1.0`, `0.2.0`) where the orb is absent;
-  all helpers degrade to `supported: false` / no pending scan.
-- `hooks/useScreenOrb.ts` tracks status, busy actions, errors, app resume and
-  native events; returning from system settings/screen moves updates status
-  automatically.
-- `components/ScreenOrbSheet.tsx` is the single bottom sheet for setup/on/off:
-  - **Allow display** footer action when overlay permission is missing;
-  - **Turn on orb** when display permission is allowed but orb is off;
-  - **Done / Turn off** when active;
-  - honest **Not available in this build** banner on unsupported platforms /
-    older binaries;
-  - plain-language permission checklist and privacy note
-    (“Only the moment you tap is captured. The image stays on this phone…”).
-- `AssistantScreen` adds a **Screen orb** card between the capture panel and
-  Desktop link, with `Set up` / `Turn on` / `On` label and live status copy.
-- `SettingsScreen` adds a **Screen orb** section with `OFF` / `ON` badge and
-  current copy.
-- `App.tsx` wires `useScreenOrb`, the sheet, and one-time pending-scan
-  consumption into a fresh `Screen scan` session.
-- Version bumped to `0.3.0` / Android `versionCode 3`; `otaRuntimes` lists
-  `["0.1.0", "0.2.0", "0.3.0"]`.
+We looked at interaction patterns in apps that solve the same job — **Shazam**
+(one big circular action, result sheet, drag down to dismiss), **Google
+Lens / Circle to Search** (answer in a bottom sheet over the current screen),
+and editorial AI answer layouts like **Perplexity / Arc Search** (open type,
+hairlines, no chat cards) — and applied them without copying any visual assets.
 
-## 2. Permissions and privacy
+- **Assistant (`AssistantScreen.tsx`)** — no boxed capture card, no
+  Photo/Document/Screen tags, and **no Recent results** (History is one tab
+  away). New open layout: `What do you see?` hero, one big white circular
+  **Take photo** button, quiet **Choose from library** action, a borderless
+  **Screen orb** row (`Set up` / `Turn on` / `On`), and a borderless
+  **Desktop link** row. No permanent cards/boxes.
+- **Session (`SessionScreen.tsx`, `MessageBubble.tsx`)** — no chat bubbles,
+  no boxed Instruction/Result cards or tag pills, no preset selector.
+  - Empty state: `Add an image.` typography, big circular camera action, quiet
+    library action.
+  - Intake: edge-to-edge rounded preview, `Ask anything` optional field,
+    single filled **Analyze image** button and quiet **Add another image**.
+  - Result: open editorial answer in the new 19/28 `answer` type token, quiet
+    Copy / Share / Edit text actions, timestamp/`Edited · original kept` line,
+    no container borders. Original result reveals behind a thin left rule.
+  - Processing: real `Getting ready…` / `Understanding image…` line, elapsed
+    time, progress bar while loading, quiet **Stop** action — no card.
+  - Error: inline icon + text + quiet **Try again** / **Dismiss**.
+  - **Follow up on this image** is a quiet centered action; the follow-up
+    bottom sheet is titled **Ask about this image**.
+- **History (`HistoryScreen.tsx`)** — open list with hairline separators,
+  54 dp thumbnails, two-line result snippet and relative time; no outer card
+  box.
+- **ScreenOrbSheet** — borderless two-step permission checklist; new copy
+  explains the answer pops up over the current app and can be pulled down to
+  close; an honest notice appears on older 0.3.0 binaries that still open the
+  app; privacy note updated (`image, answer and history stay on this phone`).
+- **Settings** — Screen orb copy updated (`The answer pops up there.`).
+- Internal preset values (`understand` / `read` / `work`) and default
+  questions still exist in data/config and for orb scans; the visible
+  Photo/Document/Screen tag control is simply no longer rendered anywhere.
+
+## 3. Permissions and privacy
 
 | Step | System UI | Why |
 | --- | --- | --- |
-| Display over other apps | Android `ACTION_MANAGE_OVERLAY_PERMISSION` | Allows only the orb overlay window to float above other apps |
+| Display over other apps | Android `ACTION_MANAGE_OVERLAY_PERMISSION` | Allows the orb and the result sheet to float above other apps |
 | Notifications (Android 13+) | Runtime permission request when turning on | Shows the required foreground-service notification with **Turn off**; denying it does not block orb use |
 | Screen capture | `MediaProjectionManager.createScreenCaptureIntent()` | Required by Android for screen capture; the system shows its own consent/indicator |
 
@@ -125,114 +192,120 @@ native SDK was added.
   kept alive after the one consent so a tap is instant, but a screenshot is
   only read when the user taps the orb. The notification and system privacy
   indicator stay visible while the session is active.
-- The service stops and removes the orb if the user ends projection from
+- The answer sheet is only shown in response to a tap; it carries no ads or
+  remote content. Copy uses the local Android clipboard; no network call is
+  added by the overlay.
+- The service stops and removes orb/sheet if the user ends projection from
   Android's system UI, taps **Turn off**, turns it off in LocalPilot Vision,
-  or revokes overlay permission.
+  revokes overlay permission, or the app JS runtime is torn down.
 - The running foreground service requires Android to show a persistent
   notification (and system privacy indicator) while the orb is on. This is a
   platform requirement, not an app choice.
 - No AccessibilityService is used and no other app's content is inspected
   outside the single screenshot the user requests.
 
-## 3. Verification
+## 4. Verification
 
 ### Completed in this environment
 
-- `npm run typecheck -w @aura/mobile` — pass.
-- `npm run lint` — pass.
-- Mobile Vitest suites (`tests/mobile-screen-orb.test.ts`,
-  `tests/mobile-design-system.test.ts`, `tests/mobile-ux.test.ts`,
-  `tests/mobile-ota.test.ts`) — pass.
 - `npm run verify` — **pass (exit 0)**: lint, all workspace typechecks,
-  **14 test files / 113 tests** and production build (desktop Vite/esbuild +
+  **14 test files / 115 tests** and production build (desktop Vite/esbuild +
   mobile typecheck).
+- Mobile Vitest suites (`tests/mobile-screen-orb.test.ts` (9),
+  `tests/mobile-design-system.test.ts` (9),
+  `tests/mobile-ux.test.ts` (4), `tests/mobile-ota.test.ts` (3)) — pass.
+  Screen orb tests assert the result-sheet view/gesture/actions, in-place
+  flow (service scan path does not call `startActivity`), background state
+  bridge, legacy fallback, absence of Recent results/preset tags/Group boxes,
+  and the 0.4.0 runtime bump.
 - `npx expo-modules-autolinking search --platform android` — lists local module
   `aura-screen-orb` (`isLocal: true`).
-- `npx expo prebuild --platform android --no-install` — generated native project
-  includes `SYSTEM_ALERT_WINDOW` in the app manifest.
+- `npx expo prebuild --platform android --no-install` — succeeds; generated app
+  manifest includes `SYSTEM_ALERT_WINDOW`.
 - `cd apps/mobile && npx expo export --platform android` — **pass (exit 0)**:
-  1150 modules bundled into a 19 MB Hermes Android bundle plus the Ionicons
-  font, including the optional native Screen orb service and sheet.
+  1150 modules bundled to a 19 MB Hermes bundle + 390 KB `Ionicons.ttf`.
 - Local Android Gradle compilation of the module
-  (`./gradlew :aura-screen-orb:compileDebugKotlin`) — **BUILD SUCCESSFUL**;
-  `:app:processDebugMainManifest` also succeeded and the merged debug manifest
-  contains `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`,
-  `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`,
-  `AuraScreenOrbService` with `android:foregroundServiceType="mediaProjection"`
-  and the non-exported `ScreenOrbActionReceiver`.
+  (`./gradlew :aura-screen-orb:compileDebugKotlin`) — **BUILD SUCCESSFUL**
+  (one deprecation warning for `announceForAccessibility`; no errors);
+  `:app:processDebugMainManifest` previously confirmed the merged permissions
+  and `AuraScreenOrbService` (`foregroundServiceType="mediaProjection"`).
 - Rendered UI check with a temporary react-native-web + Vite + headless
-  Chromium harness at `390×844 @2x` (real mobile components, real tokens and
-  Ionicons font; mock controller data): 14 screen states plus follow-up and
-  settings-to-sheet interactions (16 renders) completed with zero application
-  errors. Saved screenshots: `docs/ui-audit/mobile-screen-orb/`:
-  - `assistant.png`, `assistant-orb-on.png`, `history.png`, `settings.png`,
-    `settings-orb-on.png`
+  Chromium harness at `390×844 @2x` (real mobile components, tokens and
+  Ionicons, synthetic device-settings image, mock controller data): **18
+  screens/interactions**, zero application errors, saved in
+  `docs/ui-audit/mobile-orb2/`:
+  - `assistant-empty.png`, `assistant.png`, `assistant-orb-on.png`,
+    `history.png`
   - `session-empty.png`, `session-intake.png`, `session-result.png`,
-    `session-streaming.png`, `session-followup.png`, `settings-orb-sheet.png`
+    `session-streaming.png`, `session-followup.png`
+  - `settings.png`, `settings-orb-on.png`, `settings-orb-sheet.png`
   - `screen-orb-off.png`, `screen-orb-ready.png`, `screen-orb-on.png`,
-    `screen-orb-error.png`, `screen-orb-unsupported.png`
-- **EAS preview APK 0.3.0 finished** — build
-  `6feebb7d-159a-4497-a510-65c8468cffde`, versionCode 3, runtime `0.3.0`,
-  completed 2026-12-20T15:34:49Z; local artifact
-  `artifacts/aura-preview-0.3.0.apk` (gitignored), 208 MB (217,186,296 bytes),
-  SHA-256 `56a31f900ada1d08b57a7a5a24a09b00ebe1cf85d6eb557f3744efc209119619`.
+    `screen-orb-error.png`, `screen-orb-unsupported.png`, `screen-orb-old.png`
+- **EAS preview APK 0.4.0 finished** — build
+  `dd11df86-81b2-40df-aebd-b1aac77121b3`, versionCode 4, runtime `0.4.0`,
+  completed 2026-12-20T17:30:13Z; local artifact
+  `artifacts/aura-preview-0.4.0.apk` (gitignored), 208 MB (217,205,280 bytes),
+  SHA-256 `1a9870bbd6d3f59b43ad5edafb4e83e94497e1afb307c877a3b0524c7124927a`.
   `aapt2 dump badging` / `xmltree` confirmed package `io.aura.visualassistant`,
-  versionName `0.3.0`, versionCode `3`, label `LocalPilot Vision`,
-  `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`,
-  `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`,
-  `AuraScreenOrbService` with `foregroundServiceType=0x20` (`mediaProjection`)
-  and non-exported `ScreenOrbActionReceiver`. Build page:
-  <https://expo.dev/accounts/lintonsui/projects/aura/builds/6feebb7d-159a-4497-a510-65c8468cffde>.
-- **Triple-runtime OTA published** — commit `e150b0a`, message “Android Screen
-  orb with floating screen capture”, branch `preview`, platform Android:
-  - runtime `0.1.0`: Android update `01a2941a-619b-703d-b594-2adea562e6f0`,
-    group `83093132-e972-4daa-bfa8-b012099c51dd`.
-  - runtime `0.2.0`: Android update `01a2941c-6798-713d-8985-ed45abd64bdb`,
-    group `6f6fa530-7695-497b-8bac-bb688d3dca17`.
-  - runtime `0.3.0`: Android update `01a2941e-93b1-7e3a-8c37-95c657ce01d6`,
-    group `bed6941f-a2ba-4e92-ac5b-7f6e2c38cc02`.
-  Manifest lookup returned HTTP 200 with matching `expo-update-id`, branch
-  `preview` and app name `LocalPilot Vision` for all three runtimes.
+  versionName `0.4.0`, versionCode `4`, targetSdk 36, label
+  `LocalPilot Vision`, permissions `SYSTEM_ALERT_WINDOW`,
+  `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`,
+  `POST_NOTIFICATIONS`, `AuraScreenOrbService` with
+  `foregroundServiceType=0x20` (`mediaProjection`) and non-exported
+  `ScreenOrbActionReceiver`. Build page:
+  <https://expo.dev/accounts/lintonsui/projects/aura/builds/dd11df86-81b2-40df-aebd-b1aac77121b3>.
+- Quadruple-runtime OTA publish (runtimes `0.1.0`, `0.2.0`, `0.3.0`, `0.4.0`)
+  results are recorded in `docs/UPDATES.md` / `docs/TEST_PROTOCOL.md`.
 
 ### Not verified here (requires a physical Android phone)
 
-- Actual overlay permission screen, notification permission prompt and Android
-  `MediaProjection` consent dialog on a device.
-- Real floating orb rendering/touch drag on Android SurfaceFlinger, capture
-  frame freshness, orientation resize, and whether any OEM compositor includes
-  the orb despite window removal (code removes it before capture).
-- End-to-end tap → app launch → auto-analysis on device, and applying the new
-  APK/OTA update on device.
-- No physical Android/iOS device or emulator is attached to this environment.
+- Rendering and touch-dragging the native `ResultOverlayView` over other apps
+  on a real Android compositor/OEM, including slide animation, fling/dismiss
+  threshold, bottom inset/navigation bar spacing and landscape.
+- Background JS inference while LocalPilot Vision's Activity is paused, token
+  streaming into the overlay, and the `Open in LocalPilot` handoff from the
+  sheet into the saved session.
+- Actual overlay permission, notification permission and MediaProjection
+  consent dialogs on device; capture frame freshness; whether any OEM
+  compositor includes the orb despite window removal.
+- Installing the 0.4.0 APK and applying the OTA on device (no device/emulator
+  is attached to this environment).
 
-## 4. Manual phone checklist
+## 5. Manual phone checklist
 
-1. Install the new `0.3.0` preview APK (runtime `0.3.0`).
+1. Install the new `0.4.0` preview APK (runtime `0.4.0`).
 2. Open **Assistant → Screen orb → Allow display**; enable **Display over other
    apps** for LocalPilot Vision and return.
-3. Tap **Turn on orb**; allow notifications if asked and allow screen capture
-   in Android's dialog.
-4. Tap **Done**, press Home (or open another app); confirm the floating orb is
-   visible and the persistent notification says **Screen orb is on**.
-5. Open a busy page (for example Settings or a website), tap the orb once;
-   confirm LocalPilot Vision opens to **Screen scan**, starts analysing the
-   captured screen, and the screenshot does not include the orb itself.
-6. Drag the orb while on another app and verify its position survives leaving
-   and reopening the app.
-7. Use **Follow up on this image** to ask a specific question about the screen.
-8. Tap **Turn off** in the notification and confirm the orb disappears; turn it
-   back on from **Settings → Screen orb**; rotate the device with an app that
-   supports landscape and try another scan; check that revoking overlay
-   permission or stopping capture from Android's system UI removes the orb.
+3. Tap **Turn on orb**; allow notifications if asked and allow screen capture.
+4. Tap **Done** and press Home (or open another app). Confirm the orb floats
+   over that app and the persistent notification says **Screen orb is on**.
+5. Open a busy page (Settings or a website) and tap the orb once. **Confirm
+   LocalPilot Vision does not open**: a `Screen result` sheet should slide up
+   over the current app, show `Reading this screen` / `Getting ready…` (real
+   model loading), then stream the answer.
+6. While it is loading/streaming, drag the sheet down — it should follow the
+   finger and dismiss; the orb should return. Tap the orb again and let it
+   finish.
+7. Tap **Copy**, paste into another app to verify the answer copied; tap
+   **Open in LocalPilot** and confirm the saved **Screen scan** session opens
+   with the screenshot and result. Check **History** shows the scan. Check
+   Assistant has no Recent results and no Photo/Document/Screen tags.
+8. Tap the orb again, drag down to close; tap the orb and use the sheet's
+   chevron close instead; drag the orb itself while on another app and verify
+   its position persists.
+9. Turn it off from the notification and confirm orb/sheet disappear; turn it
+   back on from **Settings → Screen orb**; rotate in a landscape-capable app
+   and try another scan; revoke overlay permission and confirm the orb goes
+   away.
 
-## 5. OTA and native runtime notes
+## 6. OTA and native runtime notes
 
-- This feature adds native Android code, permissions and a foreground service,
-  so it requires the new `0.3.0` build (`versionCode 3`). JS/UI changes after
-  this build can stay OTA within runtime `0.3.0`.
-- The JS bundle uses the optional native-module lookup, so runtimes `0.1.0`
-  and `0.2.0` can still receive compatible UI bundles; on those binaries the
-  Screen orb sheet honestly reports **Not available in this build**.
+- The on-screen result sheet requires native code added in `0.4.0`
+  (`versionCode 4`). JS/UI changes after this build can stay OTA within runtime
+  `0.4.0`.
+- The JS bundle keeps optional guards so runtimes `0.1.0`, `0.2.0` and `0.3.0`
+  still load: `0.3.0` falls back to opening LocalPilot Vision for the scan;
+  `0.1.0`/`0.2.0` show the unavailable notice for the orb. The new mobile UI
+  itself ships to all four runtimes as JS.
 - Model cache and local sessions remain under app documents and are untouched
   by installing the new APK or applying an OTA bundle.
-
