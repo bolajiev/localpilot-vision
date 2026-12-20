@@ -49,10 +49,12 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
   and copy a single-line suggested command **without executing it**. Every
   action is previewed and confirmed; there is no shell execution, UI automation,
   form submission, or destructive action.
-- **Polished monochrome UI** — black-and-white design tokens shared by desktop
-  and mobile (near-black ink default + light paper theme, white accent, hairline
-  borders, no colour reliance), custom focus-trapped modals (Escape closes only
-  the top dialog), mobile bottom-tab navigation.
+- **Polished monochrome UI** — black-and-white design system shared by desktop
+  and mobile: a single mobile token file (type ramp, 4-pt spacing, radii,
+  layout, motion, elevation), Ionicons throughout, grouped lists instead of
+  card stacks, shared bottom-sheet system with safe-area insets, native Switch
+  and interaction states. See [docs/UI_AUDIT.md](docs/UI_AUDIT.md) for the full
+  audit, before/after screenshots and design-system rules.
 
 ## Repository layout
 
@@ -235,13 +237,14 @@ and publish JS/UI-only updates with `npx eas-cli@latest update --branch preview 
 (both run from `apps/mobile`). Native dependency changes still need a new build
 + bumped app version. Full guide: [docs/UPDATES.md](docs/UPDATES.md).
 
-**Verified so far:** an EAS **preview APK build finished successfully** (build
-`5dda86e8-5767-4b5a-adda-963fc6d90926`, 207 MB arm64 APK saved locally at
-`artifacts/aura-preview-0.1.0.apk`, gitignored) with the QVAC native worker
-linked, and an **EAS Update was published** to the `preview` branch (Android
-update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2`, runtime `0.1.0`). Installing the
-APK and watching it fetch/reload the update on a physical Android device were
-not run here (no device attached). See
+**Verified so far:** the 0.2.0 UI-redesign **EAS preview APK build finished
+successfully** (build `b2790e80-27b4-44f8-9bfd-e055262d4206`, 208 MB arm64 APK
+with the QVAC native worker, safe-area-context native library and Ionicons,
+saved locally at `artifacts/aura-preview-0.2.0.apk`, gitignored) and an **EAS
+Update was published** to the `preview` branch for runtime `0.2.0` (Android
+update `01a2929c-d2a0-7b5b-8711-e4e50ef38090`). The earlier 0.1.0 preview build
+and update also completed. Installing the APK and watching it fetch/reload an
+update on a physical Android device were not run here (no device attached). See
 [Verification status](#verification-status).
 
 ### Desktop updates + one-time model cache
@@ -311,8 +314,9 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Desktop auto-update feed, EAS cloud build/OTA | **Not verified here** — needs release feed/Expo account/hardware | mechanism + docs in `docs/UPDATES.md`; dev smoke verifies disabled state |
 | Mobile TypeScript typecheck | **Verified** | `npm run typecheck -w @aura/mobile` |
 | Android JS bundle export | **Verified** (Expo export) | `npx expo export --platform android` log (see `docs/TEST_PROTOCOL.md`) |
-| Android preview APK via EAS Build (cloud) | **Verified — build finished** | EAS build `5dda86e8-5767-4b5a-adda-963fc6d90926`; `@lintonsui/aura`; `artifacts/aura-preview-0.1.0.apk` (gitignored) |
-| Mobile OTA publish via EAS Update | **Verified — published to `preview`** | Android update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2` (group `bab3fc80-814d-4797-8a1b-3213ee7712fc`, runtime `0.1.0`); device fetch/reload not verified |
+| Android preview APK via EAS Build (cloud) | **Verified — build finished (0.2.0 UI release)** | EAS build `b2790e80-27b4-44f8-9bfd-e055262d4206`; `@lintonsui/aura`; 208 MB APK at `artifacts/aura-preview-0.2.0.apk` (gitignored; SHA-256 `c3de45c5…f5cf8e`) |
+| Mobile OTA publish via EAS Update | **Verified — published to `preview`** | 0.2.0 Android update `01a2929c-d2a0-7b5b-8711-e4e50ef38090` (runtime `0.2.0`, group `20bce23d-e602-4cfb-a170-fa17e64e30c6`); earlier 0.1.0 update also published |
+| Mobile UI/UX audit + design-system invariants | **Verified** | `docs/UI_AUDIT.md`, `docs/ui-audit/`, `tests/mobile-design-system.test.ts` (8 tests); rendered via RN Web harness — native device visual pass pending |
 | Install / launch / on-device inference on physical Android | **Not verified** — no Android device attached | manual protocol in `docs/TEST_PROTOCOL.md` §7 |
 | Windows installer build / launch | **Not verified** — no Windows host/GPU in environment | — |
 | Live Supabase sync, pairing, handoff, revocation, account deletion | **Not verified** — no project credentials/second device | static SQL + unit tests only |
@@ -320,6 +324,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 ## Documentation
 
 - [docs/HACKATHON.md](docs/HACKATHON.md) — VisionPsy Hackathon track alignment, judging map, demo script, submission checklist
+- [docs/UI_AUDIT.md](docs/UI_AUDIT.md) — mobile UI/UX audit, monochrome design system, before/after screenshots, motion and accessibility
 - [docs/UPDATES.md](docs/UPDATES.md) — Expo/EAS builds, mobile OTA, PC auto-update, and persistent model cache
 - [RESULTS.md](RESULTS.md) — short hackathon results summary; full report in [evaluation/RESULTS.md](evaluation/RESULTS.md)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system components and data flow

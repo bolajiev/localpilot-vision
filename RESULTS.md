@@ -90,7 +90,7 @@ handling and per-case improvement notes are in
 ```bash
 npm install --legacy-peer-deps
 # place the two GGUF files in .models/ (hashes in README.md)
-npm run verify                 # lint, typecheck, 83 tests, desktop build + mobile typecheck
+npm run verify                 # lint, typecheck, 91 tests, desktop build + mobile typecheck
 npm run evaluate -- --dry-run  # resolved model/prompts
 npm run evaluate               # real 3-case run (~12 min CPU in this environment)
 npm run smoke:desktop          # 11/11 Electron checks under Xvfb (after build)

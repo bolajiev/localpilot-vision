@@ -112,8 +112,14 @@ unpacked from asar. `electron-updater` is bundled into the main process bundle.
 ## Mobile architecture
 
 - **Navigation** is lightweight React state in `App.tsx` (`tabs` on
-  Chats/Devices/Settings, or a `conversation` view with return tab), with Android
-  hardware-back handling. Onboarding (`WelcomeScreen`) precedes the tabs.
+  Chats/Devices/Settings via the icon+label `BottomTabs`, or a `conversation`
+  view with return tab), with Android hardware-back handling. Onboarding
+  (`WelcomeScreen`) precedes the tabs. All styling comes from
+  `src/theme.ts` (monochrome type ramp, 4-pt spacing, radii, motion, elevation)
+  and the primitives in `src/components/ui.tsx` (AppText, AppButton, IconButton,
+  Group/Row lists, BottomSheet/ConfirmSheet, ProgressBar, ToastStack) with
+  Ionicons via `@expo/vector-icons` and safe-area insets via
+  `react-native-safe-area-context`; see `docs/UI_AUDIT.md`.
 - **State** lives in `useAuraMobile.ts`: local store load/debounced save,
   conversation creation/selection, drafts, image picking/capture/persist,
   streaming analysis with cancel/retry, answer editing, sync auth, device

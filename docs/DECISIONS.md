@@ -261,3 +261,34 @@ why, the trade-off, and the current verification status.
 - **Status:** `tests/model-manager.test.ts` (5 tests), typecheck, build, desktop
   smoke 11/11, Expo config (with/without OTA env) and Android export pass;
   live `eas build`/`eas update`/packaged auto-update not executed.
+
+## D17 — Mobile UI redesign: one monochrome design system
+
+- **Choice:** consolidated mobile styling into `apps/mobile/src/theme.ts`
+  (monochrome colors, named type ramp, 4-pt spacing scale, radius/layout/motion/
+  elevation tokens) and `components/ui.tsx` primitives (AppText, AppButton,
+  IconButton, Group/Row/Separator lists, ScreenHeader/SectionHeader, Banner,
+  Badge, Field, ProgressBar, PresetBar, BottomSheet/ConfirmSheet, ToastStack).
+  Replaced letter/text glyphs with Ionicons (`@expo/vector-icons`), added
+  `react-native-safe-area-context` for inset handling, converted per-item cards
+  into grouped lists, unified all modals in one BottomSheet, made the tab bar an
+  icon+label accessible bar, redesigned every screen (Welcome, Chats,
+  Conversation/MessageBubble, Devices/Auth/Pairing, Settings) and the composer.
+  Added two dependencies only where necessary (icons, safe areas); skipped
+  Reanimated/Worklets, @expo/ui, expo-haptics and an expo-router rewrite to keep
+  native risk and scope down. Purposeful motion uses core `Animated` on the
+  native driver (toast enter/exit, indeterminate progress) plus native Modal
+  slide and Pressable feedback.
+- **Why:** the baseline had 143 raw font sizes, 198 raw spacing literals, 55 raw
+  radii, three bespoke modals, no icon family and card-stack clutter. The new
+  system makes every screen consistent, accessible, and auditable (0 raw hex/
+  font-size/radius/shadow escapes; 8 static design-system tests).
+- **Trade-off / verification:** native module additions require a new native
+  build, so the mobile version was bumped to 0.2.0 / versionCode 2 (new
+  `runtimeVersion` protects old 0.1.0 preview installs from an incompatible OTA).
+  Screenshots were rendered through a temporary react-native-web preview harness
+  (actual RN component code, headless Chromium, 390×844) because Expo Simulators
+  requires a paid EAS plan and no physical device was attached; real-device
+  visual/keyboard/gesture verification remains in `docs/UI_AUDIT.md` §8. Final
+  `expo export`, local prebuild and EAS preview build (0.2.0) validate build
+  compatibility; all 91 tests and lint/typecheck pass.

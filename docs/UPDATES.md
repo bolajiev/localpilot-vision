@@ -8,7 +8,7 @@ both the Android app and the desktop app.
 
 | Question | Answer |
 | --- | --- |
-| Can we build the Android app with Expo? | **Yes — an EAS cloud preview APK build has finished successfully** (`@lintonsui/aura`, build `5dda86e8-5767-4b5a-adda-963fc6d90926`, 207 MB arm64 APK). `eas.json` also defines `production` (AAB). |
+| Can we build the Android app with Expo? | **Yes — EAS cloud preview APK builds finish successfully.** The latest 0.2.0 UI-redesign preview build is recorded below (`@lintonsui/aura`); the earlier 0.1.0 build was 207 MB. `eas.json` also defines `production` (AAB). |
 | Can mobile updates ship without rebuilding? | **Yes — verified publishing to EAS**: for JS/UI/copy/prompt changes via **EAS Update** (`expo-updates` + `app.config.js`). Settings → **App updates (over the air)** checks/downloads/reloads. Native changes require a new build with a higher app version. |
 | Does mobile re-download the model on updates? | No for Android app updates/OTA JS updates: QVAC stores its `.qvac` cache under `Paths.document` (persistent app documents) and OTA replaces only the JS bundle. Uninstalling or clearing app data removes it. |
 | Can PC updates arrive without manual reinstall? | Yes in packaged builds via **electron-updater**: Settings → **App updates (over the air)** check → download → restart & install; optional silent check on launch. This is the desktop equivalent of OTA (the app shell is a signed installer update, not remote HTML). |
@@ -216,11 +216,35 @@ Executed after these changes:
   (no updates block) and with `EXPO_UPDATES_URL`/`EAS_PROJECT_ID` set (adds
   `updates`, `runtimeVersion: { policy: 'appVersion' }`, `extra.eas.projectId`,
   and the `expo-updates` plugin).
-- `cd apps/mobile && npx expo export --platform android` — exit 0 after the RN
-  0.88.2 alignment, 1108 modules, 18.5 MB Hermes bundle with `expo-updates`
-  included (the EAS Update upload also carried an 18 MB Android bundle).
+- `cd apps/mobile && npx expo export --platform android` — exit 0: Hermes
+  bundle (~19 MB) plus `Ionicons.ttf` (390 KB) with `expo-updates` included.
 
-### Live EAS cloud results (2026-12-19)
+### Live EAS cloud results (2026-12-20 — current UI release 0.2.0)
+
+Using the supplied Expo token (`lintonsui`, never committed):
+
+- **Preview APK 0.2.0 (UI redesign) FINISHED** — build
+  `b2790e80-27b4-44f8-9bfd-e055262d4206`, versionCode 2, finished
+  `2026-12-20T08:37:54Z` from commit `261ee67`. APK: **208 MB**, 634 entries,
+  SHA-256 `c3de45c53d5ce6742be462749848e522e19b1d87e43bec3d474834f703f5cf8e`,
+  saved at `artifacts/aura-preview-0.2.0.apk` (gitignored) and on
+  <https://expo.dev/accounts/lintonsui/projects/aura/builds/b2790e80-27b4-44f8-9bfd-e055262d4206>.
+  Contains `lib/arm64-v8a/libreact_codegen_safeareacontext.so`,
+  `SafeAreaProviderManager`/`SafeAreaContextModule`, QVAC/Bare native libs and
+  `Ionicons.ttf`. Built with the two new native UI dependencies
+  (`@expo/vector-icons`, `react-native-safe-area-context`); version was bumped
+  to 0.2.0 so the new native runtime (`runtimeVersion 0.2.0`) does not push
+  incompatible JS to 0.1.0 installs.
+- **EAS Update 0.2.0 published** — `--branch preview --platform android
+  --message "AURA 0.2.0 mobile UI redesign"`: Android update
+  `01a2929c-d2a0-7b5b-8711-e4e50ef38090`, group
+  `20bce23d-e602-4cfb-a170-fa17e64e30c6`, runtimeVersion `0.2.0`, commit
+  `261ee67`, manifest
+  <https://u.expo.dev/update/01a2929c-d2a0-7b5b-8711-e4e50ef38090>.
+  Not verified: installing the APK and watching it download/reload the update
+  on a physical device.
+
+### Earlier EAS cloud results (2026-12-19 — 0.1.0)
 
 Using the provided Expo token (account `lintonsui`, never written to the repo):
 

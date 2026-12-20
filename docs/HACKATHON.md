@@ -98,13 +98,13 @@ is in this repo; the remaining actions are listed in the checklist below.
 | **Electron + React + Vite** | Windows/Linux/macOS desktop app: main-process QVAC engine, narrow preload IPC, local JSON store, safeStorage session handling, explicit screen capture, accessible modals, diagnostics. |
 | **Zod + shared TypeScript packages** | Single schema/validation contract, versioned prompts, conversation/edit rules, attachment consent, safe-action policy, sync conflict merge/outbox. |
 | **Python + Pillow** | Generates the three original synthetic evaluation images deterministically (`scripts/generate-eval-images.py`). |
-| **Vitest, Testing Library, Playwright + Xvfb** | Automated tests (83), desktop Electron smoke (11 checks), reproducible evaluation runner (`scripts/run-evaluation.ts`). |
+| **Vitest, Testing Library, Playwright + Xvfb** | Automated tests (91), desktop Electron smoke (11 checks), reproducible evaluation runner (`scripts/run-evaluation.ts`). |
 
 ## Judging rubric mapping (100 points)
 
 | Criterion | Points | How AURA addresses it | Evidence |
 | --- | --- | --- | --- |
-| Task completion | 40 | End-to-end phone/desktop flow: attach photo/document/screenshot → local VisionPsy2 answer → edit/original → follow-up → optional handoff. 83 automated tests, Electron smoke 11/11, real 3-case model run. | `tests/`, `evaluation/outputs/desktop-smoke.json`, `README.md` |
+| Task completion | 40 | End-to-end phone/desktop flow: attach photo/document/screenshot → local VisionPsy2 answer → edit/original → follow-up → optional handoff. 91 automated tests, Electron smoke 11/11, real 3-case model run. | `tests/`, `evaluation/outputs/desktop-smoke.json`, `README.md` |
 | What VisionPsy2 contributes | 25 | VisionPsy2 is the sole reasoning engine; versioned honesty/uncertainty prompts, streaming/cancel, real metadata, no fallback model or cloud vision. | `packages/ai`, `docs/AI_PIPELINE.md`, `evaluation/outputs/qvac-eval.json` |
 | Repeatability | 20 | Clean npm workspaces setup, pinned SDK/model hashes, `.env.example`, SQL migrations, reproducible evaluation runner and smoke command, documented devices/settings/limitations. | `README.md`, `docs/TEST_PROTOCOL.md`, `scripts/` |
 | Difficult cases | 10 | Blurry label (B) and cropped/incomplete screenshot (C); real failures preserved, human corrections and rubric counts shown; no invented numbers/names. | `evaluation/RESULTS.md`, root `RESULTS.md` |
@@ -172,7 +172,7 @@ From the three real cases in `evaluation/RESULTS.md`:
 - [ ] **User:** record and upload the ≤ 2 minute demo video (public, no login
       required), including the tricky case and correction, and attach it with
       "+ Video".
-- [ ] **User:** install `artifacts/aura-preview-0.1.0.apk` (or rebuild with
+- [ ] **User:** install `artifacts/aura-preview-0.2.0.apk` (or rebuild with
       `npm run eas:build:preview -w @aura/mobile`) on a physical Android device
       via `adb install -r`, verify local inference, and confirm the published
       preview EAS Update is picked up; verify Windows/live Supabase flows on

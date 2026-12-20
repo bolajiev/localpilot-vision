@@ -28,9 +28,10 @@ Version 2.0 (see [LICENSE](LICENSE)); the root licence carries
 - **Expo / React Native** (`expo`, `expo-camera`, `expo-file-system`,
   `expo-image-picker`, `expo-secure-store`, `expo-sharing`, `expo-clipboard`,
   `expo-status-bar`, `expo-device`, `expo-build-properties`, `expo-updates`,
-  `react-native`, `react-native-bare-kit`): MIT (Expo/React Native packages) and
-  Apache-2.0 (`react-native-bare-kit`); see each package's licence in
-  `node_modules`.
+  `expo-font`, `@expo/vector-icons` (Ionicons, MIT), `react-native`,
+  `react-native-safe-area-context` (MIT), `react-native-bare-kit`): MIT (Expo /
+  React Native packages and Ionicons) and Apache-2.0
+  (`react-native-bare-kit`); see each package's licence in `node_modules`.
 - **Electron**: MIT (Electron contributors / GitHub Inc.). **electron-builder**:
   MIT. **electron-updater**: MIT. **React / React DOM**: MIT. **Zod**: MIT.
   **Vite**, **Vitest**,
