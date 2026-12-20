@@ -150,6 +150,9 @@ native SDK was added.
   `aura-screen-orb` (`isLocal: true`).
 - `npx expo prebuild --platform android --no-install` — generated native project
   includes `SYSTEM_ALERT_WINDOW` in the app manifest.
+- `cd apps/mobile && npx expo export --platform android` — **pass (exit 0)**:
+  1150 modules bundled into a 19 MB Hermes Android bundle plus the Ionicons
+  font, including the optional native Screen orb service and sheet.
 - Local Android Gradle compilation of the module
   (`./gradlew :aura-screen-orb:compileDebugKotlin`) — **BUILD SUCCESSFUL**;
   `:app:processDebugMainManifest` also succeeded and the merged debug manifest

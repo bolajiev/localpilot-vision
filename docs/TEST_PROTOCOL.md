@@ -11,7 +11,7 @@ claim tests or device checks that did not run.
 | --- | --- | --- |
 | `npm run lint` | **pass** (0 errors, 0 warnings) | ESLint 9 + typescript-eslint across repo |
 | `npm run typecheck` | **pass** | All packages + desktop + mobile `tsc --noEmit` |
-| `npm run test` | **pass — 13 files, 106/106 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX and desktop control-centre/screen-diff suites |
+| `npm run test` | **pass — 14 files, 113/113 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb and desktop control-centre/screen-diff suites |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
 | `npm run smoke:desktop` | **pass — 16/16 checks** | Electron 39.8.10 built app under Xvfb; control centre, screen-observation cache, compact window mode, history, result, link modal, settings, themes; report + screenshots |
@@ -41,10 +41,11 @@ A protocol for these is in §7.
 
 ## 2. Automated tests (`npm test`)
 
-106 tests across 13 files, all passing. Tests never call a real model (except the
+113 tests across 14 files, all passing. Tests never call a real model (except the
 evaluation runner) or a real Supabase project; network and native boundaries are
 faked at module/service boundaries, and the real boundaries are verified
-separately by the evaluation runner, SQL static checks, and Electron smoke.
+separately by the evaluation runner, SQL static checks, Gradle compilation, and
+Electron smoke.
 
 | File | Tests | Coverage |
 | --- | --- | --- |
@@ -56,15 +57,16 @@ separately by the evaluation runner, SQL static checks, and Electron smoke.
 | `tests/desktop-ui.test.tsx` | 11 | jsdom + Testing Library: custom modal focus trap/initial confirm focus/Escape/restore focus and inline error recovery; `MessageItem` edited metadata, original-output toggle, edit submission, copy/save-note/copy-command confirmations, suggested command labels, local image preview + explicit share request (no "Shared" badge), synced-not-downloaded state + download; `HandoffDialog` active targets only, text-only default without upload warning, explicit image tick shows upload consent and only includes selected id, unconfigured sync state; `SafeActionDialog` exact payload/never-executes notice + confirm; `AuthForm` validation without calling sign-in then valid submit. |
 | `tests/model-manager.test.ts` | 5 | Desktop model cache: downloads missing GGUFs once into `<userData>/models`, verifies byte size + SHA-256, writes mode 0600, emits progress, reuses cache on a new manager instance (simulated updated launch) without network, reuses dev `.models` without network, env override precedence, corrupt download discarded with friendly `MODEL_LOAD_FAILED`, cancel cleans up and keeps state clean. |
 | `tests/mobile-design-system.test.ts` | 9 | Static mobile design-system invariants: single token entry point, zero hardcoded hex colors, zero raw fontSize/radius literals, no legacy shadows/Touchable*/gradients/raw `<Text>` outside primitives, single shared BottomSheet modal, Ionicons icon family, safe-area provider + accessible tab bar, optional native safe-area adapter for OTA compatibility, AppButton/IconButton/BottomSheet/Toast contracts. |
-| `tests/mobile-ota.test.ts` | 3 | OTA config/publisher invariants: linked EAS project enables `ON_LOAD` updates with `appVersion` policy, `AURA_RUNTIME_VERSION` overrides runtime for older binaries, `app.json` lists both compatible runtimes and the publisher script targets all of them. |
+| `tests/mobile-ota.test.ts` | 3 | OTA config/publisher invariants: linked EAS project enables `ON_LOAD` updates with `appVersion` policy, `AURA_RUNTIME_VERSION` overrides runtime for older binaries, `app.json` lists all compatible runtimes and the publisher script targets all of them. |
+| `tests/mobile-screen-orb.test.ts` | 7 | Android Screen orb invariants: manifest declares `SYSTEM_ALERT_WINDOW` + foreground-service permissions and a `mediaProjection` service; service starts foreground before `getMediaProjection`, registers the projection callback before `createVirtualDisplay`, hides/removes the orb window before capture, launches `ACTION_SCREEN_SCAN`; module requests overlay/display and system screen-capture consent explicitly, validates cache path; JS loads the native module optionally only on Android; orb capture creates a `Screen scan` (`work`) session and analyses automatically; app version/runtime bumped to `0.3.0`/versionCode 3 with old runtimes still listed. |
 | `tests/mobile-ux.test.ts` | 4 | Everyday-user mobile chat/speed budget: concise inference config (`contextSize ≤ 4096`, `imageMaxTokens ≤ 512`, `predict ≤ 160`, <60-word prompt instruction), tiny follow-up history and none for a new photo, photo-only send defaults with plain labels, and no technical model/mode jargon in primary chat screens. |
 | `tests/desktop-app.test.tsx` | 2 | Full jsdom `App` flow with mock `window.aura`: Control Centre → switch to Read preset → attach image → send → simulated failure shows error/run recorded failed → Try again → complete answer with model/duration metadata → human edit preserving original → persisted store retains edit + original + successful run. New test covers real screen observation states (`New screen content captured` → `Unchanged · cached context reused`), cached image reuse and photo-only send enablement. |
 | `tests/screen-diff.test.ts` | 3 | Pure screen-change signature tests: 16×16 BGRA luminance signature length, identical-frame zero difference, large visual change flagged, small pixel noise ignored, malformed/mismatched signatures and bitmap validation. |
 | `tests/desktop-control-centre.test.tsx` | 3 | React Testing Library checks for real task stages: observing screen/capture copy, model loading vs inference/streaming with Stop, error recovery (`Needs attention` / Try again) and completed structured result (`Result ready`, `LocalPilot Vision answer`). |
 
 `@testing-library/react-native` is not installed; mobile logic is covered through
-shared packages and mobile TypeScript checking/export rather than mounted RN
-component tests (see §6).
+shared packages, mobile TypeScript checking/export, static native invariants and
+rendered RN Web harness checks rather than mounted RN component tests (see §6).
 
 ## 3. Desktop smoke (`npm run smoke:desktop`)
 
@@ -136,6 +138,47 @@ it and the scroll effect was changed to only auto-scroll when new messages
 arrive. `npm run typecheck -w @aura/mobile`, `npm run lint`, and mobile
 Vitest suites pass. This is a rendered component check, not a native device
 test.
+
+### Mobile Screen orb verification (native compile + RN Web harness)
+
+The `0.3.0` Android release adds the local Expo module
+`apps/mobile/modules/aura-screen-orb` (floating overlay orb + single-frame
+MediaProjection capture + notification stop action). Executed checks:
+
+- `npx expo-modules-autolinking search --platform android` lists the local
+  module `aura-screen-orb` (`isLocal: true`).
+- `npx expo prebuild --platform android --no-install` succeeds; generated app
+  manifest includes `SYSTEM_ALERT_WINDOW`.
+- `./gradlew :aura-screen-orb:compileDebugKotlin` — **BUILD SUCCESSFUL**
+  (environment now needed Gradle 9.4.1 + NDK 29 installed locally by the
+  wrapper; module compiled cleanly against Expo SDK 58 / compileSdk 37).
+- `./gradlew :app:processDebugMainManifest` — **BUILD SUCCESSFUL**; merged
+  debug manifest contains `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`,
+  `io.aura.visualassistant.screenorb.AuraScreenOrbService` with
+  `android:foregroundServiceType="mediaProjection"`, and non-exported
+  `ScreenOrbActionReceiver`.
+- Temporary react-native-web + Vite + headless Chromium harness (`390×844 @2x`,
+  real mobile components, real tokens/Ionicons, mock controller data) rendered
+  16 screens/interactions with zero application errors: Assistant with orb card
+  off/on, History, Settings with orb section off/on, Session
+  empty/intake/result/streaming, follow-up sheet, Settings-to-orb-sheet click
+  path, and Screen orb sheet setup/ready/on/error/unsupported states. Saved
+  under `docs/ui-audit/mobile-screen-orb/`; the session mock uses a synthetic
+  settings screenshot rather than any personal image.
+- `npm run verify` — **pass (exit 0), 14 files / 113 tests**; mobile typecheck,
+  lint and JS bundle build pass.
+- `cd apps/mobile && npx expo export --platform android` — **pass (exit 0)**:
+  1150 modules bundled to a 19 MB Hermes bundle + 390 KB `Ionicons.ttf`.
+- EAS preview APK build and triple-runtime OTA publish results are recorded in
+  §1 and `docs/UPDATES.md` after the build finishes.
+
+**Not verified here:** installing/launching the `0.3.0` APK on a physical
+Android phone, granting the actual overlay/notification/MediaProjection
+dialogs, rendering/tapping/dragging the native orb over other apps, verifying
+the captured frame excludes the orb on a real SurfaceFlinger compositor and
+survives device rotation, and applying the new OTA on device. No device/emulator
+is attached to this environment. Manual steps are in `docs/SCREEN_ORB.md` §4.
 
 ## 4. Real model evaluation (`npm run evaluate`)
 
@@ -276,7 +319,9 @@ JS-only export but means the native worker bundle was not generated/tested here.
 
 - No mounted React Native tests (`@testing-library/react-native` absent);
   mobile hook/screens rely on shared package tests, TypeScript, bundle export,
-  and manual device protocol.
+  rendered RN Web harness checks, native Kotlin compilation/manifest merge, and
+  manual device protocol. Android overlay/MediaProjection runtime behaviour
+  cannot be exercised on this headless Linux host.
 - Tests use mocked Supabase clients; SQL statically tested, not executed in
   Postgres. A migration syntax/runtime error would not be caught by static tests.
 - Electron smoke runs headless Xvfb with root `--no-sandbox` workaround; Windows

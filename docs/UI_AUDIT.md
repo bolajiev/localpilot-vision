@@ -17,7 +17,10 @@ Rendered evidence (final build `0.2.0`):
   (commit `89e2a10`) and then restructured into the capture-first
   Assistant / History / Settings companion — see
   [docs/MOBILE_COMPANION.md](MOBILE_COMPANION.md) and
-  [`ui-audit/mobile-control/`](ui-audit/mobile-control/).
+  [`ui-audit/mobile-control/`](ui-audit/mobile-control/). The `0.3.0` Android
+  Screen orb cards, setup sheet states and follow-up/settings interaction
+  renders are in [`ui-audit/mobile-screen-orb/`](ui-audit/mobile-screen-orb/)
+  and documented in [docs/SCREEN_ORB.md](SCREEN_ORB.md).
 - [`ui-audit/simplified/`](ui-audit/simplified/) — 10 screenshots from the
   everyday-user simplification follow-up: Welcome, Chats empty/list, Chat
   empty/photo-ready/answer/streaming, Settings, Settings loading, and the

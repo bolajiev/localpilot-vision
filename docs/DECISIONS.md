@@ -403,3 +403,43 @@ why, the trade-off, and the current verification status.
   over OTA to runtime 0.1.0 (`01a293b5-cc68-73d7-b2cd-cd04c0b2df22`) and 0.2.0
   (`01a293b7-e1e1-771c-a417-ac5cc0bbfb76`); manifest HTTP 200 verified for both.
   Physical Android visual/keyboard/gesture checks remain pending hardware.
+
+## D22 — Android Screen orb (floating bubble + MediaProjection capture)
+
+- **Choice:** add a local Android Expo module `apps/mobile/modules/aura-screen-orb`
+  with an `AuraScreenOrbModule` bridge, a foreground `AuraScreenOrbService`
+  (`foregroundServiceType="mediaProjection"`), a canvas-drawn monochrome
+  `OrbOverlayView` (tap to scan, drag to move), a notification **Turn off**
+  receiver and a process-local runtime bridge. The user grants **Display over
+  other apps** and Android screen-capture consent through `ScreenOrbSheet`
+  (Assistant and Settings cards). While the orb is on and another app is
+  foreground, a tap hides/removes the orb window first, waits for a post-hide
+  `ImageReader` frame, saves a JPEG under app cache, and launches the singleTask
+  activity with `ACTION_SCREEN_SCAN`; JS consumes the pending scan once and
+  creates a `work`/`Screen scan` session that immediately runs the existing
+  local VisionPsy2 pipeline. Follow-ups reuse the existing bottom-sheet form.
+  JS loads the native module optionally only on Android, so older OTA binaries
+  (`0.1.0`, `0.2.0`) still load the UI and show an honest unavailable notice.
+- **Why:** the mobile product is a screen-aware companion, and the previous
+  in-app capture flow still required opening LocalPilot and choosing an image.
+  A Shazam-style floating button makes “explain what's on my screen” a one-tap
+  action from any app while keeping inference local and avoiding a persistent
+  chat shell. Using a single consented projection session makes taps instant
+  without repeated system dialogs; removing the orb window before reading the
+  frame keeps the orb out of the evidence screenshot.
+- **Trade-off / privacy:** requires new native code and permissions, so it
+  cannot ship over OTA to existing binaries; the app version/runtime is bumped to
+  `0.3.0` (`versionCode 3`) and a new APK is needed. Keeping a projection
+  session alive means Android's persistent foreground-service notification and
+  system privacy indicator stay visible while the orb is on; no frame is read
+  until the user taps. Setup uses real system permission screens and Android's
+  screen-capture consent, never credentialless or fake pairing/consent. No
+  AccessibilityService or new third-party native SDK is added.
+- **Verification:** mobile typecheck/lint and `npm run verify` pass
+  (14 files / 113 tests), local Gradle `:aura-screen-orb:compileDebugKotlin`
+  and `:app:processDebugMainManifest` build successfully (merged manifest has
+  all permissions/service type), and 16 RN Web harness screens/interactions at
+  390×844 @2x are in `docs/ui-audit/mobile-screen-orb/` with documentation in
+  `docs/SCREEN_ORB.md`. Physical-device overlay/MediaProjection/notification
+  behaviour and the new APK/OTA apply remain pending hardware (no device
+  attached). EAS preview build and OTA publish results are in `docs/UPDATES.md`.
