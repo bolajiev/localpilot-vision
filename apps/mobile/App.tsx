@@ -29,7 +29,7 @@ function BootScreen({ error, onRetry }: { error: string | null; onRetry: () => v
         <Icon name="aperture-outline" size={28} color={c.accent} />
       </View>
       <AppText variant="heading" style={styles.bootTitle}>
-        AURA
+        LocalPilot Vision
       </AppText>
       <AppText variant="subhead">Local-first visual assistant</AppText>
       {error ? (
@@ -43,7 +43,7 @@ function BootScreen({ error, onRetry }: { error: string | null; onRetry: () => v
           <AppButton label="Try again" icon="refresh-outline" onPress={onRetry} variant="secondary" />
         </>
       ) : (
-        <View style={styles.bootLoading} accessibilityLabel="Opening AURA">
+        <View style={styles.bootLoading} accessibilityLabel="Opening LocalPilot Vision">
           <ProgressBar />
         </View>
       )}
@@ -141,7 +141,7 @@ function AppContent() {
         <BootScreen error={aura.loadError} onRetry={() => DevSettings.reload()} />
       ) : !aura.data ? (
         <BootScreen
-          error={aura.loadError ?? 'AURA could not open its local data store on this phone.'}
+          error={aura.loadError ?? 'LocalPilot Vision could not open its local data store on this phone.'}
           onRetry={() => DevSettings.reload()}
         />
       ) : !onboarded ? (
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     borderColor: c.borderAccent,
     marginBottom: spacing.md
   },
-  bootTitle: { letterSpacing: 3, fontWeight: '700' },
+  bootTitle: { letterSpacing: 0.2, fontWeight: '700' },
   bootError: {
     marginTop: spacing.lg,
     padding: spacing.md,

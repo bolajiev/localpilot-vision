@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { CaptureResult, ScreenSource } from '../../electron/shared/ipc'
+import type { ScreenObservation, ScreenSource } from '../../electron/shared/ipc'
 import { getErrorInfo } from '../lib/format'
 import { Icon } from './Icons'
 import { Modal } from './Modal'
 
 interface CaptureModalProps {
   onClose: () => void
-  onCaptured: (result: CaptureResult) => void
+  onCaptured: (observation: ScreenObservation) => void
 }
 
 export function CaptureModal({ onClose, onCaptured }: CaptureModalProps) {
@@ -37,8 +37,8 @@ export function CaptureModal({ onClose, onCaptured }: CaptureModalProps) {
     setCapturingId(sourceId)
     setError(null)
     try {
-      const result = await window.aura.capture.saveSource(sourceId)
-      onCaptured(result)
+      const observation = await window.aura.capture.observe(sourceId, { force: true })
+      onCaptured(observation)
       onClose()
     } catch (caught) {
       setError(getErrorInfo(caught).message)
@@ -49,15 +49,14 @@ export function CaptureModal({ onClose, onCaptured }: CaptureModalProps) {
 
   return (
     <Modal
-      title="Capture screen"
-      subtitle="Choose a screen or window. You will see a preview before anything is sent or analysed."
+      title="Observe screen or window"
+      subtitle="Choose the screen or window LocalPilot Vision should observe. Nothing is sent to the model until you ask."
       onClose={onClose}
       size="lg"
       footer={
         <>
           <p className="modal-footer-note">
-            <Icon name="shield" size={14} /> Captures stay in a temporary file until you send or
-            discard them.
+            <Icon name="shield" size={14} /> The captured frame stays local and is cached for change detection.
           </p>
           <button type="button" className="btn btn-ghost" onClick={() => void loadSources()} disabled={loading}>
             <Icon name="refresh" size={15} />

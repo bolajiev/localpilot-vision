@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { AppConfig, DesktopApi, LocalStoreData, PickedImage, VisionAnalyzeRequest } from '../apps/desktop/electron/shared/ipc'
+import type { AppConfig, DesktopApi, LocalStoreData, PickedImage, ScreenObservation, VisionAnalyzeRequest } from '../apps/desktop/electron/shared/ipc'
 import { App } from '../apps/desktop/src/App'
 
 afterEach(() => {
@@ -58,6 +58,32 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
     path: `/userData/attachments/${conversationId}/stored-board.png`
   }))
   const analyze = vi.fn(options.analyze)
+  const capturedAt = '2026-12-20T10:00:00.000Z'
+  const makeObservation = (overrides: Partial<ScreenObservation> = {}): ScreenObservation => ({
+    sourceId: 'screen:1',
+    sourceName: 'Desktop 1',
+    sourceType: 'screen',
+    changed: true,
+    reused: false,
+    difference: 1,
+    hash: '00'.repeat(256),
+    observedAt: capturedAt,
+    cachedCaptureAt: capturedAt,
+    capture: {
+      ...picked,
+      path: '/tmp/capture-screen.png',
+      name: 'Screen capture — Desktop 1',
+      dataUrl: 'data:image/png;base64,AAAA',
+      width: 1440,
+      height: 900,
+      capturedAt,
+      sourceId: 'screen:1',
+      sourceName: 'Desktop 1',
+      sourceType: 'screen'
+    },
+    ...overrides
+  })
+  const observe = vi.fn().mockResolvedValue(makeObservation())
   const api: DesktopApi = {
     getConfig: vi.fn().mockResolvedValue(config),
     vision: {
@@ -78,6 +104,7 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
     capture: {
       listSources: vi.fn().mockResolvedValue([]),
       saveSource: vi.fn(),
+      observe,
       discard: vi.fn().mockResolvedValue(undefined)
     },
     files: {
@@ -107,6 +134,16 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
     },
     clearLocalData: vi.fn(),
     onMenuNewConversation: vi.fn(() => () => undefined),
+    windowMode: {
+      getMode: vi.fn().mockResolvedValue({ mode: 'expanded', alwaysOnTop: false, width: 1360, height: 880 }),
+      setMode: vi.fn(async (mode) => ({
+        mode,
+        alwaysOnTop: mode === 'compact',
+        width: mode === 'compact' ? 430 : 1360,
+        height: mode === 'compact' ? 640 : 880
+      })),
+      onMode: vi.fn(() => () => undefined)
+    },
     models: {
       getState: vi.fn().mockResolvedValue({
         modelId: 'VisionPsy2-850M',
@@ -171,7 +208,7 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
       onState: vi.fn(() => () => undefined)
     }
   }
-  return { api, analyze, persistence, saved, picked, getStored: () => stored }
+  return { api, analyze, persistence, saved, picked, observe, makeObservation, getStored: () => stored }
 }
 
 describe('desktop application flow', () => {
@@ -204,9 +241,8 @@ describe('desktop application flow', () => {
     ;(window as unknown as { aura: DesktopApi }).aura = harness.api
     render(<App />)
 
-    expect(await screen.findByRole('heading', { name: /See it\. Understand it\. Continue on any device\./i })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /Start with Understand/i }))
-    expect(await screen.findByRole('heading', { name: 'New conversation' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Control Centre' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Your screen, understood locally/i })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Read', pressed: false }))
     expect(screen.getByRole('button', { name: 'Read', pressed: true })).toBeInTheDocument()
@@ -214,13 +250,13 @@ describe('desktop application flow', () => {
     await user.click(screen.getByRole('button', { name: /Attach image/i }))
     expect(await screen.findByText('board.png')).toBeInTheDocument()
 
-    const input = screen.getByLabelText('Ask AURA about an image')
+    const input = screen.getByLabelText('Ask LocalPilot Vision about the screen')
     await user.type(input, 'What is this object?')
     await user.click(screen.getByRole('button', { name: /^Send$/i }))
 
     const errorAlert = await screen.findByRole('alert')
     expect(errorAlert).toHaveTextContent('The model could not finish analysing this image. Please try again.')
-    expect(screen.getByText('The answer did not finish')).toBeInTheDocument()
+    expect(screen.getByText('Task did not finish')).toBeInTheDocument()
     expect(harness.analyze).toHaveBeenCalledTimes(1)
     expect(harness.analyze.mock.calls[0]?.[0]).toMatchObject({
       preset: 'read',
@@ -229,7 +265,7 @@ describe('desktop application flow', () => {
       history: []
     })
 
-    await user.click(screen.getByRole('button', { name: /^Retry$/i }))
+    await user.click(screen.getByRole('button', { name: /Try again/i }))
     expect(
       await screen.findByText('Visible label reads AURA DEV BOARD, model A-850. Exact specifications are not visible.')
     ).toBeInTheDocument()
@@ -245,7 +281,7 @@ describe('desktop application flow', () => {
     expect(screen.getByRole('heading', { name: 'What is this object?' })).toBeInTheDocument()
 
     // Human review: edit the answer; the original generated content stays available.
-    const answer = screen.getByRole('article', { name: 'AURA answer' })
+    const answer = screen.getByRole('article', { name: 'LocalPilot Vision answer' })
     await user.click(within(answer).getByRole('button', { name: /Edit answer/i }))
     const editor = within(answer).getByLabelText('Edit answer text')
     await user.clear(editor)
@@ -267,5 +303,29 @@ describe('desktop application flow', () => {
       )
       expect(latest?.runs.at(-1)).toMatchObject({ success: true, modelId: 'VisionPsy2-850M', durationMs: 4321 })
     })
+  }, 20_000)
+
+  it('observes the screen, reports real change states and reuses cached frames when unchanged', async () => {
+    const user = userEvent.setup()
+    const harness = createApi({ analyze: vi.fn() })
+    harness.observe
+      .mockResolvedValueOnce(harness.makeObservation())
+      .mockResolvedValueOnce(
+        harness.makeObservation({ changed: false, reused: true, difference: 0.01 })
+      )
+    ;(window as unknown as { aura: DesktopApi }).aura = harness.api
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Control Centre' })).toBeInTheDocument()
+    const observeButtons = screen.getAllByRole('button', { name: /Observe screen/i })
+    await user.click(observeButtons[0])
+    expect(await screen.findByText('New screen content captured')).toBeInTheDocument()
+    expect(screen.getByAltText('Observed screen context: Desktop 1')).toBeInTheDocument()
+    expect(harness.observe).toHaveBeenCalledTimes(1)
+
+    await user.click(screen.getByRole('button', { name: /Observe again/i }))
+    expect(await screen.findByText('Unchanged · cached context reused')).toBeInTheDocument()
+    expect(harness.observe).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: /^Send$/i })).toBeEnabled()
   }, 20_000)
 })

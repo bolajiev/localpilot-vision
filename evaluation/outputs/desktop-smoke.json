@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-19T16:16:08.535Z",
-  "startedAt": "2026-12-19T16:15:54.227Z",
+  "generatedAt": "2026-12-20T12:47:39.435Z",
+  "startedAt": "2026-12-20T12:47:20.054Z",
   "ok": true,
   "mode": "electron-playwright (xvfb or display)",
   "environment": {
@@ -14,10 +14,10 @@
   },
   "checks": [
     {
-      "name": "renderer loads the AURA welcome screen",
+      "name": "renderer loads the LocalPilot Vision Control Centre",
       "ok": true,
       "detail": {
-        "title": "AURA"
+        "title": "LocalPilot Vision"
       }
     },
     {
@@ -36,7 +36,8 @@
           "session",
           "store",
           "updates",
-          "vision"
+          "vision",
+          "windowMode"
         ],
         "requireType": "undefined",
         "processType": "undefined",
@@ -88,7 +89,7 @@
       "detail": {
         "readFileCode": "INVALID_IMAGE",
         "analyzeCode": "INVALID_IMAGE",
-        "analyzeUserMessage": "Add the image again before asking AURA to analyse it.",
+        "analyzeUserMessage": "Add the image again before asking LocalPilot Vision to analyse it.",
         "modelStillUnloaded": true
       }
     },
@@ -96,21 +97,57 @@
       "name": "explicit safe actions write only a note inside app data and reject multiline commands",
       "ok": true,
       "detail": {
-        "notePath": "<userData>/notes/Smoke-Note-2026-12-19T16-15-59-954Z.md",
+        "notePath": "<userData>/notes/Smoke-Note-2026-12-20T12-47-25-644Z.md",
         "noteMode": "0600",
         "multilineCommandCode": "VALIDATION_FAILED"
       }
     },
     {
-      "name": "starting a conversation and switching preset persists to the local store",
+      "name": "screen observation detects real captures and reuses cached context when unchanged",
       "ok": true,
       "detail": {
-        "storeFile": "<userData>/aura-store.json",
-        "deviceId": "9872eb21-cf73-480f-96c5-f4e15b6ed764",
-        "conversationId": "0ed0d324-180a-489b-8751-3528ac71a40f",
-        "activePreset": "read",
-        "title": "New conversation",
-        "storedMode": "600"
+        "source": "Entire screen",
+        "dimensions": "1920x1080",
+        "reusedCachedPath": true,
+        "difference": 0
+      }
+    },
+    {
+      "name": "compact assistant resizes the Electron window and restores the expanded workspace",
+      "ok": true,
+      "detail": {
+        "compact": "430x680",
+        "expanded": "1360x880"
+      }
+    },
+    {
+      "name": "local store persists conversations and History renders the transcript as a secondary view",
+      "ok": true,
+      "detail": {
+        "storedFile": "aura-store.json",
+        "conversations": 1,
+        "messages": 2
+      }
+    },
+    {
+      "name": "Control Centre presents the latest result with structured request and output hierarchy",
+      "ok": true,
+      "detail": {
+        "resultView": "structured"
+      }
+    },
+    {
+      "name": "Link phone opens the pairing flow",
+      "ok": true,
+      "detail": {
+        "dialogClosedWithEscape": true
+      }
+    },
+    {
+      "name": "New task returns to the Control Centre",
+      "ok": true,
+      "detail": {
+        "view": "control"
       }
     },
     {
@@ -143,8 +180,10 @@
     }
   ],
   "screenshots": {
-    "welcome": "evaluation/outputs/desktop-welcome.png",
-    "workspace": "evaluation/outputs/desktop-workspace.png",
+    "control": "evaluation/outputs/desktop-control.png",
+    "history": "evaluation/outputs/desktop-history.png",
+    "result": "evaluation/outputs/desktop-result.png",
+    "compact": "evaluation/outputs/desktop-compact.png",
     "settings": "evaluation/outputs/desktop-settings.png",
     "light": "evaluation/outputs/desktop-light.png"
   }

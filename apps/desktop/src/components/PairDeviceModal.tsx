@@ -150,7 +150,7 @@ export function PairDeviceModal({ sync, config, currentDeviceId, onClose, onOpen
                       />
                       <div className="pair-qr-info">
                         <p className="pair-instruction">
-                          On your Android phone, open <strong>AURA → Devices → Scan pairing code</strong> and scan
+                          On your Android phone, open <strong>LocalPilot Vision → Devices → Scan pairing code</strong> and scan
                           this code.
                         </p>
                         <div className="pair-url-row">

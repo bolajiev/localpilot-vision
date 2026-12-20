@@ -1,6 +1,6 @@
-# AURA
+# LocalPilot Vision
 
-**One visual AI assistant across your phone and computer.** AURA is a local-first
+**One desktop-resident visual AI assistant, linked to your phone.** LocalPilot Vision (the repository uses `AURA` / `@aura` internally for stable data paths and packages) is a local-first
 visual assistant built for the **[VisionPsy Hackathon: Build Agents That See](https://dorahacks.io/hackathon/visionpsy/detail)**
 (Tether, online 11–17 January 2027) — **Track 01 · Everyday apps**. It runs
 **QVAC VisionPsy2-850M** locally for image understanding, document reading, and
@@ -21,7 +21,7 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
 > and live Supabase sync/pairing/handoff/revocation/account-deletion were **not**
 > executed. See [Verification status](#verification-status).
 
-## What AURA does
+## What LocalPilot Vision does
 
 - **Three presets over one vision engine** (`packages/core`):
   - **Understand** — inspect objects, scenes, diagrams and photos.
@@ -45,10 +45,21 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
 - **Explicit attachment sharing** — private Supabase Storage bucket, per-user
   path RLS, short-lived signed URLs (60 s), MIME/size validation, explicit
   consent gate in the core package and UI.
-- **Safe actions only** — copy answer text, save an AURA note inside app data,
+- **Safe actions only** — copy answer text, save a LocalPilot Vision note inside app data,
   and copy a single-line suggested command **without executing it**. Every
   action is previewed and confirmed; there is no shell execution, UI automation,
   form submission, or destructive action.
+- **Desktop control centre** — the Electron app is no longer laid out as a chat
+  window. It now has a control rail (Control Centre, Activity, Conversations,
+  linked phone, Handoff inbox, Settings), an active-task stage rail
+  (`Observe → Understand → Result`), real screen context with a 16×16 perceptual
+  change cache that reuses cached captures when the screen is unchanged, a
+  structured result view with full answer/request hierarchy, local-runtime
+  status, session activity timeline, and a real compact always-on-top window
+  (`Ctrl+Shift+Space`). The phone companion uses the same LocalPilot Vision
+  identity, streamlined link flow and an integrated bottom tab bar with one
+  container border/radius. See
+  [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md).
 - **Polished, everyday-user UI** — black-and-white design system shared by
   desktop and mobile: a single mobile token file (type ramp, 4-pt spacing,
   radii, layout, motion, elevation), Ionicons throughout, grouped lists instead
@@ -321,7 +332,8 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Real local VisionPsy2-850M inference | **Verified on Linux x64 CPU** | `evaluation/outputs/qvac-eval.json`, `RESULTS.md` |
 | Shared schemas, core logic, safety/consent, sync merge/outbox, QVAC provider adapter, Supabase SQL/RLS invariants, desktop UI and app flows | **Verified by automated tests** | `npm run test` (Vitest) |
 | Desktop production build | **Verified (Vite + esbuild)** | `npm run build` |
-| Desktop Electron launch, renderer/IPC/store/diagnostics smoke | **Verified on Linux under Xvfb — 11/11 checks** | `evaluation/outputs/desktop-smoke.json`, dark + light screenshots |
+| Desktop control-centre redesign (screen-change cache, compact mode, activity, structured result, linking) | **Verified on Linux under Xvfb — 16/16 smoke checks** | `docs/DESKTOP_REDESIGN.md`, `evaluation/outputs/desktop-{control,result,history,compact,settings,light}.png`, `tests/desktop-control-centre.test.tsx`, `tests/screen-diff.test.ts` |
+| Desktop Electron launch, renderer/IPC/store/diagnostics smoke | **Verified on Linux under Xvfb — 16/16 checks** | `evaluation/outputs/desktop-smoke.json`, dark + light screenshots |
 | Model cache manager (one-time download, SHA-256, reuse across updates) | **Verified by unit tests** | `tests/model-manager.test.ts` |
 | Desktop auto-update feed, EAS cloud build/OTA | **Not verified here** — needs release feed/Expo account/hardware | mechanism + docs in `docs/UPDATES.md`; dev smoke verifies disabled state |
 | Mobile TypeScript typecheck | **Verified** | `npm run typecheck -w @aura/mobile` |
@@ -329,6 +341,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Android preview APK via EAS Build (cloud) | **Verified — build finished (0.2.0 UI release)** | EAS build `b2790e80-27b4-44f8-9bfd-e055262d4206`; `@lintonsui/aura`; 208 MB APK at `artifacts/aura-preview-0.2.0.apk` (gitignored; SHA-256 `c3de45c5…f5cf8e`) |
 | Mobile OTA publish via EAS Update | **Verified — published to `preview` for both runtimes** | Latest (simple chat + faster answers, commit `caa3723`): runtime `0.1.0` update `01a29328-86aa-7584-bc59-3aa2b1ccd933`; runtime `0.2.0` update `01a2932a-909c-71b8-a212-8d7041488ea5`; Expo manifest endpoint verified HTTP 200 for both; on-device fetch pending |
 | Mobile OTA compatibility (`0.1.0` preview APK receives redesign) | **Verified publishing + manifest serving** | Optional safe-area adapter (`apps/mobile/src/components/safe-area.tsx`), dual-runtime publisher (`eas:update:preview`), `tests/mobile-ota.test.ts`; no APK reinstall needed for JS/UI changes |
+| Desktop & mobile product identity + mobile navigation/linking copy | **Verified by checks/tests** | `docs/DESKTOP_REDESIGN.md`; mobile bottom bar rendered in temporary RN Web harness at 390×844; `tests/mobile-design-system.test.ts`, `tests/mobile-ota.test.ts`; native device visual pass pending |
 | Mobile UI/UX audit + everyday-user simplification | **Verified by tests + RN Web renders** | `docs/UI_AUDIT.md`, `docs/ui-audit/`, `docs/ui-audit/simplified/`, `tests/mobile-design-system.test.ts` (9), `tests/mobile-ux.test.ts` (4); native device visual/timing pass pending |
 | Install / launch / on-device inference on physical Android | **Not verified** — no Android device attached | manual protocol in `docs/TEST_PROTOCOL.md` §7 |
 | Windows installer build / launch | **Not verified** — no Windows host/GPU in environment | — |
@@ -337,6 +350,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 ## Documentation
 
 - [docs/HACKATHON.md](docs/HACKATHON.md) — VisionPsy Hackathon track alignment, judging map, demo script, submission checklist
+- [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md) — LocalPilot Vision desktop control-centre redesign, screen-awareness cache, compact mode, linking, verification
 - [docs/UI_AUDIT.md](docs/UI_AUDIT.md) — mobile UI/UX audit, monochrome design system, before/after screenshots, motion and accessibility
 - [docs/UPDATES.md](docs/UPDATES.md) — Expo/EAS builds, mobile OTA, PC auto-update, and persistent model cache
 - [RESULTS.md](RESULTS.md) — short hackathon results summary; full report in [evaluation/RESULTS.md](evaluation/RESULTS.md)

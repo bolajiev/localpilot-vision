@@ -69,7 +69,7 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
       await reloadAfterUpdate()
     } catch (error) {
       setOtaBusy(false)
-      setOtaError(errorText(error, 'Could not restart. Close and reopen AURA to apply the update.'))
+      setOtaError(errorText(error, 'Could not restart. Close and reopen LocalPilot Vision to apply the update.'))
     }
   }
 
@@ -122,7 +122,7 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
                 </AppText>
                 <AppText variant="footnote">
                   {aura.visionReady
-                    ? 'AURA answers on this phone, even offline.'
+                    ? 'LocalPilot Vision answers on this phone, even offline.'
                     : loadingModel
                       ? 'Preparing the on-device AI.'
                       : 'Downloads once the first time you ask.'}
@@ -245,7 +245,7 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
                 <Icon name="cloud-download-outline" size={20} color={c.text} />
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                <AppText variant="headline">Keep AURA up to date</AppText>
+                <AppText variant="headline">Keep LocalPilot Vision up to date</AppText>
                 <AppText variant="footnote">
                   {updateInfo.enabled
                     ? 'Updates install over the air. Your chats and AI stay.'
@@ -282,7 +282,7 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
         </View>
 
         <View style={styles.aboutBlock}>
-          <AppText variant="calloutStrong">AURA {APP_VERSION}</AppText>
+          <AppText variant="calloutStrong">LocalPilot Vision {APP_VERSION}</AppText>
           <AppText variant="footnote">Private visual assistant for your phone.</AppText>
           <AppText variant="footnote">{ACTIVE_MODEL.id} · {ACTIVE_MODEL.license}</AppText>
         </View>

@@ -37,6 +37,14 @@ export type IconName =
   | 'shield'
   | 'sparkle'
   | 'external'
+  | 'activity'
+  | 'history'
+  | 'layout'
+  | 'compact'
+  | 'expand'
+  | 'scan'
+  | 'link'
+  | 'command'
 
 const PATHS: Record<IconName, ReactNode> = {
   aura: (
@@ -212,6 +220,52 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M13 5h6v6M19 5l-8 8" />
       <path d="M11 7H6a1.5 1.5 0 0 0-1.5 1.5V18A1.5 1.5 0 0 0 6 19.5h9.5A1.5 1.5 0 0 0 17 18v-5" />
+    </>
+  ),
+  activity: (
+    <>
+      <path d="M3 12h4l2.2-6 4.1 12 2.2-6H21" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.7" />
+      <path d="M4 4.5v4.2h4.2M12 8v4.5l3 1.8" />
+    </>
+  ),
+  layout: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="1.8" />
+      <path d="M9 4.5v15M15 4.5v15" />
+    </>
+  ),
+  compact: (
+    <>
+      <path d="M9.5 4.5v5h-5M14.5 19.5v-5h5" />
+      <path d="m4.5 9.5 5-5M19.5 14.5l-5 5" />
+    </>
+  ),
+  expand: (
+    <>
+      <path d="M9.5 4.5v5h-5M14.5 19.5v-5h5" />
+      <path d="m9.5 9.5-5-5M14.5 14.5l5 5" />
+    </>
+  ),
+  scan: (
+    <>
+      <path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15" />
+      <path d="M7.5 12h9M12 8.5v7" />
+    </>
+  ),
+  link: (
+    <>
+      <path d="M10.5 13.5a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7l-1.2 1.2" />
+      <path d="M13.5 10.5a4 4 0 0 0-5.7 0l-2.3 2.3a4 4 0 0 0 5.7 5.7l1.2-1.2" />
+    </>
+  ),
+  command: (
+    <>
+      <path d="M9 7V5.5A2.5 2.5 0 1 0 6.5 8H17.5A2.5 2.5 0 1 0 15 5.5V18.5A2.5 2.5 0 1 0 17.5 16H6.5A2.5 2.5 0 1 0 9 18.5V5.5" />
     </>
   )
 }

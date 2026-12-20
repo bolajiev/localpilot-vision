@@ -8,36 +8,45 @@ import {
   type HistoryMessage
 } from '@aura/core'
 import { LOCAL_USER_ID, type Attachment, type CapabilityPreset, type Conversation, type Message, type ModelRun, type ModelRunCreate } from '@aura/schemas'
-import type { AppConfig, PickedImage } from '../electron/shared/ipc'
+import type { AppConfig, PickedImage, ScreenObservation } from '../electron/shared/ipc'
+import { ActivityView } from './components/ActivityFeed'
 import { CaptureModal } from './components/CaptureModal'
 import { ChatWorkspace } from './components/ChatWorkspace'
 import { ConfirmDialog } from './components/ConfirmDialog'
+import { ControlCentre } from './components/ControlCentre'
+import { ControlRail } from './components/ControlRail'
 import { HandoffDialog } from './components/HandoffDialog'
 import { HandoffInboxModal } from './components/HandoffInboxModal'
+import { HistoryView } from './components/HistoryView'
 import { Icon } from './components/Icons'
 import { PairDeviceModal } from './components/PairDeviceModal'
 import { SafeActionDialog } from './components/SafeActionDialog'
 import { SettingsModal } from './components/SettingsModal'
-import { Sidebar } from './components/Sidebar'
 import { Toasts } from './components/Toasts'
-import { Welcome } from './components/Welcome'
 import { useLocalStore } from './hooks/useLocalStore'
 import { useAppUpdates, useModelManager } from './hooks/useRuntime'
 import { useSync } from './hooks/useSync'
 import { useVision } from './hooks/useVision'
-import { formatBytes, getErrorInfo, uiId } from './lib/format'
+import { formatBytes, formatDuration, getErrorInfo, uiId } from './lib/format'
 import type {
   ActiveRun,
+  ActivityEvent,
+  ActivityKind,
+  ActivityTone,
+  AppView,
   Draft,
   PendingImage,
   RunErrorState,
   SafeActionRequest,
   SettingsTab,
   ToastItem,
-  ToastKind
+  ToastKind,
+  WindowMode
 } from './types'
 
 const EMPTY_DRAFT: Draft = { question: '', images: [] }
+const CONTROL_DRAFT_KEY = '__control__'
+const DEFAULT_CONTROL_QUESTION = 'Explain what is on this screen and what I should know.'
 
 interface AnalysisInput {
   conversationId: string
@@ -68,7 +77,7 @@ function LoadingScreen({ label }: { label: string }) {
         <span className="boot-mark" aria-hidden="true">
           <Icon name="aura" size={28} />
         </span>
-        <span className="boot-name">AURA</span>
+        <span className="boot-name">LocalPilot Vision</span>
         <p>
           <span className="spinner" aria-hidden="true" /> {label}
         </p>
@@ -145,6 +154,86 @@ export function App() {
   const [sharingId, setSharingId] = useState<string | null>(null)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const [safeAction, setSafeAction] = useState<SafeActionRequest | null>(null)
+  const [view, setView] = useState<AppView>('control')
+  const [screenContext, setScreenContext] = useState<ScreenObservation | null>(null)
+  const [observingScreen, setObservingScreen] = useState(false)
+  const [screenError, setScreenError] = useState<string | null>(null)
+  const [activities, setActivities] = useState<ActivityEvent[]>([])
+  const [windowMode, setWindowMode] = useState<WindowMode>('expanded')
+  const [controlPreset, setControlPreset] = useState<CapabilityPreset>('understand')
+
+  const pushActivity = useCallback(
+    (kind: ActivityKind, title: string, detail?: string, tone: ActivityTone = 'neutral') => {
+      const entry: ActivityEvent = { id: uiId(), kind, title, detail, at: Date.now(), tone }
+      setActivities((previous) => [entry, ...previous].slice(0, 60))
+    },
+    []
+  )
+
+  // --- Window mode + compact assistant ------------------------------------
+  useEffect(() => {
+    let active = true
+    window.aura.windowMode
+      .getMode()
+      .then((state) => {
+        if (active) setWindowMode(state.mode)
+      })
+      .catch(() => undefined)
+    const off = window.aura.windowMode.onMode((state) => setWindowMode(state.mode))
+    return () => {
+      active = false
+      off()
+    }
+  }, [])
+
+  const toggleWindowMode = useCallback(async () => {
+    try {
+      const next = await window.aura.windowMode.setMode(windowMode === 'compact' ? 'expanded' : 'compact')
+      setWindowMode(next.mode)
+    } catch (error) {
+      pushToast('error', getErrorInfo(error).message)
+    }
+  }, [pushToast, windowMode])
+
+  // --- Screen context observation -----------------------------------------
+  const observeScreen = useCallback(
+    async (sourceId?: string, options: { force?: boolean } = {}) => {
+      setObservingScreen(true)
+      setScreenError(null)
+      try {
+        const observation = await window.aura.capture.observe(sourceId, options)
+        setScreenContext(observation)
+        pushActivity(
+          'capture',
+          observation.reused ? 'Screen unchanged' : 'Screen observed',
+          observation.reused
+            ? `${observation.sourceName} · ${Math.round(observation.difference * 100)}% changed · cached context reused`
+            : `${observation.sourceName} · ${observation.capture.width}×${observation.capture.height}`,
+          observation.reused ? 'neutral' : 'success'
+        )
+        return observation
+      } catch (error) {
+        const message = getErrorInfo(error).message
+        setScreenError(message)
+        pushActivity('error', 'Screen observation failed', message, 'error')
+        pushToast('error', message)
+        return null
+      } finally {
+        setObservingScreen(false)
+      }
+    },
+    [pushActivity, pushToast]
+  )
+
+  const clearScreenContext = useCallback(async () => {
+    const path = screenContext?.capture.path
+    setScreenContext(null)
+    setScreenError(null)
+    pushActivity('context', 'Screen context cleared', undefined, 'neutral')
+    if (path) {
+      await window.aura.capture.discard(path).catch(() => undefined)
+    }
+  }, [pushActivity, screenContext?.capture.path])
 
   // --- Configuration -------------------------------------------------------
   const loadConfig = useCallback(() => {
@@ -171,13 +260,28 @@ export function App() {
     document.documentElement.dataset.theme = data?.settings.theme ?? 'dark'
   }, [data?.settings.theme])
 
+  const lastVisionPhaseRef = useRef<string | null>(null)
+  useEffect(() => {
+    const phase = vision.status?.phase ?? null
+    const previous = lastVisionPhaseRef.current
+    if (phase === previous) return
+    lastVisionPhaseRef.current = phase
+    if (phase === 'loading') {
+      pushActivity('system', 'Preparing local model', vision.status?.message, 'active')
+    } else if (previous === 'loading' && phase === 'ready') {
+      pushActivity('system', 'Local model ready', vision.status?.message, 'success')
+    } else if (phase === 'error' && vision.status?.errorCode) {
+      pushActivity('error', 'Local model needs attention', vision.status.message, 'error')
+    }
+  }, [pushActivity, vision.status?.phase, vision.status?.message, vision.status?.errorCode])
+
   const activeConversation = useMemo(() => {
     if (!data || !activeConversationId) return null
     return data.conversations.find((item) => item.id === activeConversationId && !item.deletedAt) ?? null
   }, [data, activeConversationId])
 
   useEffect(() => {
-    document.title = activeConversation ? `${activeConversation.title} · AURA` : 'AURA'
+    document.title = activeConversation ? `${activeConversation.title} · LocalPilot Vision` : 'LocalPilot Vision'
   }, [activeConversation?.title])
 
   const conversations = useMemo(
@@ -277,39 +381,48 @@ export function App() {
   )
 
   const handleAttachImage = useCallback(async () => {
-    if (!activeConversationId) return
+    const draftKey = activeConversation?.id ?? CONTROL_DRAFT_KEY
     try {
       const picked = await window.aura.files.pickImage()
       if (!picked) return
-      addPendingImage(activeConversationId, picked, 'file', false)
+      addPendingImage(draftKey, picked, 'file', false)
     } catch (error) {
       pushToast('error', getErrorInfo(error).message)
     }
-  }, [activeConversationId, addPendingImage, pushToast])
+  }, [activeConversation?.id, addPendingImage, pushToast])
 
   const handlePasteImage = useCallback(
     async (dataUrl: string, filename: string) => {
-      if (!activeConversationId) return
+      const draftKey = activeConversation?.id ?? CONTROL_DRAFT_KEY
       try {
         const image = await window.aura.files.saveTempImage(dataUrl, filename)
-        addPendingImage(activeConversationId, image, 'paste', true)
+        addPendingImage(draftKey, image, 'paste', true)
       } catch (error) {
         pushToast('error', getErrorInfo(error).message)
       }
     },
-    [activeConversationId, addPendingImage, pushToast]
+    [activeConversation?.id, addPendingImage, pushToast]
   )
 
   const handleCaptured = useCallback(
-    (result: PickedImage & { capturedAt: string }) => {
+    (observation: ScreenObservation) => {
       setShowCapture(false)
-      if (!activeConversationId) {
-        void window.aura.capture.discard(result.path).catch(() => undefined)
-        return
+      setScreenError(null)
+      setScreenContext(observation)
+      pushActivity(
+        'capture',
+        observation.reused ? 'Screen unchanged' : 'Screen observed',
+        observation.reused
+          ? `${observation.sourceName} · cached context reused`
+          : `${observation.sourceName} · ${observation.capture.width}×${observation.capture.height}`,
+        observation.reused ? 'neutral' : 'success'
+      )
+      if (view !== 'control') {
+        const draftKey = activeConversation?.id ?? CONTROL_DRAFT_KEY
+        addPendingImage(draftKey, observation.capture, 'capture', true)
       }
-      addPendingImage(activeConversationId, result, 'capture', true)
     },
-    [activeConversationId, addPendingImage]
+    [activeConversation?.id, addPendingImage, pushActivity, view]
   )
 
   const removePendingImage = useCallback(
@@ -324,44 +437,28 @@ export function App() {
           images: (previous[conversationId]?.images ?? []).filter((image) => image.id !== imageId)
         }
       }))
-      if (removed.isTemp) {
+      if (removed.path === screenContext?.capture.path) {
+        setScreenContext(null)
+      } else if (removed.isTemp) {
         void window.aura.files.discardTemp(removed.path).catch(() => undefined)
       }
     },
-    [commitDrafts]
+    [commitDrafts, screenContext?.capture.path]
   )
 
   // --- Conversations -------------------------------------------------------
-  const startConversation = useCallback(
-    (preset: CapabilityPreset) => {
-      const snapshot = dataRef.current
-      if (!snapshot) return
-      const now = new Date().toISOString()
-      const created: Conversation = {
-        id: uiId(),
-        userId: LOCAL_USER_ID,
-        title: 'New conversation',
-        activePreset: preset,
-        createdAt: now,
-        updatedAt: now,
-        deletedAt: null,
-        sourceDeviceId: snapshot.deviceId
-      }
-      update((previous) => ({
-        ...previous,
-        conversations: [created, ...previous.conversations],
-        settings: { ...previous.settings, onboarded: true }
-      }))
-      setActiveConversationId(created.id)
-      setRunError(null)
-    },
-    [dataRef, update]
-  )
-
   const goNewConversation = useCallback(() => {
     setActiveConversationId(null)
+    setView('control')
     setHandoffFor(null)
-  }, [])
+    setRunError(null)
+    commitDrafts((previous) => {
+      if (!(CONTROL_DRAFT_KEY in previous)) return previous
+      const next = { ...previous }
+      delete next[CONTROL_DRAFT_KEY]
+      return next
+    })
+  }, [commitDrafts])
 
   useEffect(() => {
     return window.aura.onMenuNewConversation(() => goNewConversation())
@@ -369,11 +466,15 @@ export function App() {
 
   const selectConversation = useCallback((conversationId: string) => {
     setActiveConversationId(conversationId)
+    setView('history')
   }, [])
 
   const changePreset = useCallback(
     (preset: CapabilityPreset) => {
-      if (!activeConversationId) return
+      if (!activeConversationId) {
+        setControlPreset(preset)
+        return
+      }
       const now = new Date().toISOString()
       update((previous) => ({
         ...previous,
@@ -391,7 +492,7 @@ export function App() {
   const runAnalysis = useCallback(
     async (input: AnalysisInput) => {
       if (activeRunRef.current) {
-        pushToast('warning', 'AURA is already analysing an image. Wait for it to finish or cancel it.')
+        pushToast('warning', 'LocalPilot Vision is already working on an image. Wait for it to finish or cancel it.')
         return
       }
       const requestId = uiId()
@@ -408,6 +509,7 @@ export function App() {
       activeRunRef.current = startedRun
       setActiveRun(startedRun)
       setRunError(null)
+      pushActivity('task', 'Task started', input.question, 'active')
       const devicePlatform = config?.devicePlatform ?? 'linux'
       const deviceModel = config?.vision.device ?? 'cpu'
       const configuredModelId = config?.vision.modelId ?? 'VisionPsy2-850M'
@@ -476,6 +578,12 @@ export function App() {
         }
         sync.recordRun(runCreate)
         setRunError(null)
+        pushActivity(
+          'task',
+          'Analysis complete',
+          `${result.modelId} · ${formatDuration(result.durationMs)} · ${result.device}`,
+          'success'
+        )
         if (sync.signedIn && dataRef.current?.settings.syncEnabled) {
           void sync.syncConversationNow(input.conversationId, { silent: true })
         }
@@ -527,6 +635,12 @@ export function App() {
           message: info.message,
           retryable: code === 'INFERENCE_CANCELLED' ? true : info.retryable !== false
         })
+        pushActivity(
+          code === 'INFERENCE_CANCELLED' ? 'task' : 'error',
+          code === 'INFERENCE_CANCELLED' ? 'Task stopped' : 'Analysis failed',
+          info.message,
+          code === 'INFERENCE_CANCELLED' ? 'warning' : 'error'
+        )
       } finally {
         if (activeRunRef.current?.requestId === requestId) {
           activeRunRef.current = null
@@ -534,126 +648,176 @@ export function App() {
         }
       }
     },
-    [config, dataRef, pushToast, sync, update]
+    [config, dataRef, pushActivity, pushToast, sync, update]
   )
 
-  const sendMessage = useCallback(async () => {
-    const snapshot = dataRef.current
-    if (!snapshot || !activeConversation) return
-    if (activeRunRef.current) {
-      pushToast('warning', 'AURA is still analysing an image. Wait for it to finish or cancel it.')
-      return
-    }
-    const conversation = activeConversation
-    const draft = drafts[conversation.id] ?? EMPTY_DRAFT
-    const question = draft.question.trim()
-    if (!question) {
-      pushToast('warning', 'Type a question about the image first.')
-      return
-    }
-    if (question.length > 4000) {
-      pushToast('warning', 'Keep the question under 4000 characters.')
-      return
-    }
-    if (draft.images.length > 4) {
-      pushToast('warning', 'Attach up to 4 images per question.')
-      return
-    }
-
-    const conversationMessages = sortMessages(
-      snapshot.messages.filter((message) => message.conversationId === conversation.id)
-    )
-    let imagePaths: string[] = draft.images.map((image) => image.path)
-    if (imagePaths.length === 0) {
-      for (let index = conversationMessages.length - 1; index >= 0 && imagePaths.length === 0; index -= 1) {
-        const message = conversationMessages[index]
-        if (!message || message.role !== 'user') continue
-        const ids = message.attachmentIds ?? []
-        const paths = ids
-          .map((id) => snapshot.attachments.find((attachment) => attachment.id === id)?.localUri)
-          .filter((value): value is string => Boolean(value))
-        if (paths.length > 0) imagePaths = paths
+  const sendMessage = useCallback(
+    async (options?: { preset?: CapabilityPreset; screenCapture?: ScreenObservation | null; fromControl?: boolean }) => {
+      const snapshot = dataRef.current
+      if (!snapshot) return
+      if (activeRunRef.current) {
+        pushToast('warning', 'LocalPilot Vision is still working on an image. Wait for it to finish or cancel it.')
+        return
       }
-    }
-    if (imagePaths.length === 0) {
-      pushToast('warning', 'Add, paste, or capture an image before asking AURA.')
-      return
-    }
+      let conversation = activeConversation
+      const draftKey = conversation ? conversation.id : CONTROL_DRAFT_KEY
+      const draft = draftsRef.current[draftKey] ?? EMPTY_DRAFT
+      const screenCapture = options?.fromControl ? options.screenCapture?.capture ?? null : null
+      const question =
+        draft.question.trim() ||
+        (draft.images.length > 0 || screenCapture ? DEFAULT_CONTROL_QUESTION : '')
+      if (!question) {
+        pushToast('warning', 'Type an instruction or observe/attach an image first.')
+        return
+      }
+      if (question.length > 4000) {
+        pushToast('warning', 'Keep the instruction under 4000 characters.')
+        return
+      }
 
-    // Copy newly pending images into durable per-conversation attachment files.
-    const now = new Date().toISOString()
-    const persisted: Attachment[] = []
-    try {
-      for (const pending of draft.images) {
-        const stored = await window.aura.files.persistImage(pending.path, conversation.id)
-        persisted.push({
+      const pendingSources: PendingImage[] = [...draft.images]
+      if (screenCapture && !draft.images.some((image) => image.path === screenCapture.path)) {
+        pendingSources.unshift({
+          ...screenCapture,
           id: uiId(),
-          conversationId: conversation.id,
-          userId: LOCAL_USER_ID,
-          filename: pending.name,
-          mimeType: pending.mimeType,
-          fileSize: pending.size,
-          localUri: stored.path,
-          sharedAcrossDevices: false,
-          createdAt: now
+          kind: 'capture',
+          isTemp: false,
+          createdAt: screenCapture.capturedAt
         })
       }
-    } catch (error) {
-      const cleanupPaths = persisted.map((attachment) => attachment.localUri).filter((value): value is string => Boolean(value))
-      if (cleanupPaths.length > 0) {
-        void window.aura.files.deleteLocal(cleanupPaths).catch(() => undefined)
+      if (pendingSources.length > 4) {
+        pushToast('warning', 'Attach up to 4 images per question.')
+        return
       }
-      pushToast('error', getErrorInfo(error).message)
-      return
-    }
+      if (!conversation && pendingSources.length === 0) {
+        pushToast('warning', 'Observe the screen or attach an image before asking LocalPilot Vision.')
+        return
+      }
 
-    if (persisted.length > 0) {
-      imagePaths = persisted.map((attachment) => attachment.localUri).filter((value): value is string => Boolean(value))
-    }
+      const conversationMessages = conversation
+        ? sortMessages(snapshot.messages.filter((message) => message.conversationId === conversation?.id))
+        : []
+      const now = new Date().toISOString()
 
-    const history = buildModelHistory(conversationMessages, { maxMessages: 10, maxChars: 5000 })
-    const deviceId = snapshot.deviceId
-    const userMessage = createMessage(
-      {
+      if (!conversation) {
+        const created: Conversation = {
+          id: uiId(),
+          userId: LOCAL_USER_ID,
+          title: deriveConversationTitle(question),
+          activePreset: options?.preset ?? controlPreset,
+          createdAt: now,
+          updatedAt: now,
+          deletedAt: null,
+          sourceDeviceId: snapshot.deviceId
+        }
+        update((previous) => ({
+          ...previous,
+          conversations: [created, ...previous.conversations],
+          settings: { ...previous.settings, onboarded: true }
+        }))
+        conversation = created
+        setActiveConversationId(created.id)
+      }
+
+      let imagePaths: string[] = []
+      const persisted: Attachment[] = []
+      if (pendingSources.length > 0) {
+        try {
+          for (const pending of pendingSources) {
+            const stored = await window.aura.files.persistImage(pending.path, conversation.id)
+            persisted.push({
+              id: uiId(),
+              conversationId: conversation.id,
+              userId: LOCAL_USER_ID,
+              filename: pending.name,
+              mimeType: pending.mimeType,
+              fileSize: pending.size,
+              localUri: stored.path,
+              sharedAcrossDevices: false,
+              createdAt: now
+            })
+          }
+        } catch (error) {
+          const cleanupPaths = persisted
+            .map((attachment) => attachment.localUri)
+            .filter((value): value is string => Boolean(value))
+          if (cleanupPaths.length > 0) {
+            void window.aura.files.deleteLocal(cleanupPaths).catch(() => undefined)
+          }
+          pushToast('error', getErrorInfo(error).message)
+          return
+        }
+      }
+
+      if (persisted.length > 0) {
+        imagePaths = persisted
+          .map((attachment) => attachment.localUri)
+          .filter((value): value is string => Boolean(value))
+      } else {
+        for (let index = conversationMessages.length - 1; index >= 0 && imagePaths.length === 0; index -= 1) {
+          const message = conversationMessages[index]
+          if (!message || message.role !== 'user') continue
+          const ids = message.attachmentIds ?? []
+          const paths = ids
+            .map((id) => snapshot.attachments.find((attachment) => attachment.id === id)?.localUri)
+            .filter((value): value is string => Boolean(value))
+          if (paths.length > 0) imagePaths = paths
+        }
+      }
+      if (imagePaths.length === 0) {
+        pushToast('warning', 'Observe the screen or attach an image before asking LocalPilot Vision.')
+        return
+      }
+
+      const history = buildModelHistory(conversationMessages, { maxMessages: 10, maxChars: 5000 })
+      const deviceId = snapshot.deviceId
+      const userMessage = createMessage(
+        {
+          conversationId: conversation.id,
+          role: 'user',
+          content: question,
+          preset: conversation.activePreset,
+          ...(persisted.length > 0 ? { attachmentIds: persisted.map((attachment) => attachment.id) } : {})
+        },
+        { id: uiId(), userId: LOCAL_USER_ID, deviceId, now }
+      )
+      const untitled =
+        conversation.title === 'New conversation' ||
+        conversation.title === 'New task' ||
+        conversation.title === 'New chat'
+      const shouldTitle = untitled && conversationMessages.length === 0
+      const nextConversation = updateConversation(conversation, {
+        ...(shouldTitle ? { title: deriveConversationTitle(question) } : {}),
+        updatedAt: now
+      })
+
+      update((previous) => ({
+        ...previous,
+        conversations: previous.conversations.map((item) =>
+          item.id === conversation?.id ? nextConversation : item
+        ),
+        messages: [...previous.messages, userMessage],
+        attachments: [...previous.attachments, ...persisted],
+        settings: { ...previous.settings, onboarded: true }
+      }))
+      commitDrafts((previous) => {
+        if (!(draftKey in previous)) return previous
+        const next = { ...previous }
+        delete next[draftKey]
+        return next
+      })
+      setRunError(null)
+      void runAnalysis({
         conversationId: conversation.id,
-        role: 'user',
-        content: question,
-        preset: conversation.activePreset,
-        ...(persisted.length > 0 ? { attachmentIds: persisted.map((attachment) => attachment.id) } : {})
-      },
-      { id: uiId(), userId: LOCAL_USER_ID, deviceId, now }
-    )
-    const shouldTitle = conversation.title === 'New conversation' && conversationMessages.length === 0
-    const nextConversation = updateConversation(conversation, {
-      ...(shouldTitle ? { title: deriveConversationTitle(question) } : {}),
-      updatedAt: now
-    })
-
-    update((previous) => ({
-      ...previous,
-      conversations: previous.conversations.map((item) =>
-        item.id === conversation.id ? nextConversation : item
-      ),
-      messages: [...previous.messages, userMessage],
-      attachments: [...previous.attachments, ...persisted],
-      settings: { ...previous.settings, onboarded: true }
-    }))
-    commitDrafts((previous) => {
-      if (!(conversation.id in previous)) return previous
-      const next = { ...previous }
-      delete next[conversation.id]
-      return next
-    })
-    setRunError(null)
-    void runAnalysis({
-      conversationId: conversation.id,
-      userMessageId: userMessage.id,
-      question,
-      imagePaths,
-      history,
-      preset: conversation.activePreset
-    })
-  }, [activeConversation, commitDrafts, dataRef, drafts, pushToast, runAnalysis, update])
+        userMessageId: userMessage.id,
+        question,
+        imagePaths,
+        history,
+        preset: conversation.activePreset
+      })
+    },
+    [activeConversation, commitDrafts, controlPreset, dataRef, pushToast, runAnalysis, update]
+  )
 
   const cancelAnalysis = useCallback(async () => {
     try {
@@ -695,7 +859,7 @@ export function App() {
           conversation.id === message.conversationId ? { ...conversation, updatedAt: now } : conversation
         )
       }))
-      pushToast('success', 'Answer edited. The original model output is preserved and can be viewed on the message.')
+      pushToast('success', 'Answer edited. The original model output is preserved on the message.')
       if (sync.signedIn && dataRef.current?.settings.syncEnabled) {
         void sync.syncConversationNow(message.conversationId, { silent: true })
       }
@@ -825,17 +989,20 @@ export function App() {
         await window.aura.safe.copyText(action.payload)
         setSafeAction(null)
         pushToast('success', 'Text copied to the clipboard.')
+        pushActivity('action', 'Text copied to clipboard', action.label, 'success')
       } else if (action.action === 'save_note') {
         const saved = await window.aura.safe.saveNote(action.payload, action.title)
         setSafeAction(null)
-        pushToast('success', `Note saved inside AURA: ${saved.path}`)
+        pushToast('success', `Note saved inside LocalPilot Vision: ${saved.path}`)
+        pushActivity('action', 'Note saved locally', saved.path, 'success')
       } else if (action.action === 'copy_suggested_command') {
         await window.aura.safe.copySuggestedCommand(action.payload)
         setSafeAction(null)
         pushToast('success', 'Suggested command copied. It was not run — review it before pasting it anywhere.')
+        pushActivity('action', 'Suggested command copied', 'Not executed — review before use.', 'success')
       }
     },
-    [pushToast]
+    [pushActivity, pushToast]
   )
 
   const openSettings = useCallback((tab: SettingsTab = 'general') => {
@@ -850,7 +1017,7 @@ export function App() {
           <span className="boot-mark" aria-hidden="true">
             <Icon name="alert" size={28} />
           </span>
-          <span className="boot-name">AURA could not start</span>
+          <span className="boot-name">LocalPilot Vision could not start</span>
           <p>{configError}</p>
           <button type="button" className="btn btn-primary" onClick={loadConfig}>
             Try again
@@ -864,7 +1031,8 @@ export function App() {
     return <LoadingScreen label="Opening your local workspace…" />
   }
 
-  const draft = activeConversation ? drafts[activeConversation.id] ?? EMPTY_DRAFT : EMPTY_DRAFT
+  const currentDraftKey = activeConversation ? activeConversation.id : CONTROL_DRAFT_KEY
+  const draft = drafts[currentDraftKey] ?? EMPTY_DRAFT
   const activeError =
     activeConversation && runError?.conversationId === activeConversation.id ? runError : null
   const handoffConversation = handoffFor
@@ -876,23 +1044,28 @@ export function App() {
   const sharingAttachment = shareTarget
     ? data.attachments.find((attachment) => attachment.id === shareTarget.id) ?? shareTarget
     : null
+  const handoffCount = sync.handoffs.filter(
+    (handoff) => handoff.status === 'pending' || handoff.status === 'available'
+  ).length
+  const activePreset = activeConversation?.activePreset ?? controlPreset
+  const viewTitle = view === 'control' ? 'Control Centre' : view === 'activity' ? 'Activity' : 'History'
+
+  const updateCurrentQuestion = (value: string) =>
+    updateDraft(currentDraftKey, (previous) => ({ ...previous, question: value }))
 
   return (
-    <div className="app-shell">
-      <Sidebar
-        conversations={conversations}
-        activeId={activeConversationId}
-        onSelect={selectConversation}
-        onNew={goNewConversation}
-        onDelete={(conversation) => setDeleteTarget(conversation)}
-        onContinue={(conversation) => {
-          setActiveConversationId(conversation.id)
-          setHandoffFor(conversation.id)
-        }}
+    <div
+      className={`app-shell${windowMode === 'compact' ? ' app-shell-compact' : ''}`}
+      data-window-mode={windowMode}
+    >
+      <ControlRail
+        view={view}
+        onSelectView={setView}
+        onNewTask={goNewConversation}
+        onLinkPhone={() => setShowPair(true)}
         onOpenInbox={() => setShowInbox(true)}
-        onOpenPair={() => setShowPair(true)}
         onOpenSettings={() => openSettings('general')}
-        handoffCount={sync.handoffs.filter((handoff) => handoff.status === 'pending' || handoff.status === 'available').length}
+        handoffCount={handoffCount}
         visionStatus={vision.status}
         visionReady={vision.ready}
         saveState={saveState}
@@ -902,57 +1075,149 @@ export function App() {
           enabled: Boolean(data.settings.syncEnabled),
           lastError: sync.lastSyncError
         }}
+        windowMode={windowMode}
       />
 
-      <main className="main-area">
-        {activeConversation ? (
-          <ChatWorkspace
-            conversation={activeConversation}
-            messages={activeMessages}
-            attachmentMap={attachmentMap}
-            imageUrls={imageUrls}
-            draft={draft}
-            syncEnabled={Boolean(data.settings.syncEnabled)}
-            onDraftQuestionChange={(value) =>
-              updateDraft(activeConversation.id, (previous) => ({ ...previous, question: value }))
-            }
-            onRemovePending={(imageId) => removePendingImage(activeConversation.id, imageId)}
-            onAttachImage={() => void handleAttachImage()}
-            onPasteImage={(dataUrl, filename) => void handlePasteImage(dataUrl, filename)}
-            onCaptureScreen={() => setShowCapture(true)}
-            onSend={() => void sendMessage()}
-            onRetry={retryAnalysis}
-            onCancel={() => void cancelAnalysis()}
-            onDismissError={() => setRunError(null)}
-            onSaveEdit={saveEdit}
-            onSafeAction={setSafeAction}
-            onShareAttachment={setShareTarget}
-            onDownloadAttachment={(attachment) => void downloadSharedAttachment(attachment)}
-            sharingId={sharingId}
-            downloadingId={downloadingId}
-            onPresetChange={changePreset}
-            activeRun={activeRun}
-            runError={activeError}
-            vision={vision}
-            sync={sync}
-            onContinueOnPhone={() => setHandoffFor(activeConversation.id)}
-            onOpenSettings={() => openSettings('sync')}
-          />
-        ) : (
-          <Welcome
-            visionStatus={vision.status}
-            visionReady={vision.ready}
-            preparing={false}
-            prepareError={vision.prepareError}
-            onPrepare={() => void vision.prepare()}
-            models={models}
-            onStart={startConversation}
-            onOpenSync={() => openSettings('sync')}
-            syncConfigured={sync.configured}
-            signedIn={sync.signedIn}
-            modelId={config.vision.modelId}
-          />
-        )}
+      <main className={`main-area main-area-${view}`}>
+        <header className="main-topbar">
+          <div className="topbar-heading">
+            <span className="topbar-kicker">LocalPilot Vision</span>
+            <h1>{viewTitle}</h1>
+          </div>
+          <div className="topbar-actions">
+            {view === 'control' ? (
+              <button
+                type="button"
+                className="btn btn-secondary btn-small"
+                onClick={() => void observeScreen()}
+                disabled={observingScreen}
+              >
+                <Icon name="scan" size={15} />
+                {observingScreen ? 'Observing…' : screenContext ? 'Check screen' : 'Observe screen'}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="topbar-chip"
+              onClick={() => setShowPair(true)}
+              title="Link your phone or open devices"
+            >
+              <Icon name="link" size={15} />
+              <span>{sync.configured && sync.signedIn ? 'Phone link ready' : 'Link phone'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              onClick={() => void toggleWindowMode()}
+              title="Toggle compact assistant (Ctrl+Shift+Space)"
+            >
+              <Icon name={windowMode === 'compact' ? 'expand' : 'compact'} size={15} />
+              {windowMode === 'compact' ? 'Expand' : 'Compact'}
+            </button>
+          </div>
+        </header>
+
+        <div className="main-content">
+          {view === 'control' ? (
+            <ControlCentre
+              config={config}
+              models={models}
+              vision={vision}
+              onLinkPhone={() => setShowPair(true)}
+              screenContext={screenContext}
+              observingScreen={observingScreen}
+              screenError={screenError}
+              onObserveScreen={() => void observeScreen()}
+              onChooseWindow={() => setShowCapture(true)}
+              onClearScreenContext={() => void clearScreenContext()}
+              activities={activities}
+              onViewActivity={() => setView('activity')}
+              conversation={activeConversation}
+              messages={activeConversation ? activeMessages : []}
+              attachmentMap={attachmentMap}
+              imageUrls={imageUrls}
+              draft={draft}
+              preset={activePreset}
+              onPresetChange={changePreset}
+              activeRun={activeRun}
+              runError={activeError}
+              onQuestionChange={updateCurrentQuestion}
+              onRemovePending={(imageId) => removePendingImage(currentDraftKey, imageId)}
+              onAttachImage={() => void handleAttachImage()}
+              onPasteImage={(dataUrl, filename) => void handlePasteImage(dataUrl, filename)}
+              onSend={() =>
+                void sendMessage({
+                  preset: activePreset,
+                  screenCapture: screenContext,
+                  fromControl: true
+                })
+              }
+              onRetry={retryAnalysis}
+              onCancel={() => void cancelAnalysis()}
+              onDismissError={() => setRunError(null)}
+              onSaveEdit={saveEdit}
+              onSafeAction={setSafeAction}
+              onShareAttachment={setShareTarget}
+              onDownloadAttachment={(attachment) => void downloadSharedAttachment(attachment)}
+              onContinueOnPhone={() => {
+                if (activeConversation) setHandoffFor(activeConversation.id)
+              }}
+              sharingId={sharingId}
+              downloadingId={downloadingId}
+            />
+          ) : null}
+
+          {view === 'activity' ? <ActivityView events={activities} runs={data.runs} /> : null}
+
+          {view === 'history' ? (
+            <HistoryView
+              conversations={conversations}
+              activeId={activeConversationId}
+              onSelect={selectConversation}
+              onDelete={(conversation) => setDeleteTarget(conversation)}
+              onContinue={(conversation) => {
+                setActiveConversationId(conversation.id)
+                setHandoffFor(conversation.id)
+              }}
+              workspace={
+                activeConversation ? (
+                  <ChatWorkspace
+                    conversation={activeConversation}
+                    messages={activeMessages}
+                    attachmentMap={attachmentMap}
+                    imageUrls={imageUrls}
+                    draft={drafts[activeConversation.id] ?? EMPTY_DRAFT}
+                    syncEnabled={Boolean(data.settings.syncEnabled)}
+                    onDraftQuestionChange={(value) =>
+                      updateDraft(activeConversation.id, (previous) => ({ ...previous, question: value }))
+                    }
+                    onRemovePending={(imageId) => removePendingImage(activeConversation.id, imageId)}
+                    onAttachImage={() => void handleAttachImage()}
+                    onPasteImage={(dataUrl, filename) => void handlePasteImage(dataUrl, filename)}
+                    onCaptureScreen={() => setShowCapture(true)}
+                    onSend={() => void sendMessage()}
+                    onRetry={retryAnalysis}
+                    onCancel={() => void cancelAnalysis()}
+                    onDismissError={() => setRunError(null)}
+                    onSaveEdit={saveEdit}
+                    onSafeAction={setSafeAction}
+                    onShareAttachment={setShareTarget}
+                    onDownloadAttachment={(attachment) => void downloadSharedAttachment(attachment)}
+                    sharingId={sharingId}
+                    downloadingId={downloadingId}
+                    onPresetChange={changePreset}
+                    activeRun={activeRun}
+                    runError={activeError}
+                    vision={vision}
+                    sync={sync}
+                    onContinueOnPhone={() => setHandoffFor(activeConversation.id)}
+                    onOpenSettings={() => openSettings('sync')}
+                  />
+                ) : undefined
+              }
+            />
+          ) : null}
+        </div>
       </main>
 
       <Toasts toasts={toasts} onDismiss={dismissToast} />
@@ -988,6 +1253,7 @@ export function App() {
           onClose={() => setShowInbox(false)}
           onOpenConversation={(conversationId) => {
             setActiveConversationId(conversationId)
+            setView('history')
             setShowInbox(false)
           }}
           onOpenSyncSettings={() => {
@@ -1048,7 +1314,7 @@ export function App() {
         >
           <p>
             <strong>{sharingAttachment.filename}</strong> ({formatBytes(sharingAttachment.fileSize)}) will be uploaded
-            from this computer to your private AURA storage bucket so other signed-in devices on your account can
+            from this computer to your private LocalPilot Vision storage bucket so other signed-in devices on your account can
             download it.
           </p>
           <p className="confirm-note">

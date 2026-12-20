@@ -73,7 +73,7 @@ export function readAuthorizedImage(input: string): ImageFileData {
     throw new AuraError(
       'INVALID_IMAGE',
       'Attempted to read an image path that was not selected by the user',
-      'That image is not available to AURA. Choose or capture it again.'
+      'That image is not available to LocalPilot Vision. Choose or capture it again.'
     )
   }
   let stats
@@ -106,7 +106,7 @@ export function readAuthorizedImage(input: string): ImageFileData {
     throw new AuraError(
       'ATTACHMENT_UNSUPPORTED_TYPE',
       'File content is not PNG, JPEG, or WebP',
-      'AURA accepts JPEG, PNG and WebP images only.'
+      'LocalPilot Vision accepts JPEG, PNG and WebP images only.'
     )
   }
   validateAttachmentCandidate({ filename: name, mimeType, fileSize: stats.size })
@@ -116,7 +116,7 @@ export function readAuthorizedImage(input: string): ImageFileData {
 
 export async function pickImageFile(): Promise<PickedImage | null> {
   const result = await dialog.showOpenDialog({
-    title: 'Choose an image for AURA',
+    title: 'Choose an image for LocalPilot Vision',
     properties: ['openFile'],
     filters: [
       { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }

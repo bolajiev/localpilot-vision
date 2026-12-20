@@ -14,7 +14,7 @@ hardcoded response was used.
 | Test images (original synthetic PNGs) | [`cases/`](cases/) |
 | Image generator / provenance | [`../scripts/generate-eval-images.py`](../scripts/generate-eval-images.py) |
 | Desktop smoke report | [`outputs/desktop-smoke.json`](outputs/desktop-smoke.json) |
-| Desktop app screenshots (welcome dark, workspace dark, diagnostics, light paper theme) | [`outputs/desktop-welcome.png`](outputs/desktop-welcome.png), [`outputs/desktop-workspace.png`](outputs/desktop-workspace.png), [`outputs/desktop-settings.png`](outputs/desktop-settings.png), [`outputs/desktop-light.png`](outputs/desktop-light.png) |
+| Desktop app screenshots (LocalPilot Vision control centre, structured result, secondary history, compact floating mode, diagnostics, light paper theme) | [`outputs/desktop-control.png`](outputs/desktop-control.png), [`outputs/desktop-result.png`](outputs/desktop-result.png), [`outputs/desktop-history.png`](outputs/desktop-history.png), [`outputs/desktop-compact.png`](outputs/desktop-compact.png), [`outputs/desktop-settings.png`](outputs/desktop-settings.png), [`outputs/desktop-light.png`](outputs/desktop-light.png) |
 
 Reproduce with `npm run evaluate` after downloading the GGUF files into `.models/`
 (about 12 minutes on the CPU-only machine below). `npm run evaluate -- --dry-run`

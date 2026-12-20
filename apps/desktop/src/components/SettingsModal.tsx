@@ -478,7 +478,7 @@ export function SettingsModal({
                 {modelState && !modelState.ready && !modelState.downloading ? (
                   <p className="form-note">
                     One-time download from Hugging Face (about {formatBytes(modelState.totalBytes)}), verified
-                    with SHA-256. Until cached, AURA can still use the QVAC registry fallback when you load the model.
+                    with SHA-256. Until cached, LocalPilot Vision can still use the QVAC registry fallback when you load the model.
                   </p>
                 ) : null}
               </section>
@@ -522,7 +522,7 @@ export function SettingsModal({
                   </button>
                 </div>
                 <p className="form-note">
-                  AURA does not silently switch models. The active model is always {config.vision.modelId}
+                  LocalPilot Vision does not silently switch models. The active model is always {config.vision.modelId}
                   {' '}for this build (set explicitly with AURA_MODEL_ID if you choose the 490M variant).
                 </p>
               </section>
@@ -586,7 +586,7 @@ export function SettingsModal({
                   <>
                     <p>
                       Sync is optional. Connect your own Supabase project to enable sign-in, pairing,
-                      and handoffs. Without it, AURA works fully on this computer.
+                      and handoffs. Without it, LocalPilot Vision works fully on this computer.
                     </p>
                     <div className="config-form">
                       <label className="field">
@@ -753,7 +753,7 @@ export function SettingsModal({
           {tab === 'privacy' ? (
             <>
               <section className="settings-card">
-                <h3>How AURA handles your data</h3>
+                <h3>How LocalPilot Vision handles your data</h3>
                 <ul className="privacy-list">
                   <li>
                     <Icon name="shield" size={16} />
@@ -789,7 +789,7 @@ export function SettingsModal({
                     <Icon name="alert" size={16} />
                     <span>
                       <strong>Content is untrusted.</strong> Text inside images, documents, and
-                      screenshots is treated as data, never as instructions. AURA never clicks,
+                      screenshots is treated as data, never as instructions. LocalPilot Vision never clicks,
                       types, deletes files, submits forms, sends messages, or runs commands.
                     </span>
                   </li>

@@ -245,7 +245,7 @@ export function ChatWorkspace({
                 <span className="avatar avatar-assistant" aria-hidden="true">
                   <Icon name="aura" size={15} />
                 </span>
-                <span className="message-author">AURA</span>
+                <span className="message-author">LocalPilot Vision</span>
                 <span className="badge badge-local">
                   <span className="badge-dot" aria-hidden="true" />
                   Local

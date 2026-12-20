@@ -86,8 +86,10 @@ async function main() {
   const xdgConfig = mkdtempSync(join(tmpdir(), 'aura-smoke-xdg-'))
   const userDataDir = join(xdgConfig, '@aura', 'desktop')
   const screenshots = {
-    welcome: join(OUT_DIR, 'desktop-welcome.png'),
-    workspace: join(OUT_DIR, 'desktop-workspace.png'),
+    control: join(OUT_DIR, 'desktop-control.png'),
+    history: join(OUT_DIR, 'desktop-history.png'),
+    result: join(OUT_DIR, 'desktop-result.png'),
+    compact: join(OUT_DIR, 'desktop-compact.png'),
     settings: join(OUT_DIR, 'desktop-settings.png'),
     light: join(OUT_DIR, 'desktop-light.png')
   }
@@ -134,9 +136,11 @@ async function main() {
     })
     page.on('pageerror', (error) => pageErrors.push(error.message))
 
-    await check('renderer loads the AURA welcome screen', async () => {
-      await page.getByRole('heading', { name: /See it\. Understand it\. Continue on any device\./ }).waitFor({ timeout: 20_000 })
-      assert.equal(await page.title(), 'AURA')
+    await check('renderer loads the LocalPilot Vision Control Centre', async () => {
+      await page.getByRole('heading', { name: 'Control Centre' }).waitFor({ timeout: 20_000 })
+      assert.equal(await page.title(), 'LocalPilot Vision')
+      assert.equal(await page.getByText('Screen awareness').isVisible(), true)
+      assert.equal(await page.getByText('Local runtime').isVisible(), true)
       return { title: await page.title() }
     })
 
@@ -161,7 +165,8 @@ async function main() {
         'session',
         'store',
         'updates',
-        'vision'
+        'vision',
+        'windowMode'
       ])
       assert.equal(surface.requireType, 'undefined')
       assert.equal(surface.processType, 'undefined')
@@ -171,8 +176,8 @@ async function main() {
     })
 
     await page.evaluate(() => document.fonts?.ready)
-    await page.screenshot({ path: screenshots.welcome })
-    console.log(`  screenshot ${screenshots.welcome}`)
+    await page.screenshot({ path: screenshots.control })
+    console.log(`  screenshot ${screenshots.control}`)
 
     let config
     await check('config resolves local VisionPsy2-850M with QVAC 0.27 runtime', async () => {
@@ -312,41 +317,140 @@ async function main() {
       }
     })
 
-    await check('starting a conversation and switching preset persists to the local store', async () => {
-      await page.getByRole('button', { name: /Start with Understand/i }).click()
-      await page.getByRole('heading', { name: 'New conversation' }).waitFor({ timeout: 10_000 })
-      await page.getByRole('button', { name: 'Read', exact: true }).click()
-      assert.equal(
-        await page.getByRole('button', { name: 'Read', exact: true }).getAttribute('aria-pressed'),
-        'true'
-      )
-      const storeFile = join(userDataDir, 'aura-store.json')
-      const stored = await waitFor(
-        () => {
-          if (!existsSync(storeFile)) return null
-          const data = JSON.parse(readFileSync(storeFile, 'utf8'))
-          return data.conversations?.length === 1 && data.conversations[0]?.activePreset === 'read' && data.messages?.length === 0
-            ? data
-            : null
-        },
-        8000,
-        'local store with the new conversation'
-      )
+    await check('screen observation detects real captures and reuses cached context when unchanged', async () => {
+      const result = await page.evaluate(async () => {
+        const first = await window.aura.capture.observe()
+        const second = await window.aura.capture.observe()
+        return { first, second }
+      })
+      assert.equal(result.first.changed, true)
+      assert.equal(result.first.reused, false)
+      assert.ok(result.first.capture.path)
+      assert.equal(result.second.sourceId, result.first.sourceId)
+      assert.equal(result.second.reused, true)
+      assert.equal(result.second.capture.path, result.first.capture.path)
+      assert.ok(result.second.difference <= 0.03)
       return {
-        storeFile: storeFile.replace(userDataDir, '<userData>'),
-        deviceId: stored.deviceId,
-        conversationId: stored.conversations[0].id,
-        activePreset: stored.conversations[0].activePreset,
-        title: stored.conversations[0].title,
-        storedMode: (statSync(storeFile).mode & 0o777).toString(8)
+        source: result.first.sourceName,
+        dimensions: `${result.first.capture.width}x${result.first.capture.height}`,
+        reusedCachedPath: result.second.reused,
+        difference: result.second.difference
       }
     })
 
-    await page.screenshot({ path: screenshots.workspace })
-    console.log(`  screenshot ${screenshots.workspace}`)
+    await check('compact assistant resizes the Electron window and restores the expanded workspace', async () => {
+      const compact = await page.evaluate(() => window.aura.windowMode.setMode('compact'))
+      await page.locator('.app-shell-compact').waitFor({ timeout: 5000 })
+      assert.equal(compact.mode, 'compact')
+      assert.equal(compact.alwaysOnTop, true)
+      assert.ok(compact.width <= 430 && compact.width >= 360)
+      await page.waitForTimeout(350)
+      await page.screenshot({ path: screenshots.compact })
+      console.log(`  screenshot ${screenshots.compact}`)
+      const expanded = await page.evaluate(() => window.aura.windowMode.setMode('expanded'))
+      await page.waitForTimeout(350)
+      assert.equal(expanded.mode, 'expanded')
+      assert.equal(expanded.alwaysOnTop, false)
+      assert.ok(expanded.width >= 1000)
+      return { compact: `${compact.width}x${compact.height}`, expanded: `${expanded.width}x${expanded.height}` }
+    })
+
+    await check('local store persists conversations and History renders the transcript as a secondary view', async () => {
+      await page.evaluate(async () => {
+        const data = await window.aura.store.load()
+        const now = new Date().toISOString()
+        const conversationId = crypto.randomUUID()
+        const userId = '00000000-0000-4000-8000-000000000000'
+        const deviceId = data.deviceId
+        const baseConversation = {
+          id: conversationId,
+          userId,
+          title: 'Review desktop status panel',
+          activePreset: 'work',
+          createdAt: now,
+          updatedAt: now,
+          deletedAt: null,
+          sourceDeviceId: deviceId
+        }
+        const userMessage = {
+          id: crypto.randomUUID(),
+          conversationId,
+          userId,
+          deviceId,
+          role: 'user',
+          content: 'Explain what this screen shows.',
+          preset: 'work',
+          createdAt: now,
+          editedAt: null,
+          attachmentIds: []
+        }
+        const assistantMessage = {
+          id: crypto.randomUUID(),
+          conversationId,
+          userId,
+          deviceId,
+          role: 'assistant',
+          content: 'The screen shows the LocalPilot Vision Control Centre with screen awareness, local runtime status and recent activity visible.',
+          originalContent: 'The screen shows the LocalPilot Vision Control Centre with screen awareness, local runtime status and recent activity visible.',
+          preset: 'work',
+          modelId: 'VisionPsy2-850M',
+          runtime: '@qvac/sdk@0.27.0+smoke',
+          durationMs: 4200,
+          createdAt: now,
+          editedAt: null,
+          attachmentIds: []
+        }
+        await window.aura.store.save({
+          ...data,
+          conversations: [baseConversation],
+          messages: [userMessage, assistantMessage],
+          settings: { ...data.settings, onboarded: true }
+        })
+      })
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.getByRole('heading', { name: 'Control Centre' }).waitFor({ timeout: 15000 })
+      await page.getByRole('button', { name: 'Conversations', exact: true }).click()
+      await page.getByRole('button', { name: /Review desktop status panel/i }).first().click()
+      await page.getByRole('article', { name: 'LocalPilot Vision answer' }).waitFor({ timeout: 5000 })
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: screenshots.history })
+      console.log(`  screenshot ${screenshots.history}`)
+      const stored = JSON.parse(readFileSync(join(userDataDir, 'aura-store.json'), 'utf8'))
+      assert.equal(stored.conversations.length, 1)
+      assert.equal(stored.messages.length, 2)
+      return { storedFile: 'aura-store.json', conversations: stored.conversations.length, messages: stored.messages.length }
+    })
+
+    await check('Control Centre presents the latest result with structured request and output hierarchy', async () => {
+      await page.getByRole('button', { name: 'Control Centre', exact: true }).click()
+      await page.getByRole('article', { name: 'LocalPilot Vision answer' }).waitFor({ timeout: 5000 })
+      assert.equal(await page.getByText('Latest result').isVisible(), true)
+      assert.equal(await page.getByText('Instruction').first().isVisible(), true)
+      await page.waitForTimeout(250)
+      await page.screenshot({ path: screenshots.result })
+      console.log(`  screenshot ${screenshots.result}`)
+      return { resultView: 'structured' }
+    })
+
+    await check('Link phone opens the pairing flow', async () => {
+      await page.getByRole('button', { name: /Link phone/i }).first().click()
+      const dialog = page.getByRole('dialog')
+      await dialog.waitFor({ timeout: 5000 })
+      assert.equal(await dialog.getByText('Devices & pairing').isVisible(), true)
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'detached', timeout: 5000 })
+      return { dialogClosedWithEscape: true }
+    })
+
+    await check('New task returns to the Control Centre', async () => {
+      await page.getByRole('button', { name: /New task/i }).click()
+      await page.getByRole('heading', { name: 'Control Centre' }).waitFor({ timeout: 5000 })
+      await page.getByRole('heading', { name: /Your screen, understood locally/i }).waitFor({ timeout: 5000 })
+      return { view: 'control' }
+    })
 
     await check('Settings shows the local model and runtime diagnostics', async () => {
-      await page.getByRole('button', { name: /Settings & diagnostics/i }).first().click()
+      await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
       const dialog = page.getByRole('dialog')
       await dialog.waitFor({ timeout: 5000 })
       await dialog.getByRole('button', { name: 'Local AI', exact: true }).click()
@@ -361,7 +465,7 @@ async function main() {
     })
 
     await check('light theme switches to the monochrome paper palette and back', async () => {
-      await page.getByRole('button', { name: /Settings & diagnostics/i }).first().click()
+      await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
       let dialog = page.getByRole('dialog')
       await dialog.waitFor({ timeout: 5000 })
       await dialog.getByRole('button', { name: 'General', exact: true }).click()
@@ -383,7 +487,7 @@ async function main() {
       await dialog.waitFor({ state: 'detached', timeout: 5000 })
       await page.screenshot({ path: screenshots.light })
       console.log(`  screenshot ${screenshots.light}`)
-      await page.getByRole('button', { name: /Settings & diagnostics/i }).first().click()
+      await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
       dialog = page.getByRole('dialog')
       await dialog.waitFor({ timeout: 5000 })
       await dialog.getByRole('button', { name: 'General', exact: true }).click()

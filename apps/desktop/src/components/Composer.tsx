@@ -14,12 +14,18 @@ interface ComposerProps {
   onRemoveImage: (id: string) => void
   onAttachImage: () => void
   onPasteImage: (dataUrl: string, filename: string) => void
-  onCaptureScreen: () => void
+  onCaptureScreen?: () => void
+  onObserveScreen?: () => void
+  observingScreen?: boolean
   onSend: () => void
   onCancel: () => void
   activeHere: boolean
   busyElsewhere: boolean
   hasConversationImages: boolean
+  hasExternalImage?: boolean
+  externalImageLabel?: string
+  placeholderOverride?: string
+  inputLabel?: string
   visionStatus: VisionStatusPayload | null
   visionReady: boolean
 }
@@ -33,19 +39,25 @@ export function Composer({
   onAttachImage,
   onPasteImage,
   onCaptureScreen,
+  onObserveScreen,
+  observingScreen = false,
   onSend,
   onCancel,
   activeHere,
   busyElsewhere,
   hasConversationImages,
+  hasExternalImage = false,
+  externalImageLabel,
+  placeholderOverride,
+  inputLabel,
   visionStatus,
   visionReady
 }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const capability = CAPABILITIES[preset]
   const trimmed = question.trim()
-  const hasImageSource = images.length > 0 || hasConversationImages
-  const canSend = trimmed.length > 0 && hasImageSource && !activeHere && !busyElsewhere
+  const hasImageSource = images.length > 0 || hasConversationImages || hasExternalImage
+  const canSend = (trimmed.length > 0 || images.length > 0 || hasExternalImage) && hasImageSource && !activeHere && !busyElsewhere
 
   useEffect(() => {
     const node = textareaRef.current
@@ -126,9 +138,16 @@ export function Composer({
         </div>
       ) : null}
 
+      {hasExternalImage ? (
+        <div className="context-attached-strip" role="status">
+          <Icon name="scan" size={14} />
+          <span>{externalImageLabel ?? 'Current screen context will be used for this request.'}</span>
+        </div>
+      ) : null}
+
       <div className={`composer${activeHere ? ' composer-busy' : ''}`}>
         <label htmlFor="aura-composer-input" className="sr-only">
-          Ask AURA about an image
+          {inputLabel ?? 'Ask LocalPilot Vision about an image'}
         </label>
         <textarea
           id="aura-composer-input"
@@ -137,7 +156,7 @@ export function Composer({
           onChange={(event) => onQuestionChange(event.target.value)}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
-          placeholder={capability.placeholder}
+          placeholder={placeholderOverride ?? capability.placeholder}
           rows={1}
           disabled={activeHere}
           aria-describedby="composer-hint"
@@ -154,33 +173,48 @@ export function Composer({
               <Icon name="paperclip" size={16} />
               <span>Attach image</span>
             </button>
-            <button
-              type="button"
-              className="tool-btn"
-              onClick={onCaptureScreen}
-              disabled={activeHere || images.length >= 4}
-              title="Choose a screen or window to capture"
-            >
-              <Icon name="screen" size={16} />
-              <span>Capture screen</span>
-            </button>
+            {onObserveScreen ? (
+              <button
+                type="button"
+                className="tool-btn"
+                onClick={onObserveScreen}
+                disabled={activeHere || observingScreen}
+                title="Observe the current screen and reuse cached context when unchanged"
+              >
+                <Icon name="scan" size={16} />
+                <span>{observingScreen ? 'Observing…' : 'Observe screen'}</span>
+              </button>
+            ) : onCaptureScreen ? (
+              <button
+                type="button"
+                className="tool-btn"
+                onClick={onCaptureScreen}
+                disabled={activeHere || images.length >= 4}
+                title="Choose a screen or window to capture"
+              >
+                <Icon name="screen" size={16} />
+                <span>Capture screen</span>
+              </button>
+            ) : null}
             <span className="composer-hint" id="composer-hint">
-              {images.length === 0 && hasConversationImages
-                ? 'Follow-up reuses the latest image in this conversation.'
-                : images.length === 0
-                  ? 'Attach or capture an image, or paste one here.'
-                  : images.length >= 4
-                    ? 'Maximum of 4 images per question.'
-                    : visionReady
-                      ? 'Enter to send · Shift+Enter for a new line'
-                      : 'Local model loads on first send'}
+              {images.length === 0 && hasExternalImage
+                ? 'Screen context attached · Enter to send'
+                : images.length === 0 && hasConversationImages
+                  ? 'Follow-up reuses the latest image in this conversation.'
+                  : images.length === 0
+                    ? 'Attach or paste an image, or observe your screen.'
+                    : images.length >= 4
+                      ? 'Maximum of 4 images per question.'
+                      : visionReady
+                        ? 'Enter to send · Shift+Enter for a new line'
+                        : 'Local model loads on first send'}
             </span>
           </div>
           <div className="composer-submit">
             {activeHere ? (
               <button type="button" className="btn btn-secondary" onClick={onCancel}>
                 <Icon name="stop" size={15} />
-                Cancel analysis
+                Stop
               </button>
             ) : (
               <button
@@ -189,11 +223,11 @@ export function Composer({
                 onClick={onSend}
                 disabled={!canSend}
                 title={
-                  !trimmed
-                    ? 'Type a question first'
-                    : !hasImageSource
-                      ? 'Add or capture an image first'
-                      : 'Send question to local model'
+                  !hasImageSource
+                    ? 'Observe the screen or attach an image first'
+                    : !trimmed && images.length === 0 && !hasExternalImage
+                      ? 'Type an instruction first'
+                      : 'Send to local model'
                 }
               >
                 <Icon name="send" size={16} />

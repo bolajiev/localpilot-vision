@@ -349,3 +349,31 @@ why, the trade-off, and the current verification status.
   rendered screenshots are in `docs/ui-audit/simplified/`; `npm run verify`
   passes 11 files / 99 tests. Published OTA to runtime 0.1.0 and 0.2.0 with the
   existing dual-runtime script so no APK reinstall is needed.
+
+## D20 — LocalPilot Vision desktop control centre + linked mobile companion
+
+- **Choice:** replaced the desktop chat shell (sidebar + chat workspace) with a
+  control centre: compact control rail (Control Centre / Activity /
+  Conversations / Companion link / Handoff inbox / Settings / model status),
+  active-task stage rail driven by real states (`Observe screen` →
+  `Understand` → `Result`), screen-awareness panel with 16×16 perceptual change
+  detection and cached capture reuse (`capture:observe`), structured result
+  panel, session activity feed, persisted model-run history, and a real compact
+  always-on-top window mode with global shortcut (`Ctrl+Shift+Space`). Shared
+  LocalPilot Vision visible branding and pairing copy across desktop + mobile;
+  mobile bottom tabs are one inset bordered bar with a raised active pill.
+  Internal package/bundle IDs, deep-link scheme and data paths stay `AURA` /
+  `aura` for upgrade compatibility.
+- **Why:** user direction changed the product from a generic AI chat client to a
+  desktop-resident computer assistant for non-generic workflows; the existing
+  UI communicated chat, hid screen awareness, and never reused screen context.
+  Real screen-change caching cuts redundant capture work without adding a new
+  native dependency; compact mode + global shortcut keep the assistant present
+  without occupying the screen. Voice, OCR-first extraction and OS automation
+  are not present in the repo and were not faked; they remain a clearly-scoped
+  next phase (QVAC exposes `ggml-ocr` / Whisper plugins for real implementations).
+- **Trade-off / verification:** verified by Vite/esbuild build, lint, typecheck,
+  13 files / 106 tests, and 16/16 Electron smoke checks under Xvfb at
+  `1360×880` + compact `430×680`; screenshots in `evaluation/outputs/desktop-*.png`
+  and audit in `docs/DESKTOP_REDESIGN.md`. Native Windows rendering, IME,
+  global-hotkey and packaged installer behavior remain unverified on Linux.

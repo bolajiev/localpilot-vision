@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "main": "index.js",
-  "description": "AURA mobile client (Expo + React Native)",
+  "description": "LocalPilot Vision mobile companion (Expo + React Native)",
   "license": "Apache-2.0",
   "scripts": {
     "start": "expo start",

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "main": "dist-electron/main.mjs",
-  "description": "AURA desktop client (Electron + React)",
+  "description": "LocalPilot Vision desktop control centre (Electron + React)",
   "license": "Apache-2.0",
   "scripts": {
     "dev": "node scripts/build-electron.mjs && concurrently -k -s first \"vite --port 5173 --strictPort\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",

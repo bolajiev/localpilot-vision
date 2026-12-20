@@ -224,7 +224,7 @@ export function DevicesScreen({
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader title="Devices" subtitle="Use AURA on more than one device." />
+        <ScreenHeader title="Devices" subtitle="Use LocalPilot Vision on more than one device." />
 
         {!aura.syncConfigured ? (
           <>
@@ -235,7 +235,7 @@ export function DevicesScreen({
               <View style={{ flex: 1, gap: spacing.xxs }}>
                 <AppText variant="subheading">Works on this phone</AppText>
                 <AppText variant="callout">
-                  AURA works without an account. Set up sync only if you want to use it on more than one device.
+                  LocalPilot Vision works without an account. Set up sync only if you want to use it on more than one device.
                 </AppText>
               </View>
             </View>

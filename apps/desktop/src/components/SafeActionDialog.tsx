@@ -28,7 +28,7 @@ export function SafeActionDialog({ action, onCancel, onConfirm }: SafeActionDial
   return (
     <Modal
       title={action.label}
-      subtitle="Confirm this action before AURA does it."
+      subtitle="Confirm this action before LocalPilot Vision does it."
       onClose={() => {
         if (!busy) onCancel()
       }}
@@ -59,7 +59,7 @@ export function SafeActionDialog({ action, onCancel, onConfirm }: SafeActionDial
           <pre>{action.preview}</pre>
         </div>
         <p className="safe-action-foot">
-          <Icon name="shield" size={14} /> Only this single action runs. AURA never executes suggested
+          <Icon name="shield" size={14} /> Only this single action runs. LocalPilot Vision never executes suggested
           commands, deletes files, submits forms, or changes system settings.
         </p>
         {error ? (

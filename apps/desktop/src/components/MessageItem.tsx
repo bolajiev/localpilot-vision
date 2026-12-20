@@ -72,11 +72,11 @@ export function MessageItem({
   const requestNote = () => {
     onSafeAction({
       action: 'save_note',
-      label: 'Save AURA note',
+      label: 'Save LocalPilot Vision note',
       description: describeSafeAction('save_note').description,
       preview: previewText(message.content),
       payload: message.content,
-      title: 'AURA answer'
+      title: 'LocalPilot Vision answer'
     })
   }
 
@@ -93,13 +93,15 @@ export function MessageItem({
   return (
     <article
       className={`message ${isAssistant ? 'message-assistant' : 'message-user'}`}
-      aria-label={isAssistant ? 'AURA answer' : 'Your message'}
+      aria-label={isAssistant ? 'LocalPilot Vision answer' : 'Your instruction'}
     >
       <header className="message-head">
-        <span className={`avatar ${isAssistant ? 'avatar-assistant' : 'avatar-user'}`} aria-hidden="true">
-          {isAssistant ? <Icon name="aura" size={15} /> : 'You'}
-        </span>
-        <span className="message-author">{isAssistant ? 'AURA' : 'You'}</span>
+        {isAssistant ? (
+          <span className="avatar avatar-assistant" aria-hidden="true">
+            <Icon name="aura" size={15} />
+          </span>
+        ) : null}
+        <span className="message-author">{isAssistant ? 'LocalPilot Vision' : 'You'}</span>
         {isAssistant && message.modelId ? (
           <>
             <span className="badge badge-local">

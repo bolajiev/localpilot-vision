@@ -1,6 +1,6 @@
 {
     "expo": {
-        "name": "AURA",
+        "name": "LocalPilot Vision",
         "slug": "aura",
         "version": "0.2.0",
         "orientation": "portrait",
@@ -21,21 +21,21 @@
             "bundleIdentifier": "io.aura.visualassistant",
             "supportsTablet": true,
             "infoPlist": {
-                "NSCameraUsageDescription": "AURA uses the camera only when you take a photo to analyse or scan a pairing code.",
-                "NSPhotoLibraryUsageDescription": "AURA lets you pick an image from your library to analyse; nothing is uploaded unless you explicitly share it."
+                "NSCameraUsageDescription": "LocalPilot Vision uses the camera only when you take a photo to analyse or scan a pairing code.",
+                "NSPhotoLibraryUsageDescription": "LocalPilot Vision lets you pick an image from your library to analyse; nothing is uploaded unless you explicitly share it."
             }
         },
         "plugins": [
             [
                 "expo-camera",
                 {
-                    "cameraPermission": "AURA uses the camera only when you take a photo to analyse or scan a pairing code."
+                    "cameraPermission": "LocalPilot Vision uses the camera only when you take a photo to analyse or scan a pairing code."
                 }
             ],
             [
                 "expo-image-picker",
                 {
-                    "photosPermission": "AURA lets you pick an image from your library to analyse; nothing is uploaded unless you explicitly share it."
+                    "photosPermission": "LocalPilot Vision lets you pick an image from your library to analyse; nothing is uploaded unless you explicitly share it."
                 }
             ],
             "expo-secure-store",

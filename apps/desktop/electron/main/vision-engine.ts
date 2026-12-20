@@ -67,7 +67,7 @@ export class VisionEngine {
       validateImages: async (paths) => {
         for (const path of paths) {
           if (!isAllowedImagePath(path)) {
-            throw new AuraError('INVALID_IMAGE', 'Image path was not selected by the user', 'Add the image again before asking AURA to analyse it.')
+            throw new AuraError('INVALID_IMAGE', 'Image path was not selected by the user', 'Add the image again before asking LocalPilot Vision to analyse it.')
           }
           let stats
           try {
@@ -124,14 +124,14 @@ export class VisionEngine {
     const request = validateAnalyzeRequest(raw)
     for (const path of request.imagePaths) {
       if (!isAllowedImagePath(path)) {
-        throw new AuraError('INVALID_IMAGE', 'Image path was not authorized', 'Add the image again before asking AURA to analyse it.')
+        throw new AuraError('INVALID_IMAGE', 'Image path was not authorized', 'Add the image again before asking LocalPilot Vision to analyse it.')
       }
     }
     if (this.activeAbort) {
       throw new AuraError(
         'INFERENCE_FAILED',
         'An inference is already running',
-        'AURA is still analysing the previous request. Wait for it to finish or cancel it.',
+        'LocalPilot Vision is still analysing the previous request. Wait for it to finish or cancel it.',
         { retryable: true }
       )
     }
@@ -215,7 +215,7 @@ function validateAnalyzeRequest(raw: unknown): VisionAnalyzeRequest {
     throw new AuraError('VALIDATION_FAILED', 'Question is too long', 'Keep the question under 4000 characters.')
   }
   if (imagePaths.length === 0) {
-    throw new AuraError('INVALID_IMAGE', 'No image supplied', 'Add a photo or screenshot before asking AURA.')
+    throw new AuraError('INVALID_IMAGE', 'No image supplied', 'Add a photo or screenshot before asking LocalPilot Vision.')
   }
   if (imagePaths.length > 4) {
     throw new AuraError('INVALID_IMAGE', 'Too many images supplied', 'Attach up to 4 images in one request.')

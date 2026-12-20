@@ -332,14 +332,16 @@ Gate applied per `expo-animation`:
 
 - `npm run typecheck -w @aura/mobile` — pass.
 - `npm run lint` (repo) — pass.
-- `npm run test` — **11 files, 99 tests** pass, including 9 mobile
+- `npm run test` — **13 files, 106 tests** pass, including 9 mobile
   design-system invariants in `tests/mobile-design-system.test.ts` (single
   token entry, zero hardcoded colors/font sizes, centralized modal, no legacy
   touchables/shadows/gradients/raw Text, Ionicons instead of glyphs, safe-area
   optional adapter + accessible tab bar, shared button/sheet/toast contracts),
   3 OTA config/publisher tests in `tests/mobile-ota.test.ts`, and 4
-  everyday-chat/speed-budget tests in `tests/mobile-ux.test.ts`.
-- `npm run verify` — pass (lint + all workspace typechecks + 99 tests + desktop
+  everyday-chat/speed-budget tests in `tests/mobile-ux.test.ts`, plus the
+  desktop control-centre/screen-diff suites (`tests/desktop-control-centre.test.tsx`,
+  `tests/screen-diff.test.ts`, expanded `tests/desktop-app.test.tsx`).
+- `npm run verify` — pass (lint + all workspace typechecks + 106 tests + desktop
   build + mobile typecheck).
 - `npx expo export --platform android` — pass: Android Hermes bundle (~19 MB)
   + Ionicons.ttf asset (390 KB), includes `expo-updates`.

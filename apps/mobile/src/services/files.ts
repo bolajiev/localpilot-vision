@@ -23,7 +23,7 @@ function normalizeMimeType(name: string, mimeType: string | undefined | null): A
   if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg'
   if (ext === 'png') return 'image/png'
   if (ext === 'webp') return 'image/webp'
-  throw new Error('AURA supports JPEG, PNG, and WebP images.')
+  throw new Error('LocalPilot Vision supports JPEG, PNG, and WebP images.')
 }
 
 function nameFromUri(uri: string): string {
@@ -120,7 +120,7 @@ export async function persistImage(
     if (!destination.exists) destination.create({ overwrite: true, intermediates: true })
     await destination.write(bytes)
   } catch {
-    throw new Error('AURA could not save a local copy of that image.')
+    throw new Error('LocalPilot Vision could not save a local copy of that image.')
   }
   return {
     id,
@@ -144,7 +144,7 @@ function isWithinAppDocuments(uri: string): boolean {
   }
 }
 
-/** Delete local copies that live inside AURA's private attachments directory. */
+/** Delete local copies that live inside LocalPilot Vision's private attachments directory. */
 export async function deleteLocalFiles(uris: string[]): Promise<void> {
   for (const uri of uris) {
     if (!uri || !isWithinAppDocuments(uri)) continue

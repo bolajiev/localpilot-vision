@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, shell } from 'electron'
+import { app, BrowserWindow, Menu, globalShortcut, screen, shell } from 'electron'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,6 +10,7 @@ import { SessionStore } from './session-store'
 import { LocalStore, ensureDir, tempDir } from './store'
 import { UpdateManager } from './update-manager'
 import { VisionEngine } from './vision-engine'
+import type { WindowMode, WindowModeState } from '../shared/ipc'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const preloadPath = join(here, 'preload.cjs')
@@ -17,6 +18,52 @@ const preloadPath = join(here, 'preload.cjs')
 let mainWindow: BrowserWindow | null = null
 let engine: VisionEngine | null = null
 let isQuitting = false
+let windowMode: WindowMode = 'expanded'
+let expandedBounds = { x: 100, y: 100, width: 1360, height: 880 }
+
+function getWindowModeState(win: BrowserWindow | null): WindowModeState {
+  if (!win || win.isDestroyed()) {
+    return { mode: windowMode, alwaysOnTop: false, width: expandedBounds.width, height: expandedBounds.height }
+  }
+  const bounds = win.getBounds()
+  return { mode: windowMode, alwaysOnTop: win.isAlwaysOnTop(), width: bounds.width, height: bounds.height }
+}
+
+function applyWindowMode(win: BrowserWindow, mode: WindowMode): WindowModeState {
+  if (win.isDestroyed()) return getWindowModeState(null)
+  if (mode === windowMode) return getWindowModeState(win)
+  if (mode === 'compact') {
+    expandedBounds = win.getBounds()
+    const display = screen.getDisplayMatching(win.getBounds())
+    const area = display.workArea
+    const width = Math.min(430, Math.max(360, area.width - 32))
+    const height = Math.min(680, Math.max(520, area.height - 32))
+    win.setMinimumSize(360, 520)
+    win.setBounds({
+      x: area.x + area.width - width - 20,
+      y: area.y + 20,
+      width,
+      height
+    })
+    win.setAlwaysOnTop(true, 'floating')
+  } else {
+    win.setAlwaysOnTop(false)
+    win.setMinimumSize(1000, 660)
+    win.setBounds(expandedBounds)
+  }
+  windowMode = mode
+  const state = getWindowModeState(win)
+  broadcast('window:mode', state)
+  return state
+}
+
+function toggleWindowMode(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  applyWindowMode(mainWindow, windowMode === 'compact' ? 'expanded' : 'compact')
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
 
 function broadcast(channel: string, payload: unknown): void {
   if (!mainWindow || mainWindow.isDestroyed()) return
@@ -32,8 +79,8 @@ function createWindow(): BrowserWindow {
     minWidth: 1000,
     minHeight: 660,
     show: false,
-    title: 'AURA',
-    backgroundColor: '#080808',
+    title: 'LocalPilot Vision',
+    backgroundColor: '#0a0b0d',
     autoHideMenuBar: process.platform !== 'darwin',
     webPreferences: {
       preload: preloadPath,
@@ -46,6 +93,7 @@ function createWindow(): BrowserWindow {
   })
 
   win.once('ready-to-show', () => {
+    if (windowMode === 'expanded') expandedBounds = win.getBounds()
     win.show()
   })
 
@@ -114,6 +162,11 @@ function configureMenu(): void {
     {
       label: 'View',
       submenu: [
+        {
+          label: 'Toggle Compact Assistant',
+          click: () => toggleWindowMode()
+        },
+        { type: 'separator' },
         { role: 'reload' },
         ...(isDev ? [{ role: 'toggleDevTools' as const }] : []),
         { type: 'separator' },
@@ -176,11 +229,23 @@ async function start(): Promise<void> {
     store: localStore,
     session: sessionStore,
     models: modelManager,
-    updates
+    updates,
+    windowMode: {
+      getState: () => getWindowModeState(mainWindow),
+      setMode: (mode) => {
+        if (!mainWindow || mainWindow.isDestroyed()) return getWindowModeState(null)
+        return applyWindowMode(mainWindow, mode)
+      }
+    }
   })
 
   configureMenu()
   mainWindow = createWindow()
+  try {
+    globalShortcut.register('CommandOrControl+Shift+Space', () => toggleWindowMode())
+  } catch {
+    // Global shortcut is optional; the in-app compact button always works.
+  }
   updates.scheduleAutoCheck()
 }
 
@@ -205,6 +270,10 @@ if (!gotLock) {
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
+  })
+
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll()
   })
 
   app.on('before-quit', (event) => {

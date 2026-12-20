@@ -249,7 +249,7 @@ export function HandoffSheet({
               <Icon name="shield-checkmark-outline" size={18} color={c.textMuted} />
               <AppText variant="subhead" style={{ flex: 1 }}>
                 {selectedAttachmentIds.length > 0
-                  ? `${selectedAttachmentIds.length} selected image${selectedAttachmentIds.length === 1 ? '' : 's'} will upload from this phone to your private AURA storage bucket so the other device can download ${selectedAttachmentIds.length === 1 ? 'it' : 'them'}.`
+                  ? `${selectedAttachmentIds.length} selected image${selectedAttachmentIds.length === 1 ? '' : 's'} will upload from this phone to your private LocalPilot Vision storage bucket so the other device can download ${selectedAttachmentIds.length === 1 ? 'it' : 'them'}.`
                   : 'Only the conversation text will be synced. No image will be uploaded.'}
               </AppText>
             </View>

@@ -46,7 +46,7 @@ export function PairScanner({
   const acceptCode = (raw: string) => {
     const parsed = parsePairingUrl(raw)
     if (!parsed) {
-      setScanError('That QR code is not an AURA pairing code.')
+      setScanError('That QR code is not an LocalPilot Vision pairing code.')
       return
     }
     if (isPairingExpired(parsed)) {
@@ -116,7 +116,7 @@ export function PairScanner({
     ? 'This phone is now linked to your account.'
     : payload
       ? 'Check that this code matches your desktop, then confirm.'
-      : 'Open AURA on your desktop → Devices → Show pairing code.'
+      : 'Open LocalPilot Vision on your desktop → Devices → Show pairing code.'
 
   return (
     <BottomSheet
@@ -205,13 +205,13 @@ export function PairScanner({
                   {permission ? 'Camera permission needed' : 'Checking camera permission…'}
                 </AppText>
                 <AppText variant="callout" style={{ textAlign: 'center', maxWidth: 270 }}>
-                  AURA uses the camera only while this scanner is open, to read the pairing QR code.
+                  LocalPilot Vision uses the camera only while this scanner is open, to read the pairing QR code.
                 </AppText>
                 {permission && permission.canAskAgain ? (
                   <AppButton label="Allow camera" size="sm" onPress={() => void requestPermission()} />
                 ) : permission ? (
                   <AppText variant="footnote" style={{ textAlign: 'center' }}>
-                    Camera access is blocked in system settings. Enable it for AURA, then reopen this scanner.
+                    Camera access is blocked in system settings. Enable it for LocalPilot Vision, then reopen this scanner.
                   </AppText>
                 ) : null}
               </View>
@@ -236,7 +236,7 @@ export function PairScanner({
             <View style={styles.noteRow}>
               <Icon name="scan-outline" size={17} color={c.textMuted} />
               <AppText variant="subhead" style={{ flex: 1 }}>
-                Point the camera at the QR code shown in AURA on your desktop.
+                Point the camera at the QR code shown in LocalPilot Vision on your desktop.
               </AppText>
             </View>
           )}

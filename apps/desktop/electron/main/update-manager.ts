@@ -106,7 +106,7 @@ export class UpdateManager {
         version: info.version ?? null,
         releaseName: info.releaseName ?? null,
         releaseNotes: releaseNotesText(info.releaseNotes),
-        message: `AURA ${info.version} is available. Download it in the background, then restart to install.`,
+        message: `LocalPilot Vision ${info.version} is available. Download it in the background, then restart to install.`,
         lastCheckedAt: new Date().toISOString()
       })
     })
@@ -116,7 +116,7 @@ export class UpdateManager {
         version: null,
         releaseName: null,
         releaseNotes: null,
-        message: 'AURA is up to date.',
+        message: 'LocalPilot Vision is up to date.',
         lastCheckedAt: new Date().toISOString()
       })
     })
@@ -134,7 +134,7 @@ export class UpdateManager {
         status: 'downloaded',
         version: event.version ?? this.state.version,
         percent: 100,
-        message: 'Update downloaded. Restart AURA to install it; conversations and the model cache are kept.',
+        message: 'Update downloaded. Restart LocalPilot Vision to install it; conversations and the model cache are kept.',
         lastCheckedAt: new Date().toISOString()
       })
     })

@@ -3,6 +3,23 @@ import type { PickedImage } from '../electron/shared/ipc'
 
 export type ToastKind = 'info' | 'success' | 'warning' | 'error'
 
+export type AppView = 'control' | 'activity' | 'history'
+
+export type WindowMode = 'expanded' | 'compact'
+
+export type ActivityKind = 'capture' | 'context' | 'task' | 'action' | 'system' | 'error'
+
+export type ActivityTone = 'neutral' | 'success' | 'warning' | 'error' | 'active'
+
+export interface ActivityEvent {
+  id: string
+  kind: ActivityKind
+  title: string
+  detail?: string
+  at: number
+  tone: ActivityTone
+}
+
 export interface ToastItem {
   id: string
   kind: ToastKind

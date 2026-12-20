@@ -166,7 +166,7 @@ describe('generated answer review and edit', () => {
     )
     await user.click(screen.getByRole('button', { name: /save note/i }))
     expect(onSafeAction).toHaveBeenLastCalledWith(
-      expect.objectContaining({ action: 'save_note', title: 'AURA answer' })
+      expect.objectContaining({ action: 'save_note', title: 'LocalPilot Vision answer' })
     )
     expect(screen.getByText('Suggested command · copied only, never run')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /copy command/i }))
@@ -336,7 +336,7 @@ describe('safe action confirmation and auth form validation', () => {
     }
     render(<SafeActionDialog action={action} onCancel={vi.fn()} onConfirm={onConfirm} />)
     expect(screen.getByText('npm run lint')).toBeInTheDocument()
-    expect(screen.getByText(/AURA never executes suggested commands/i)).toBeInTheDocument()
+    expect(screen.getByText(/LocalPilot Vision never executes suggested commands/i)).toBeInTheDocument()
     expect(onConfirm).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: /confirm copy suggested command/i }))
     expect(onConfirm).toHaveBeenCalledWith(action)

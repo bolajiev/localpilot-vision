@@ -6,8 +6,8 @@ import type {
   LocalStoreData,
   StoredSession
 } from '../shared/ipc'
-import type { AppConfig } from '../shared/ipc'
-import { listCaptureSources, saveCaptureSource } from './capture'
+import type { AppConfig, WindowMode, WindowModeState } from '../shared/ipc'
+import { discardCaptureFile, listCaptureSources, observeScreen, saveCaptureSource } from './capture'
 import {
   authorizeStoreAttachments,
   deleteLocalAttachments,
@@ -36,6 +36,10 @@ interface IpcDependencies {
   session: SessionStore
   models: ModelManager
   updates: UpdateManager
+  windowMode: {
+    getState: () => WindowModeState
+    setMode: (mode: WindowMode) => WindowModeState
+  }
 }
 
 function errorEnvelope(error: unknown): IpcErrorEnvelope {
@@ -77,7 +81,7 @@ function asString(value: unknown, label: string): string {
 }
 
 export function registerIpcHandlers(deps: IpcDependencies): void {
-  const { getConfig, vision, store, session, models, updates } = deps
+  const { getConfig, vision, store, session, models, updates, windowMode } = deps
 
   register('app:get-config', () => getConfig())
 
@@ -103,8 +107,24 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
 
   register('capture:list-sources', () => listCaptureSources())
   register('capture:save-source', (sourceId) => saveCaptureSource(asString(sourceId, 'Source id')))
+  register('capture:observe', (sourceId, options) => {
+    const normalizedSource = typeof sourceId === 'string' ? sourceId : undefined
+    const force =
+      Boolean(options) &&
+      typeof options === 'object' &&
+      (options as { force?: unknown }).force === true
+    return observeScreen(normalizedSource, { force })
+  })
   register('capture:discard', (path) => {
-    discardTempFile(asString(path, 'Path'))
+    discardCaptureFile(asString(path, 'Path'))
+  })
+
+  register('window:get-mode', () => windowMode.getState())
+  register('window:set-mode', (mode) => {
+    if (mode !== 'expanded' && mode !== 'compact') {
+      throw new AuraError('VALIDATION_FAILED', 'Invalid window mode', 'That window layout is not available.')
+    }
+    return windowMode.setMode(mode)
   })
 
   register('files:pick-image', () => pickImageFile())

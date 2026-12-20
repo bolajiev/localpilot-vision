@@ -27,7 +27,7 @@ export function WelcomeScreen({
           <Icon name="aperture-outline" size={22} color={c.accent} />
         </View>
         <AppText variant="subheading" style={styles.brandName}>
-          AURA
+          LocalPilot Vision
         </AppText>
       </View>
 
@@ -39,7 +39,7 @@ export function WelcomeScreen({
           Ask about any photo.
         </AppText>
         <AppText variant="body" tone="secondary" style={styles.subtitle}>
-          Take a photo or choose one from your phone. AURA gives you a simple answer.
+          Take a photo or choose one from your phone. Get a simple answer, privately.
         </AppText>
       </View>
 
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.borderAccent
   },
-  brandName: { letterSpacing: 2.4, fontWeight: '700' },
+  brandName: { letterSpacing: 0.2, fontWeight: '700' },
   hero: { alignItems: 'center', gap: spacing.md },
   heroMark: {
     width: 76,

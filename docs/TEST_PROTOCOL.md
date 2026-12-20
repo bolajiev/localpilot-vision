@@ -11,10 +11,10 @@ claim tests or device checks that did not run.
 | --- | --- | --- |
 | `npm run lint` | **pass** (0 errors, 0 warnings) | ESLint 9 + typescript-eslint across repo |
 | `npm run typecheck` | **pass** | All packages + desktop + mobile `tsc --noEmit` |
-| `npm run test` | **pass — 11 files, 99/99 tests** | Vitest 4, jsdom for desktop UI tests; includes 9 mobile design-system invariant tests, 3 mobile OTA config/publisher tests and 4 everyday-chat/inference-budget tests |
+| `npm run test` | **pass — 13 files, 106/106 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX and desktop control-centre/screen-diff suites |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
-| `npm run smoke:desktop` | **pass — 11/11 checks** | Electron 39.8.10 built app under Xvfb; report + dark/light screenshots |
+| `npm run smoke:desktop` | **pass — 16/16 checks** | Electron 39.8.10 built app under Xvfb; control centre, screen-observation cache, compact window mode, history, result, link modal, settings, themes; report + screenshots |
 | `npm run evaluate` | **pass (exit 0)** | Real QVAC VisionPsy2-850M CPU inference, 3 cases, 12 m 12 s |
 | `npm run evaluate -- --dry-run` | **pass** | Prints resolved model paths/settings/prompts, no inference |
 | `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | Hermes bundle ~19 MB + `Ionicons.ttf` (390 KB) with expo-updates; warnings only (see §5) |
@@ -39,7 +39,7 @@ A protocol for these is in §7.
 
 ## 2. Automated tests (`npm test`)
 
-99 tests across 11 files, all passing. Tests never call a real model (except the
+106 tests across 13 files, all passing. Tests never call a real model (except the
 evaluation runner) or a real Supabase project; network and native boundaries are
 faked at module/service boundaries, and the real boundaries are verified
 separately by the evaluation runner, SQL static checks, and Electron smoke.
@@ -56,7 +56,9 @@ separately by the evaluation runner, SQL static checks, and Electron smoke.
 | `tests/mobile-design-system.test.ts` | 9 | Static mobile design-system invariants: single token entry point, zero hardcoded hex colors, zero raw fontSize/radius literals, no legacy shadows/Touchable*/gradients/raw `<Text>` outside primitives, single shared BottomSheet modal, Ionicons icon family, safe-area provider + accessible tab bar, optional native safe-area adapter for OTA compatibility, AppButton/IconButton/BottomSheet/Toast contracts. |
 | `tests/mobile-ota.test.ts` | 3 | OTA config/publisher invariants: linked EAS project enables `ON_LOAD` updates with `appVersion` policy, `AURA_RUNTIME_VERSION` overrides runtime for older binaries, `app.json` lists both compatible runtimes and the publisher script targets all of them. |
 | `tests/mobile-ux.test.ts` | 4 | Everyday-user mobile chat/speed budget: concise inference config (`contextSize ≤ 4096`, `imageMaxTokens ≤ 512`, `predict ≤ 160`, <60-word prompt instruction), tiny follow-up history and none for a new photo, photo-only send defaults with plain labels, and no technical model/mode jargon in primary chat screens. |
-| `tests/desktop-app.test.tsx` | 1 | Full jsdom `App` flow with mock `window.aura`: welcome → start Understand → switch to Read preset → attach image → send → simulated inference failure shows error + run recorded failed → Retry → streamed/complete answer with model/duration metadata → human edit → original still available → persisted store retains edit + original + successful run. |
+| `tests/desktop-app.test.tsx` | 2 | Full jsdom `App` flow with mock `window.aura`: Control Centre → switch to Read preset → attach image → send → simulated failure shows error/run recorded failed → Try again → complete answer with model/duration metadata → human edit preserving original → persisted store retains edit + original + successful run. New test covers real screen observation states (`New screen content captured` → `Unchanged · cached context reused`), cached image reuse and photo-only send enablement. |
+| `tests/screen-diff.test.ts` | 3 | Pure screen-change signature tests: 16×16 BGRA luminance signature length, identical-frame zero difference, large visual change flagged, small pixel noise ignored, malformed/mismatched signatures and bitmap validation. |
+| `tests/desktop-control-centre.test.tsx` | 3 | React Testing Library checks for real task stages: observing screen/capture copy, model loading vs inference/streaming with Stop, error recovery (`Needs attention` / Try again) and completed structured result (`Result ready`, `LocalPilot Vision answer`). |
 
 `@testing-library/react-native` is not installed; mobile logic is covered through
 shared packages and mobile TypeScript checking/export rather than mounted RN
@@ -71,43 +73,33 @@ itself under `xvfb-run -a -s "-screen 0 1440x960x24"`. It launches
 On root it passes `--no-sandbox` only for Chromium's Chromium-sandbox limitation
 (renderer retains `sandbox: true`).
 
-Result: **11/11 checks passed** (`evaluation/outputs/desktop-smoke.json`):
+Result: **16/16 checks passed** (`evaluation/outputs/desktop-smoke.json`):
 
-1. Renderer loads the AURA welcome screen (`title AURA`).
-2. Renderer is isolated from Node (`require`, `process`, `Buffer`, `ipcRenderer`
-   all undefined) and exposes only the nine narrow preload namespaces.
-3. Config resolves local VisionPsy2-850M with `@qvac/sdk@0.27.0` CPU runtime;
-   `modelSource: "local"` with existing `.models` paths.
-4. Session tokens stay in memory when OS secure storage is unavailable
-   (`secureStorageAvailable: false`, `persisted: false`, no `session.bin`).
-5. Model cache state is exposed over IPC (`vision` model 850M, two present files,
-   `<userData>/models` cache directory, 577,305,408 expected bytes) and desktop
-   auto-update is safely disabled in unpackaged dev builds (`enabled: false`,
-   `configured: false`, `status: "disabled"`).
-6. IPC rejects unauthorized file reads (`/etc/hostname`) and unauthorized
-   analysis requests with `INVALID_IMAGE`, distinct user/internal messages, and
-   does not load the model (`ready: false`, `status: null`).
-7. Explicit `saveNote` writes markdown under app data mode 0600 with sanitized
-   title; multiline suggested command is rejected (`VALIDATION_FAILED`).
-8. Clicking "Start with Understand" creates a conversation, switching to Read
-   updates `aria-pressed` and persists to `aura-store.json` (exactly 1
-   conversation, preset `read`, 0 messages) with mode `600`.
-9. Settings → Local AI shows `VisionPsy2-850M`, `Local GGUF files`, runtime
-   `@qvac/sdk@0.27.0`, and the Model cache card; Escape closes the dialog.
-10. Light theme switches to the monochrome paper palette (`--aura-canvas
-    #f6f6f3`, `--aura-accent #0d0d0d`, `--aura-text #0b0b0b`, `data-theme=light`)
-    and back to dark, proving both monochrome themes render and persist.
-11. Zero uncaught page errors and zero console errors (CSP `frame-ancestors`
-    meta warning was removed).
+1. Renderer loads the **LocalPilot Vision Control Centre** (`title LocalPilot Vision`, Screen awareness and Local runtime panels visible).
+2. Renderer is isolated from Node (`require`, `process`, `Buffer`, `ipcRenderer` undefined) and exposes the narrow preload namespaces (`capture`, `clearLocalData`, `files`, `getConfig`, `models`, `onMenuNewConversation`, `safe`, `session`, `store`, `updates`, `vision`, `windowMode`).
+3. Config resolves local VisionPsy2-850M with `@qvac/sdk@0.27.0` CPU runtime and `.models` paths.
+4. Session tokens stay in memory when OS secure storage is unavailable (no `session.bin`).
+5. Model cache state is exposed over IPC and desktop auto-update stays disabled in unpackaged dev builds.
+6. IPC rejects unauthorized file reads and analysis requests with `INVALID_IMAGE`, distinct user/internal messages, and does not load the model.
+7. Explicit `saveNote` writes markdown under app data mode 0600; multiline suggested command rejected.
+8. **Real screen observation / change cache:** `capture.observe()` returned a real capture (`changed: true`), then a second observation of the unchanged screen returned `reused: true` with the same cached temp path and `difference ≤ 3%`.
+9. **Compact assistant mode:** `windowMode.setMode('compact')` resized the real Electron window (`430×680`, always-on-top), renderer switched to `.app-shell-compact`, and `setMode('expanded')` restored `≥1000px` non-topmost workspace.
+10. **Local store + secondary History:** a persisted conversation/message pair reloads into the Conversations view, renders the full transcript article, and is stored in `aura-store.json`.
+11. **Structured result:** Control Centre shows `Latest result`, `Instruction` recap and the `LocalPilot Vision answer` article with actions.
+12. **Link phone:** opens the Devices & pairing dialog; Escape closes it.
+13. **New task** returns to Control Centre empty state.
+14. Settings → Local AI shows `VisionPsy2-850M`, `Local GGUF files`, runtime `@qvac/sdk@0.27.0`, and model cache diagnostics; Escape closes dialog.
+15. Light theme switches monochrome paper palette back and forth (`#f6f6f3` / `#0d0d0d` / `#0b0b0b`).
+16. Zero uncaught page errors and zero console errors.
 
 Environment captured: Electron 39.8.10, Chromium 142.0.7444.265, Electron Node
 22.22.1, Xvfb display `:99`.
 
-Screenshots (real app under Xvfb, empty conversation state — not staged model
-outputs): `evaluation/outputs/desktop-welcome.png` (dark),
-`evaluation/outputs/desktop-workspace.png` (dark),
-`evaluation/outputs/desktop-settings.png` (diagnostics),
-`evaluation/outputs/desktop-light.png` (light paper theme).
+Screenshots (real app under Xvfb): `evaluation/outputs/desktop-control.png`
+(control centre), `desktop-result.png` (structured result),
+`desktop-history.png` (secondary transcript), `desktop-compact.png` (compact
+floating window `430×680`), `desktop-settings.png` (model diagnostics),
+`desktop-light.png` (light paper theme).
 
 Notes: the smoke does not load or run the model (that would add minutes and is
 covered by the evaluation runner). Native file picker/capture dialogs are not
@@ -229,7 +221,17 @@ The Expo token supplied by the user (account `lintonsui`) was used through
   default questions and a compact Chat options sheet, and reduced mobile
   inference budget (`ctxSize` 4096, `imageMaxTokens` 512, `predict` 160,
   follow-up history 2 messages / 1200 chars, none for a new photo). `npm run
-  verify` passed: 11 files / 99 tests. New screenshots: `docs/ui-audit/simplified/`.
+  verify` passed: 13 files / 106 tests. New screenshots: `docs/ui-audit/simplified/`.
+- **2026-12-20 — LocalPilot Vision desktop control centre (commit pending):**
+  Electron shell replaced with control rail + task stage rail + screen context
+  cache + structured result + activity feed + History view; added real
+  `capture:observe` change detection/cache and compact window mode via
+  `window:set-mode` + global shortcut. `npm run smoke:desktop` passed **16/16**
+  checks under Xvfb; `npm run test` passed **13 files / 106 tests**; screenshots:
+  `evaluation/outputs/desktop-{control,result,history,compact,settings,light}.png`.
+  Mobile companion wording/navigation updated (same LocalPilot Vision brand and
+  integrated bottom bar); Windows-native visual/hotkey/IME verification remains
+  pending a Windows host.
   Published to runtime `0.1.0` and `0.2.0` via `scripts/publish-ota.mjs` (see
   `docs/UPDATES.md` for update IDs).
 - **2026-12-20 — redesigned UI + OTA compatibility:** preview APK `0.2.0`

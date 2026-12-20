@@ -17,7 +17,7 @@ export function copyTextAction(text: string): void {
 }
 
 /**
- * Copies a model-suggested command as a single line. AURA never executes it.
+ * Copies a model-suggested command as a single line. LocalPilot Vision never executes it.
  */
 export function copySuggestedCommandAction(command: string): void {
   if (typeof command !== 'string' || !command.trim()) {
@@ -44,11 +44,11 @@ export function saveNoteAction(text: string, title?: string): { path: string } {
   if (!policy.allowed) {
     throw new AuraError('VALIDATION_FAILED', policy.reason ?? 'Action not allowed', 'That action is not allowed.')
   }
-  const safeTitle = (typeof title === 'string' ? title : 'AURA note')
+  const safeTitle = (typeof title === 'string' ? title : 'LocalPilot Vision note')
     .replace(/[^a-zA-Z0-9 _-]/g, '')
     .trim()
     .replace(/\s+/g, '-')
-    .slice(0, 48) || 'AURA-note'
+    .slice(0, 48) || 'LocalPilotVision-note'
   const stamp = new Date().toISOString().replace(/[:.]/g, '-')
   mkdirSync(notesDir(), { recursive: true })
   const target = resolve(notesDir(), `${safeTitle}-${stamp}.md`)

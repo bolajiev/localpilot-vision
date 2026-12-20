@@ -9,6 +9,9 @@ import type {
   LocalStoreData,
   PickedImage,
   ScreenSource,
+  ScreenObservation,
+  WindowMode,
+  WindowModeState,
   StoredSession,
   VisionAnalyzeRequest,
   VisionAnalyzeResponse,
@@ -46,6 +49,8 @@ const api: DesktopApi = {
   capture: {
     listSources: () => invoke<ScreenSource[]>('capture:list-sources'),
     saveSource: (sourceId: string) => invoke<CaptureResult>('capture:save-source', sourceId),
+    observe: (sourceId?: string, options?: { force?: boolean }) =>
+      invoke<ScreenObservation>('capture:observe', sourceId, options),
     discard: (path: string) => invoke<void>('capture:discard', path)
   },
   files: {
@@ -74,6 +79,11 @@ const api: DesktopApi = {
   },
   clearLocalData: () => invoke<LocalStoreData>('app:clear-local-data'),
   onMenuNewConversation: (listener: () => void) => subscribe<null>('menu:new-conversation', () => listener()),
+  windowMode: {
+    getMode: () => invoke<WindowModeState>('window:get-mode'),
+    setMode: (mode: WindowMode) => invoke<WindowModeState>('window:set-mode', mode),
+    onMode: (listener: (state: WindowModeState) => void) => subscribe<WindowModeState>('window:mode', listener)
+  },
   models: {
     getState: () => invoke<ModelStatePayload>('models:get-state'),
     download: () => invoke<ModelStatePayload>('models:download'),

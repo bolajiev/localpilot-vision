@@ -236,7 +236,7 @@ export function useAuraMobile() {
     try {
       await prepareVision()
       setVisionReady(true)
-      pushToast('success', 'AURA is ready to use.')
+      pushToast('success', 'LocalPilot Vision is ready to use.')
     } catch (error) {
       const info = errorInfo(error)
       setVisionError(info.message)
@@ -508,7 +508,7 @@ export function useAuraMobile() {
       if (authRef.current.status !== 'signed_in') throw new Error('Sign in on this phone first, then scan the desktop QR code.')
       if (!snapshot) throw new Error('Local data is still loading.')
       const payload = parsePairingUrl(scanned.trim())
-      if (!payload) throw new Error('That QR code is not an AURA pairing code.')
+      if (!payload) throw new Error('That QR code is not an LocalPilot Vision pairing code.')
       if (isPairingExpired(payload)) {
         throw new Error('This pairing code has expired. Ask your desktop for a new one.')
       }
@@ -797,7 +797,7 @@ export function useAuraMobile() {
         targetDeviceId,
         attachmentIdsShared: shareIds
       })
-      pushToast('success', 'Conversation sent to your other device. Open AURA there to continue.')
+      pushToast('success', 'Conversation sent to your other device. Open LocalPilot Vision there to continue.')
       return handoff
     },
     [pushToast, shareAttachment, syncConversationNow]
@@ -850,7 +850,7 @@ export function useAuraMobile() {
   const runAnalysis = useCallback(
     async (input: RunAnalysisInput): Promise<void> => {
       if (activeRunRef.current) {
-        pushToast('warning', 'AURA is already analysing an image. Wait for it to finish or cancel it.')
+        pushToast('warning', 'LocalPilot Vision is already analysing an image. Wait for it to finish or cancel it.')
         return
       }
       const requestId = newId()
@@ -1049,7 +1049,7 @@ export function useAuraMobile() {
       }
       const accepted = images.slice(0, room)
       if (images.length > room) {
-        pushToast('warning', `Only ${room} more image(s) fit — AURA analyses up to 4 images per question.`)
+        pushToast('warning', `Only ${room} more image(s) fit — LocalPilot Vision analyses up to 4 images per question.`)
       }
       commitDrafts((previous) => {
         const latest = previous[conversationId] ?? { question: '', images: [] }
@@ -1128,7 +1128,7 @@ export function useAuraMobile() {
       const snapshot = dataRef.current
       if (!snapshot) return false
       if (activeRunRef.current) {
-        pushToast('warning', 'AURA is still analysing an image. Wait for it to finish or cancel it.')
+        pushToast('warning', 'LocalPilot Vision is still analysing an image. Wait for it to finish or cancel it.')
         return false
       }
       const conversation = snapshot.conversations.find((item) => item.id === conversationId && !item.deletedAt)
@@ -1177,7 +1177,7 @@ export function useAuraMobile() {
         }
       }
       if (imagePaths.length === 0) {
-        pushToast('warning', 'Add, capture, or pick an image before asking AURA.')
+        pushToast('warning', 'Add, capture, or pick an image before asking LocalPilot Vision.')
         return false
       }
 

@@ -87,6 +87,34 @@ export interface ScreenSource {
 
 export interface CaptureResult extends PickedImage {
   capturedAt: string
+  sourceId?: string
+  sourceName?: string
+  sourceType?: 'screen' | 'window'
+}
+
+export type ScreenSourceType = 'screen' | 'window'
+
+export interface ScreenObservation {
+  sourceId: string
+  sourceName: string
+  sourceType: ScreenSourceType
+  changed: boolean
+  reused: boolean
+  /** Fraction (0..1) of sampled screen pixels that changed since the cached frame. */
+  difference: number
+  hash: string
+  observedAt: string
+  cachedCaptureAt: string
+  capture: CaptureResult
+}
+
+export type WindowMode = 'expanded' | 'compact'
+
+export interface WindowModeState {
+  mode: WindowMode
+  alwaysOnTop: boolean
+  width: number
+  height: number
 }
 
 export interface StoredSession {
@@ -209,6 +237,7 @@ export interface DesktopApi {
   capture: {
     listSources(): Promise<ScreenSource[]>
     saveSource(sourceId: string): Promise<CaptureResult>
+    observe(sourceId?: string, options?: { force?: boolean }): Promise<ScreenObservation>
     discard(path: string): Promise<void>
   }
   files: {
@@ -235,6 +264,11 @@ export interface DesktopApi {
   }
   clearLocalData(): Promise<LocalStoreData>
   onMenuNewConversation(listener: () => void): () => void
+  windowMode: {
+    getMode(): Promise<WindowModeState>
+    setMode(mode: WindowMode): Promise<WindowModeState>
+    onMode(listener: (state: WindowModeState) => void): () => void
+  }
   models: {
     getState(): Promise<ModelStatePayload>
     download(): Promise<ModelStatePayload>

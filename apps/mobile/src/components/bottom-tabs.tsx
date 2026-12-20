@@ -24,63 +24,85 @@ export function BottomTabs({
 }) {
   const insets = useSafeAreaInsets()
   return (
-    <View
-      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}
-      accessibilityRole="tablist"
-    >
-      {TABS.map((tab) => {
-        const selected = tab.key === active
-        const badge = tab.key === 'devices' ? handoffCount : 0
-        return (
-          <Pressable
-            key={tab.key}
-            accessibilityRole="tab"
-            accessibilityLabel={tab.label}
-            accessibilityState={{ selected }}
-            onPress={() => onChange(tab.key)}
-            style={({ pressed }) => [styles.tab, pressed && { opacity: 0.65 }]}
-          >
-            <View style={styles.iconWrap}>
-              <Icon name={selected ? tab.activeIcon : tab.icon} size={23} color={selected ? c.text : c.textFaint} />
-              {badge > 0 ? (
-                <View style={styles.badge}>
-                  <AppText variant="badge" tone="inverted">
-                    {badge > 9 ? '9+' : String(badge)}
-                  </AppText>
-                </View>
-              ) : null}
-            </View>
-            <AppText variant="tabLabel" style={selected ? { color: c.text } : undefined}>
-              {tab.label}
-            </AppText>
-          </Pressable>
-        )
-      })}
+    <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+      <View style={styles.bar} accessibilityRole="tablist">
+        {TABS.map((tab) => {
+          const selected = tab.key === active
+          const badge = tab.key === 'devices' ? handoffCount : 0
+          return (
+            <Pressable
+              key={tab.key}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected }}
+              onPress={() => onChange(tab.key)}
+              style={({ pressed }) => [
+                styles.tab,
+                selected && styles.tabActive,
+                pressed && { opacity: 0.72 }
+              ]}
+            >
+              <View style={styles.iconWrap}>
+                <Icon
+                  name={selected ? tab.activeIcon : tab.icon}
+                  size={21}
+                  color={selected ? c.text : c.textFaint}
+                />
+                {badge > 0 ? (
+                  <View style={styles.badge}>
+                    <AppText variant="badge" tone="inverted">
+                      {badge > 9 ? '9+' : String(badge)}
+                    </AppText>
+                  </View>
+                ) : null}
+              </View>
+              <AppText
+                variant="tabLabel"
+                style={selected ? styles.tabLabelActive : undefined}
+              >
+                {tab.label}
+              </AppText>
+            </Pressable>
+          )
+        })}
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
+  wrap: {
+    backgroundColor: c.canvas,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm
+  },
   bar: {
     flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.borderSubtle,
-    backgroundColor: c.surface,
-    paddingHorizontal: spacing.sm,
-    paddingTop: spacing.sm,
-    gap: spacing.xs
+    alignItems: 'stretch',
+    gap: spacing.xxs,
+    padding: spacing.xs,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle,
+    borderRadius: radii.lg,
+    backgroundColor: c.surface
   },
   tab: {
     flex: 1,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xxs + 1
+    gap: spacing.xxs,
+    borderRadius: radii.md,
+    paddingVertical: spacing.xs
   },
-  iconWrap: { width: 34, height: 26, alignItems: 'center', justifyContent: 'center' },
+  tabActive: {
+    backgroundColor: c.surfaceRaised
+  },
+  tabLabelActive: { color: c.text },
+  iconWrap: { width: 34, height: 24, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
-    top: -4,
+    top: -3,
     right: -2,
     minWidth: 17,
     height: 17,

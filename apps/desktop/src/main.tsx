@@ -6,7 +6,7 @@ import { App } from './App'
 
 const container = document.getElementById('root')
 if (!container) {
-  throw new Error('AURA root element was not found')
+  throw new Error('LocalPilot Vision root element was not found')
 }
 
 createRoot(container).render(
