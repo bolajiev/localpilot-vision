@@ -36,15 +36,15 @@ export function WelcomeScreen({
           <Icon name="images-outline" size={34} color={c.text} />
         </View>
         <AppText variant="display" style={styles.title}>
-          Ask about any photo.
+          Understand anything you see.
         </AppText>
         <AppText variant="body" tone="secondary" style={styles.subtitle}>
-          Take a photo or choose one from your phone. Get a simple answer, privately.
+          Take a photo or choose an image. Get a clear result on this phone, privately.
         </AppText>
       </View>
 
       <View style={styles.footer}>
-        <AppButton label="Get started" icon="arrow-forward-outline" onPress={() => onStart('understand')} />
+        <AppButton label="Start with a photo" icon="camera-outline" onPress={() => onStart('understand')} />
         <View style={styles.privacyRow}>
           <Icon name="lock-closed-outline" size={14} color={c.textFaint} />
           <AppText variant="footnote" style={{ textAlign: 'center' }}>

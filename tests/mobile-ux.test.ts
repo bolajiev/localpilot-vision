@@ -47,11 +47,12 @@ describe('mobile everyday-user chat and inference budget', () => {
     expect(hook).toContain('defaultQuestionForPreset(conversation.activePreset)')
   })
 
-  it('keeps technical model jargon and mode descriptions out of the primary chat screens', () => {
+  it('keeps technical model jargon out of the capture-first mobile screens', () => {
     const files = [
       'screens/WelcomeScreen.tsx',
-      'screens/ChatsScreen.tsx',
-      'screens/ConversationScreen.tsx',
+      'screens/AssistantScreen.tsx',
+      'screens/HistoryScreen.tsx',
+      'screens/SessionScreen.tsx',
       'components/MessageBubble.tsx'
     ]
     const combined = files.map((file) => readFileSync(resolve(ROOT, file), 'utf8')).join('\n')

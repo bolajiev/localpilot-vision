@@ -67,7 +67,7 @@ export interface ToastItem {
   message: string
 }
 
-export type TabKey = 'chats' | 'devices' | 'settings'
+export type TabKey = 'assistant' | 'history' | 'settings'
 
 export type AuthStatus = 'loading' | 'signed_out' | 'signed_in'
 

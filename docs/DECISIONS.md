@@ -377,3 +377,28 @@ why, the trade-off, and the current verification status.
   `1360×880` + compact `430×680`; screenshots in `evaluation/outputs/desktop-*.png`
   and audit in `docs/DESKTOP_REDESIGN.md`. Native Windows rendering, IME,
   global-hotkey and packaged installer behavior remain unverified on Linux.
+
+## D21 — Capture-first mobile companion (no chat shell)
+
+- **Choice:** restructure `apps/mobile` from a chat tab/conversation/bubble/
+  composer UI into **Assistant / History / Settings**. Assistant is a capture
+  workspace (Take photo, Choose image, plain Photo/Document/Screen selector,
+  Desktop link card with direct QR scanner for signed-in configured users,
+  recent result cards). Session screen uses structured Evidence/Instruction/
+  Result cards, an intake form panel for the first image, a real processing
+  card with Stop, and a follow-up bottom sheet instead of a persistent chat
+  input; History is a secondary thumbnail + result-snippet list; Devices
+  becomes a back-navigable `Desktop link` sub-screen. Chat terminology in
+  visible copy is replaced with capture/session/result language.
+- **Why:** the prior mobile simplification fixed copy density but still looked
+  and behaved like a messaging app; the product is a screen/visual assistant
+  companion that links to the desktop control centre. Capture-first makes the
+  primary action obvious, gives result cards breathing room, removes the
+  persistent composer/bubble pattern, and keeps linking one step away.
+- **Trade-off / verification:** larger JS-only screen restructure (new
+  `AssistantScreen`, `HistoryScreen`, `SessionScreen`; old `ChatsScreen` and
+  `ConversationScreen` removed) while keeping `useAuraMobile` business logic
+  and all data flows. Verified by mobile typecheck/lint/Vitest and 8 rendered
+  RN Web screens at 390×844 @2x (`docs/ui-audit/mobile-control/`); published
+  over OTA to runtime 0.1.0 and 0.2.0. Physical Android visual/keyboard/gesture
+  checks remain pending hardware.

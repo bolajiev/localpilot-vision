@@ -84,7 +84,7 @@ export function AuthForm({
       </View>
 
       <AppText variant="subhead">
-        Use the same account on your desktop and phone so conversation text and handoffs can reach both devices.
+        Use the same account on your desktop and phone so session text and handoffs can reach both devices.
       </AppText>
 
       <Field

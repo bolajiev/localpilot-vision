@@ -46,9 +46,11 @@ window controls and screen-observation pipeline.
     positioned at the edge of the display work area; global shortcut
     `Ctrl+Shift+Space` toggles compact/expanded and restores prior bounds).
 - **LocalPilot Vision Mobile** — companion with the same product name, copy and
-  linked-device pairing flow; its bottom tabs are now one inset rounded bar
+  linked-device pairing flow; its bottom tabs are one inset rounded bar
   (border, background and radius on the same container; active tab has a
-  distinct raised pill) instead of separate buttons under a top rule.
+  distinct raised pill), and the screens were subsequently restructured into
+  the capture-first Assistant / History / Settings companion documented in
+  `docs/MOBILE_COMPANION.md`.
 
 Internal package names, bundle IDs, deep-link scheme and data paths remain
 `@aura/*` / `aura` for safe upgrades and existing data continuity; visible

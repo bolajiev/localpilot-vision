@@ -122,6 +122,20 @@ confirmation success state, OTA up-to-date message, loading progressbar, and a
 unnamed controls, min visual control 36×36 with 44pt hit-slop targets). This is
 a rendered component check, not a native device test.
 
+### Mobile capture-first companion verification (RN Web harness)
+
+The phone app was restructured from chat into Assistant / History / Settings
+(`docs/MOBILE_COMPANION.md`). Real mobile components were rendered with a
+temporary react-native-web + Vite + headless Chromium harness at `390×844 @2x`
+(real Ionicons font). Eight screens — Assistant empty/populated, History,
+Session empty/intake/result/streaming, and Settings — rendered with zero
+application errors and are saved under `docs/ui-audit/mobile-control/`. The
+intake screen initially auto-scrolled to its bottom; the rendered check caught
+it and the scroll effect was changed to only auto-scroll when new messages
+arrive. `npm run typecheck -w @aura/mobile`, `npm run lint`, and mobile
+Vitest suites pass. This is a rendered component check, not a native device
+test.
+
 ## 4. Real model evaluation (`npm run evaluate`)
 
 Procedure (reproducible):

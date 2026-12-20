@@ -515,7 +515,7 @@ export function useAuraMobile() {
       await ensureRegistered()
       const result = await currentService.redeemPairingSession(payload, snapshot.deviceId)
       await refreshDevices()
-      pushToast('success', 'Phone paired. You can now receive conversations from your desktop.')
+      pushToast('success', 'Phone paired. You can now receive sessions from your desktop.')
       return { sourceDeviceId: result.sourceDeviceId, pairedAt: result.pairedAt }
     },
     [ensureRegistered, pushToast, refreshDevices]
@@ -610,7 +610,7 @@ export function useAuraMobile() {
             `Sync conflict resolved for ${result.conflicts.length} message(s); newer edits were kept.`
           )
         } else if (!options.silent) {
-          pushToast('success', 'Conversation synced (text only — images stay local unless you share them).')
+          pushToast('success', 'Session synced (text only — images stay local unless you share them).')
         }
         return true
       } catch (error) {
@@ -655,7 +655,7 @@ export function useAuraMobile() {
     async (silent = false): Promise<number> => {
       const currentService = serviceRef.current
       if (!currentService || authRef.current.status !== 'signed_in') {
-        if (!silent) pushToast('warning', 'Sign in and configure sync to pull conversations from your account.')
+        if (!silent) pushToast('warning', 'Sign in and configure sync to pull sessions from your account.')
         return 0
       }
       try {
@@ -669,8 +669,8 @@ export function useAuraMobile() {
           pushToast(
             'success',
             remote.length > 0
-              ? `Pulled ${remote.length} conversation(s) from your account.`
-              : 'No conversations are stored in your account yet.'
+              ? `Pulled ${remote.length} session(s) from your account.`
+              : 'No sessions are stored in your account yet.'
           )
         }
         return remote.length
@@ -697,7 +697,7 @@ export function useAuraMobile() {
       applyRemote(remote, attachmentLists)
       const exists = dataRef.current?.conversations.some((item) => item.id === handoff.conversationId)
       if (!exists) {
-        throw new Error('That conversation is no longer available in your account.')
+        throw new Error('That session is no longer available in your account.')
       }
       await currentService.markHandoffOpened(handoff.id).catch(() => undefined)
       setHandoffs((previous) =>
@@ -779,17 +779,17 @@ export function useAuraMobile() {
         throw new Error('Sign in and configure sync before sending a handoff.')
       }
       if (!snapshot.settings.syncEnabled) {
-        throw new Error('Turn on conversation sync in Settings before sending a handoff.')
+        throw new Error('Turn on session sync in Settings before sending a handoff.')
       }
       const conversation = snapshot.conversations.find((item) => item.id === conversationId)
-      if (!conversation) throw new Error('That conversation could not be found.')
+      if (!conversation) throw new Error('That session could not be found.')
       if (!targetDeviceId) throw new Error('Choose a paired device to receive this conversation.')
       for (const attachmentId of shareIds) {
         await shareAttachment(attachmentId)
       }
       const synced = await syncConversationNow(conversationId, { silent: true })
       if (!synced) {
-        throw new Error('Could not sync this conversation yet. Check your connection and try again.')
+        throw new Error('Could not sync this session yet. Check your connection and try again.')
       }
       const handoff = await currentService.createHandoff({
         conversationId,
@@ -797,7 +797,7 @@ export function useAuraMobile() {
         targetDeviceId,
         attachmentIdsShared: shareIds
       })
-      pushToast('success', 'Conversation sent to your other device. Open LocalPilot Vision there to continue.')
+      pushToast('success', 'Session sent to your other device. Open LocalPilot Vision there to continue.')
       return handoff
     },
     [pushToast, shareAttachment, syncConversationNow]
@@ -1201,7 +1201,10 @@ export function useAuraMobile() {
         },
         { id: newId(), userId: LOCAL_USER_ID, deviceId: snapshot.deviceId, now }
       )
-      const isUntitled = conversation.title === 'New conversation' || conversation.title === 'New chat'
+      const isUntitled =
+        conversation.title === 'New conversation' ||
+        conversation.title === 'New chat' ||
+        conversation.title === 'New capture'
       const shouldTitle = isUntitled && conversationMessages.length === 0
       const nextConversation = updateConversation(conversation, {
         ...(shouldTitle ? { title: deriveConversationTitle(question) } : {}),
@@ -1241,7 +1244,7 @@ export function useAuraMobile() {
       const created: Conversation = {
         id: newId(),
         userId: LOCAL_USER_ID,
-        title: 'New chat',
+        title: 'New capture',
         activePreset: preset,
         createdAt: now,
         updatedAt: now,
@@ -1310,7 +1313,7 @@ export function useAuraMobile() {
       const snapshot = dataRef.current
       if (!snapshot) return
       if (activeRunRef.current?.conversationId === conversationId) {
-        throw new Error('Cancel the running analysis before deleting this conversation.')
+        throw new Error('Cancel the running analysis before deleting this session.')
       }
       const target = snapshot.conversations.find((item) => item.id === conversationId)
       if (!target) return
@@ -1338,7 +1341,7 @@ export function useAuraMobile() {
       if (authRef.current.status === 'signed_in' && snapshot.settings.syncEnabled && serviceRef.current) {
         try {
           await serviceRef.current.deleteConversation(conversationId)
-          pushToast('success', 'Conversation deleted on this phone and removed from your account.')
+          pushToast('success', 'Session deleted on this phone and removed from your account.')
         } catch (error) {
           pushToast(
             'warning',
@@ -1346,7 +1349,7 @@ export function useAuraMobile() {
           )
         }
       } else {
-        pushToast('success', 'Conversation deleted from this phone.')
+        pushToast('success', 'Session deleted from this phone.')
       }
     },
     [commitDrafts, pushToast, runError?.conversationId, update]

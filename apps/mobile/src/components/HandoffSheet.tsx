@@ -150,8 +150,8 @@ export function HandoffSheet({
       ) : !syncOn ? (
         <Gate
           icon="pause-circle-outline"
-          title="Conversation sync is turned off"
-          text="Turn on sync in Settings so the conversation text can reach your desktop. Images upload only if you tick them here."
+          title="Session sync is turned off"
+          text="Turn on sync in Settings so the session text can reach your desktop. Images upload only if you tick them here."
           buttonLabel="Open sync settings"
           onPress={onOpenSettings}
         />
@@ -211,7 +211,7 @@ export function HandoffSheet({
               IMAGES TO SHARE (OPTIONAL)
             </AppText>
             {attachments.length === 0 ? (
-              <AppText variant="subhead">This conversation has no local images to share. Text will be sent.</AppText>
+              <AppText variant="subhead">This session has no local images to share. Text will be sent.</AppText>
             ) : (
               <Group>
                 {attachments.map((attachment, index) => {
@@ -250,7 +250,7 @@ export function HandoffSheet({
               <AppText variant="subhead" style={{ flex: 1 }}>
                 {selectedAttachmentIds.length > 0
                   ? `${selectedAttachmentIds.length} selected image${selectedAttachmentIds.length === 1 ? '' : 's'} will upload from this phone to your private LocalPilot Vision storage bucket so the other device can download ${selectedAttachmentIds.length === 1 ? 'it' : 'them'}.`
-                  : 'Only the conversation text will be synced. No image will be uploaded.'}
+                  : 'Only the session text will be synced. No image will be uploaded.'}
               </AppText>
             </View>
           </View>

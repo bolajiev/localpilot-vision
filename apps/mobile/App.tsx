@@ -9,8 +9,9 @@ import { BottomTabs } from './src/components/bottom-tabs'
 import { Icon } from './src/components/icon'
 import { AppButton, AppText, ProgressBar, ToastStack } from './src/components/ui'
 import { WelcomeScreen } from './src/screens/WelcomeScreen'
-import { ChatsScreen } from './src/screens/ChatsScreen'
-import { ConversationScreen } from './src/screens/ConversationScreen'
+import { AssistantScreen } from './src/screens/AssistantScreen'
+import { HistoryScreen } from './src/screens/HistoryScreen'
+import { SessionScreen } from './src/screens/SessionScreen'
 import { DevicesScreen } from './src/screens/DevicesScreen'
 import { SettingsScreen } from './src/screens/SettingsScreen'
 import type { TabKey } from './src/types'
@@ -19,7 +20,8 @@ const c = colors
 
 type NavState =
   | { view: 'tabs'; tab: TabKey }
-  | { view: 'conversation'; conversationId: string; returnTab: TabKey }
+  | { view: 'session'; conversationId: string; returnTab: TabKey }
+  | { view: 'devices'; returnTab: TabKey; openScanner?: boolean }
 
 function BootScreen({ error, onRetry }: { error: string | null; onRetry: () => void }) {
   const insets = useSafeAreaInsets()
@@ -55,14 +57,16 @@ function TabsHome({
   aura,
   tab,
   onTabChange,
-  onOpenConversation,
-  onStartConversation
+  onOpenSession,
+  onStartSession,
+  onOpenDevices
 }: {
   aura: AuraMobileController
   tab: TabKey
   onTabChange: (tab: TabKey) => void
-  onOpenConversation: (conversationId: string, fromTab: TabKey) => void
-  onStartConversation: (preset: CapabilityPreset) => void
+  onOpenSession: (conversationId: string, fromTab: TabKey) => void
+  onStartSession: (preset: CapabilityPreset, capture: 'camera' | 'library') => void
+  onOpenDevices: (fromTab: TabKey, openScanner?: boolean) => void
 }) {
   const handoffCount =
     aura.auth.status === 'signed_in'
@@ -71,17 +75,24 @@ function TabsHome({
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        {tab === 'chats' ? (
-          <ChatsScreen
+        {tab === 'assistant' ? (
+          <AssistantScreen
             aura={aura}
-            onOpenConversation={(id) => onOpenConversation(id, 'chats')}
-            onOpenDevices={() => onTabChange('devices')}
-            onStartConversation={onStartConversation}
+            onStartSession={onStartSession}
+            onOpenSession={(id) => onOpenSession(id, 'assistant')}
+            onOpenHistory={() => onTabChange('history')}
+            onOpenDevices={() =>
+              onOpenDevices('assistant', Boolean(aura.syncConfigured && aura.auth.status === 'signed_in'))
+            }
           />
-        ) : tab === 'devices' ? (
-          <DevicesScreen aura={aura} onOpenConversation={(id) => onOpenConversation(id, 'devices')} />
+        ) : tab === 'history' ? (
+          <HistoryScreen
+            aura={aura}
+            onOpenSession={(id) => onOpenSession(id, 'history')}
+            onOpenAssistant={() => onTabChange('assistant')}
+          />
         ) : (
-          <SettingsScreen aura={aura} onOpenDevices={() => onTabChange('devices')} />
+          <SettingsScreen aura={aura} onOpenDevices={() => onOpenDevices('settings', false)} />
         )}
       </View>
       <BottomTabs active={tab} onChange={onTabChange} handoffCount={handoffCount} />
@@ -91,17 +102,19 @@ function TabsHome({
 
 function AppContent() {
   const aura = useAuraMobile()
-  const [nav, setNav] = useState<NavState>({ view: 'tabs', tab: 'chats' })
+  const [nav, setNav] = useState<NavState>({ view: 'tabs', tab: 'assistant' })
 
   const goBackToTabs = useCallback(() => {
     setNav((previous) =>
-      previous.view === 'conversation' ? { view: 'tabs', tab: previous.returnTab } : previous
+      previous.view === 'session' || previous.view === 'devices'
+        ? { view: 'tabs', tab: previous.returnTab }
+        : previous
     )
   }, [])
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (nav.view === 'conversation') {
+      if (nav.view === 'session' || nav.view === 'devices') {
         goBackToTabs()
         return true
       }
@@ -112,24 +125,33 @@ function AppContent() {
 
   // If a conversation disappears while open (deleted elsewhere, cleared data), return to tabs.
   useEffect(() => {
-    if (nav.view !== 'conversation' || !aura.data) return
-    const exists = aura.data.conversations.some((conversation) => conversation.id === nav.conversationId && !conversation.deletedAt)
+    if (nav.view !== 'session' || !aura.data) return
+    const exists = aura.data.conversations.some(
+      (conversation) => conversation.id === nav.conversationId && !conversation.deletedAt
+    )
     if (!exists) {
       setNav({ view: 'tabs', tab: nav.returnTab })
     }
   }, [aura.data, nav])
 
   const openConversation = useCallback((conversationId: string, fromTab: TabKey) => {
-    setNav({ view: 'conversation', conversationId, returnTab: fromTab })
+    setNav({ view: 'session', conversationId, returnTab: fromTab })
   }, [])
 
-  const startConversation = useCallback(
-    (preset: CapabilityPreset) => {
+  const startSession = useCallback(
+    (preset: CapabilityPreset, capture?: 'camera' | 'library') => {
       const id = aura.startConversation(preset)
-      if (id) setNav({ view: 'conversation', conversationId: id, returnTab: 'chats' })
+      if (!id) return
+      setNav({ view: 'session', conversationId: id, returnTab: 'assistant' })
+      if (capture === 'camera') void aura.takePhoto(id)
+      else if (capture === 'library') void aura.pickImages(id)
     },
     [aura]
   )
+
+  const openDevices = useCallback((fromTab: TabKey, openScanner = false) => {
+    setNav({ view: 'devices', returnTab: fromTab, openScanner })
+  }, [])
 
   const onboarded = Boolean(aura.data?.settings.onboarded)
   const showBoot = aura.loading || (!aura.data && !aura.loadError)
@@ -145,22 +167,30 @@ function AppContent() {
           onRetry={() => DevSettings.reload()}
         />
       ) : !onboarded ? (
-        <WelcomeScreen aura={aura} onStart={startConversation} />
-      ) : nav.view === 'conversation' ? (
-        <ConversationScreen
+        <WelcomeScreen aura={aura} onStart={(preset) => startSession(preset)} />
+      ) : nav.view === 'session' ? (
+        <SessionScreen
           aura={aura}
           conversationId={nav.conversationId}
           onBack={goBackToTabs}
-          onOpenDevices={() => setNav({ view: 'tabs', tab: 'devices' })}
+          onOpenDevices={() => setNav({ view: 'devices', returnTab: nav.returnTab, openScanner: false })}
           onOpenSettings={() => setNav({ view: 'tabs', tab: 'settings' })}
+        />
+      ) : nav.view === 'devices' ? (
+        <DevicesScreen
+          aura={aura}
+          openScannerOnMount={nav.openScanner}
+          onBack={goBackToTabs}
+          onOpenConversation={(id) => openConversation(id, 'history')}
         />
       ) : (
         <TabsHome
           aura={aura}
           tab={nav.tab}
           onTabChange={(tab) => setNav({ view: 'tabs', tab })}
-          onOpenConversation={openConversation}
-          onStartConversation={startConversation}
+          onOpenSession={openConversation}
+          onStartSession={(preset, capture) => startSession(preset, capture)}
+          onOpenDevices={(fromTab, openScanner) => openDevices(fromTab, openScanner)}
         />
       )}
       <ToastStack toasts={aura.toasts} onDismiss={aura.dismissToast} />

@@ -158,11 +158,11 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
                 <Icon name="sync-outline" size={20} color={c.text} />
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                <AppText variant="headline">Sync chats</AppText>
+                <AppText variant="headline">Sync sessions</AppText>
                 <AppText variant="footnote">Text only. Photos stay on this phone.</AppText>
               </View>
               <Switch
-                accessibilityLabel="Sync chats"
+                accessibilityLabel="Sync sessions"
                 value={syncEnabled}
                 disabled={!aura.syncConfigured}
                 onValueChange={aura.setSyncEnabled}
@@ -212,8 +212,8 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
           <SectionHeader title="Storage" />
           <Group>
             <View style={styles.statsRow}>
-              <StatCell label="Chats" value={String(stats.conversations)} first />
-              <StatCell label="Messages" value={String(stats.messages)} />
+              <StatCell label="Sessions" value={String(stats.conversations)} first />
+              <StatCell label="Entries" value={String(stats.messages)} />
               <StatCell label="Photos" value={String(stats.attachments)} />
               <StatCell label="Local" value={formatBytes(stats.localBytes)} />
             </View>
@@ -222,7 +222,7 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
               {aura.saveError ? <Banner tone="warning" title="Save needs attention" message={aura.saveError} /> : null}
               {activeRun ? <AppText variant="footnote">Stop the running answer before clearing data.</AppText> : null}
               <AppButton
-                label="Clear chats and photos"
+                label="Clear sessions and photos"
                 icon="trash-outline"
                 variant="dangerGhost"
                 size="sm"
@@ -248,7 +248,7 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
                 <AppText variant="headline">Keep LocalPilot Vision up to date</AppText>
                 <AppText variant="footnote">
                   {updateInfo.enabled
-                    ? 'Updates install over the air. Your chats and AI stay.'
+                    ? 'Updates install over the air. Your sessions and AI stay.'
                     : 'Updates are not set up in this build.'}
                 </AppText>
               </View>
@@ -290,7 +290,7 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
 
       <ConfirmSheet
         visible={clearOpen}
-        title="Clear chats and photos?"
+        title="Clear sessions and photos?"
         confirmLabel="Clear data"
         tone="danger"
         busy={clearBusy}
@@ -301,7 +301,7 @@ export function SettingsScreen({ aura, onOpenDevices }: { aura: AuraMobileContro
         onConfirm={confirmClear}
       >
         <AppText variant="callout">
-          This deletes all chats and photos from this phone and signs you out. It cannot be undone.
+          This deletes all sessions and photos from this phone and signs you out. It cannot be undone.
         </AppText>
       </ConfirmSheet>
     </View>

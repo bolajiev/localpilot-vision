@@ -47,9 +47,13 @@ function platformIcon(platform: Device['platform']): IconName {
 
 export function DevicesScreen({
   aura,
+  openScannerOnMount = false,
+  onBack,
   onOpenConversation
 }: {
   aura: AuraMobileController
+  openScannerOnMount?: boolean
+  onBack?: () => void
   onOpenConversation: (conversationId: string) => void
 }) {
   const insets = useSafeAreaInsets()
@@ -57,7 +61,7 @@ export function DevicesScreen({
   const [anonKey, setAnonKey] = useState('')
   const [configBusy, setConfigBusy] = useState(false)
   const [configError, setConfigError] = useState<string | null>(null)
-  const [scannerOpen, setScannerOpen] = useState(false)
+  const [scannerOpen, setScannerOpen] = useState(openScannerOnMount)
   const [pulling, setPulling] = useState(false)
   const [openingHandoffId, setOpeningHandoffId] = useState<string | null>(null)
   const [signOutOpen, setSignOutOpen] = useState(false)
@@ -224,7 +228,25 @@ export function DevicesScreen({
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader title="Devices" subtitle="Use LocalPilot Vision on more than one device." />
+        <View style={styles.titleRow}>
+          {onBack ? (
+            <IconButton
+              icon="chevron-back"
+              accessibilityLabel="Back"
+              onPress={onBack}
+              tint={c.text}
+              iconSize={24}
+              style={{ marginLeft: -spacing.sm }}
+            />
+          ) : null}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <ScreenHeader
+              title="Desktop link"
+              subtitle="Link LocalPilot Vision on this phone with your computer."
+              style={{ paddingHorizontal: 0, paddingBottom: 0 }}
+            />
+          </View>
+        </View>
 
         {!aura.syncConfigured ? (
           <>
@@ -449,7 +471,7 @@ export function DevicesScreen({
                 )}
               </Group>
               <AppText variant="footnote" style={{ paddingHorizontal: spacing.xs }}>
-                Revoking turns off sync for that device. Chats already on it stay there.
+                Revoking turns off sync for that device. Sessions already on it stay there.
               </AppText>
             </View>
 
@@ -468,7 +490,7 @@ export function DevicesScreen({
                 }
               />
               <AppButton
-                label={pulling ? 'Pulling from your account…' : 'Pull conversations & handoffs'}
+                label={pulling ? 'Pulling from your account…' : 'Pull sessions & handoffs'}
                 icon="download-outline"
                 variant="secondary"
                 loading={pulling}
@@ -486,7 +508,7 @@ export function DevicesScreen({
                     <View style={{ flex: 1, gap: spacing.xxs }}>
                       <AppText variant="calloutStrong">No handoffs waiting</AppText>
                       <AppText variant="footnote">
-                        Send a chat from your computer and it will appear here.
+                        Send a session from your computer and it will appear here.
                       </AppText>
                     </View>
                   </Row>
@@ -494,7 +516,7 @@ export function DevicesScreen({
                   activeHandoffs.map((handoff, index) => {
                     const opened = handoff.status === 'opened'
                     const sourceName = deviceNames[handoff.sourceDeviceId] ?? 'Another device'
-                    const title = conversationTitles[handoff.conversationId] ?? 'Conversation from your desktop'
+                    const title = conversationTitles[handoff.conversationId] ?? 'Session from your desktop'
                     const sharedCount = handoff.attachmentIdsShared.length
                     const busy = openingHandoffId === handoff.id
                     return (
@@ -624,6 +646,11 @@ export function DevicesScreen({
 }
 
 const styles = StyleSheet.create({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs
+  },
   content: {
     paddingHorizontal: layout.screen,
     paddingBottom: spacing.xxxl,

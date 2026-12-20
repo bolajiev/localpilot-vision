@@ -3,6 +3,7 @@ import { Image, Share, StyleSheet, TextInput, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import type { Attachment, Message } from '@aura/schemas'
 import { colors, radii, spacing, textStyles } from '../theme'
+import { formatClock } from '../lib/format'
 import { Icon } from './icon'
 import { AppButton, AppText, IconButton } from './ui'
 
@@ -40,7 +41,7 @@ export function MessageBubble({
 
   const copyText = async () => {
     await Clipboard.setStringAsync(message.content)
-    onCopied(isAssistant ? 'Answer copied.' : 'Message copied.')
+    onCopied(isAssistant ? 'Result copied.' : 'Instruction copied.')
   }
 
   const shareText = async () => {
@@ -83,19 +84,47 @@ export function MessageBubble({
 
   if (!isAssistant) {
     return (
-      <View style={styles.userWrap}>
-        {attachmentBlock}
-        <View style={styles.userBubble}>
-          <AppText variant="body" selectable>
-            {message.content}
-          </AppText>
+      <View style={styles.instructionCard}>
+        <View style={styles.cardHead}>
+          <View style={styles.labelRow}>
+            <Icon name="arrow-forward-outline" size={14} color={c.textMuted} />
+            <AppText variant="caption" tone="secondary" style={styles.cardLabel}>
+              Instruction
+            </AppText>
+          </View>
+          <AppText variant="footnote">{formatClock(message.createdAt)}</AppText>
         </View>
+        {attachmentBlock}
+        <AppText variant="body" selectable>
+          {message.content}
+        </AppText>
       </View>
     )
   }
 
   return (
-    <View style={styles.assistantWrap}>
+    <View style={styles.resultCard}>
+      <View style={styles.cardHead}>
+        <View style={styles.labelRow}>
+          <View style={styles.resultMark}>
+            <Icon name="aperture-outline" size={13} color={c.accent} />
+          </View>
+          <AppText variant="caption" tone="secondary" style={styles.cardLabel}>
+            Result
+          </AppText>
+        </View>
+        <View style={styles.headMeta}>
+          {wasEdited ? (
+            <View style={styles.editedPill}>
+              <AppText variant="caption" tone="secondary" style={styles.editedPillText}>
+                Edited
+              </AppText>
+            </View>
+          ) : null}
+          <AppText variant="footnote">{formatClock(message.createdAt)}</AppText>
+        </View>
+      </View>
+
       {editing ? (
         <View style={{ gap: spacing.sm }}>
           <TextInput
@@ -106,9 +135,9 @@ export function MessageBubble({
             style={styles.editInput}
             selectionColor={c.accent}
             placeholderTextColor={c.textFaint}
-            accessibilityLabel="Edit answer"
+            accessibilityLabel="Edit result"
           />
-          <AppText variant="footnote">Your edit is saved on this phone. The original answer is kept.</AppText>
+          <AppText variant="footnote">Your edit is saved on this phone. The original result is kept.</AppText>
           <View style={styles.editActions}>
             <AppButton
               label="Cancel"
@@ -128,8 +157,6 @@ export function MessageBubble({
         </AppText>
       )}
 
-      {wasEdited && !editing ? <AppText variant="footnote">Edited</AppText> : null}
-
       {hasDistinctOriginal ? (
         <View style={styles.originalWrap}>
           <AppButton
@@ -142,8 +169,8 @@ export function MessageBubble({
           />
           {showOriginal ? (
             <View style={styles.originalBox}>
-              <AppText variant="footnote" style={styles.originalLabel}>
-                Original answer
+              <AppText variant="caption" tone="secondary" style={styles.originalLabel}>
+                Original result
               </AppText>
               <AppText variant="callout" selectable>
                 {original}
@@ -155,25 +182,25 @@ export function MessageBubble({
 
       {!editing ? (
         <View style={styles.actionRow}>
-          <IconButton
+          <AppButton
+            label="Copy"
             icon="copy-outline"
-            accessibilityLabel="Copy answer"
-            size={36}
-            iconSize={17}
+            variant="ghost"
+            size="sm"
             onPress={() => void copyText()}
           />
-          <IconButton
+          <AppButton
+            label="Share"
             icon="share-outline"
-            accessibilityLabel="Share answer"
-            size={36}
-            iconSize={17}
+            variant="ghost"
+            size="sm"
             onPress={() => void shareText()}
           />
-          <IconButton
+          <AppButton
+            label="Edit"
             icon="create-outline"
-            accessibilityLabel="Edit answer"
-            size={36}
-            iconSize={17}
+            variant="ghost"
+            size="sm"
             onPress={startEdit}
           />
         </View>
@@ -205,7 +232,7 @@ export function AttachmentCard({
           source={{ uri: attachment.localUri }}
           style={styles.attachmentImage}
           resizeMode="cover"
-          accessibilityLabel={`Attached photo ${attachment.filename}`}
+          accessibilityLabel={`Evidence photo ${attachment.filename}`}
         />
         {signedIn && !attachment.sharedAcrossDevices ? (
           <IconButton
@@ -247,18 +274,61 @@ export function AttachmentCard({
 }
 
 const styles = StyleSheet.create({
-  assistantWrap: { gap: spacing.xs, paddingHorizontal: spacing.xs },
-  userWrap: { alignItems: 'flex-end', gap: spacing.xs },
-  userBubble: {
-    maxWidth: '88%',
-    backgroundColor: c.surfaceRaised,
+  instructionCard: {
+    gap: spacing.sm,
+    padding: spacing.lg,
     borderRadius: radii.lg,
-    paddingHorizontal: spacing.lg - 2,
-    paddingVertical: spacing.md
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle,
+    backgroundColor: c.surface
   },
-  actionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginLeft: -spacing.sm },
+  resultCard: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radii.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderStrong,
+    backgroundColor: c.surfaceRaised
+  },
+  cardHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm
+  },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  cardLabel: { letterSpacing: 0.7 },
+  resultMark: {
+    width: 22,
+    height: 22,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.accentMuted,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderAccent
+  },
+  headMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  editedPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 1,
+    borderRadius: radii.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle,
+    backgroundColor: c.surface
+  },
+  editedPillText: { letterSpacing: 0.2 },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: c.borderSubtle,
+    marginHorizontal: -spacing.sm
+  },
   editInput: {
-    minHeight: 110,
+    minHeight: 120,
     maxHeight: 260,
     borderRadius: radii.md,
     borderWidth: 1,
@@ -282,24 +352,24 @@ const styles = StyleSheet.create({
   },
   originalLabel: { letterSpacing: 0.7 },
   attachmentImageWrap: {
-    width: 260,
-    maxWidth: '100%',
-    borderRadius: radii.lg,
+    width: '100%',
+    borderRadius: radii.md,
     overflow: 'hidden',
-    backgroundColor: c.surfaceRaised
+    backgroundColor: c.surfaceSunken,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.borderSubtle
   },
-  attachmentImage: { width: '100%', height: 180 },
+  attachmentImage: { width: '100%', height: 210 },
   attachmentAction: { position: 'absolute', right: spacing.sm, bottom: spacing.sm },
   attachmentPlaceholder: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.md,
     padding: spacing.lg,
-    width: 260,
-    maxWidth: '100%',
+    width: '100%',
     backgroundColor: c.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: c.borderSubtle,
-    borderRadius: radii.lg
+    borderRadius: radii.md
   }
 })

@@ -8,8 +8,8 @@ import { AppText } from './ui'
 const c = colors
 
 const TABS: Array<{ key: TabKey; label: string; icon: IconName; activeIcon: IconName }> = [
-  { key: 'chats', label: 'Chats', icon: 'chatbubbles-outline', activeIcon: 'chatbubbles' },
-  { key: 'devices', label: 'Devices', icon: 'phone-portrait-outline', activeIcon: 'phone-portrait' },
+  { key: 'assistant', label: 'Assistant', icon: 'aperture-outline', activeIcon: 'aperture' },
+  { key: 'history', label: 'History', icon: 'file-tray-outline', activeIcon: 'file-tray' },
   { key: 'settings', label: 'Settings', icon: 'settings-outline', activeIcon: 'settings' }
 ]
 
@@ -28,7 +28,7 @@ export function BottomTabs({
       <View style={styles.bar} accessibilityRole="tablist">
         {TABS.map((tab) => {
           const selected = tab.key === active
-          const badge = tab.key === 'devices' ? handoffCount : 0
+          const badge = tab.key === 'assistant' ? handoffCount : 0
           return (
             <Pressable
               key={tab.key}

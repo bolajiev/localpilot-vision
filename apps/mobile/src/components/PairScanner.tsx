@@ -153,7 +153,7 @@ export function PairScanner({
             Pairing confirmed
           </AppText>
           <AppText variant="callout" style={{ textAlign: 'center', maxWidth: 310 }}>
-            Conversations and handoffs you send from your desktop will now appear in the Handoffs inbox on this phone.
+            Sessions and handoffs you send from your desktop will now appear in the Handoffs inbox on this phone.
           </AppText>
         </View>
       ) : payload ? (

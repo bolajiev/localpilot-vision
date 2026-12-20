@@ -1,0 +1,115 @@
+# LocalPilot Vision — Capture-First Mobile Companion
+
+Scope: Expo / React Native phone app (`apps/mobile`). The redesign removes the
+chat-app interaction model while keeping all working capture, inference,
+streaming, edit/original, sync/handoff, pairing, model cache, storage and OTA
+functionality.
+
+## 1. What felt like a chat app
+
+- Bottom tab **Chats** opened a conversation list with a persistent **New chat**
+  button.
+- The main screen showed right-aligned user bubbles and assistant messages in a
+  messenger thread.
+- A permanent bottom composer (textarea + send button + attachment tools) was
+  always visible.
+- The empty state and follow-ups were framed as starting/continuing a chat.
+- Devices/desktop pairing was a separate main tab rather than part of a single
+  assistant flow.
+
+## 2. New mobile structure
+
+### Bottom tabs — Assistant / History / Settings
+One integrated inset navigation bar (implemented earlier) now maps to product
+areas rather than chat:
+- **Assistant**: capture workspace + desktop link + recent results.
+- **History**: saved captures/results list with image thumbnails, result snippet
+  and relative time (secondary view; no message counts or conversation framing).
+- **Settings**: on-device AI, **Sync sessions**, storage (`Sessions` / `Entries` /
+  `Photos` / `Local`), app updates, about.
+- Desktop linking is a sub-screen with a back header (`Desktop link`); it is
+  reached from the Assistant **Desktop link** card or Settings. If sync is
+  configured and the user is signed in, tapping **Link desktop** opens the QR
+  scanner directly on mount.
+
+### Assistant home (`screens/AssistantScreen.tsx`)
+- Brand kicker `LocalPilot Vision`, title `Assistant`, live local-model pill
+  (`READY` / `PREPARING` / `LOCAL`).
+- **Capture panel**: `Understand anything you see.`, plain `Photo / Document /
+  Screen` capture-type selector, large **Take photo** and **Choose image**
+  actions. Calling capture from here creates the session and opens the
+  camera/library immediately.
+- **Desktop link card**: real state-driven copy/actions:
+  - `Set up` when sync is not configured,
+  - `Sign in` when signed out,
+  - `Open` with count when handoffs are waiting,
+  - `Link desktop` when signed in; opens the QR scanner directly.
+- **Recent results**: up to three structured result cards with leading image
+  thumbnail, title, assistant-result snippet and relative time. `History`
+  opens the full list. No conversations/chat list or New chat button.
+
+### Session screen (`screens/SessionScreen.tsx`)
+A capture session is an evidence/result record, not a chat:
+- Header: back, `LocalPilot Vision` kicker + session title, `⋯` options sheet
+  (Sync session, Send to another device, Delete session). No message counts or
+  timestamps subtitle.
+- **Empty session**: what-are-you-capturing selector (`Photo / Document /
+  Screen`) and **Choose image** / **Take photo** buttons.
+- **Intake state after an image is picked**: `New capture` panel with a large
+  preview and remove button, optional `What do you want to know?` form field
+  (empty uses the plain default question), capture-type selector, primary
+  **Analyze image** and secondary **Add another image**. The optional input is
+  a form field inside the panel — not a chat composer.
+- **Structured cards (`components/MessageBubble.tsx`)**:
+  - User input is an **Instruction** card with forward-arrow marker, image
+    evidence preview, text and time.
+  - Assistant output is a **Result** card with aperture marker, time, edited
+    pill, full readable body, original-result reveal and explicit Copy / Share /
+    Edit actions.
+  - No left/right bubbles, no messenger alignment.
+- **Real processing card**: while local inference runs, a Result placeholder
+  shows `Getting ready…` (model load with real progress bar when available) or
+  `Understanding image…`, elapsed seconds and a **Stop** button. No fake
+  timeline or invented stages.
+- **Error/cancel card**: inline banner with Try again / Dismiss preserved.
+- **Follow-up**: after a result, a single **Follow up on this image** action
+  opens a `BottomSheet` with an Instruction form field, optional new image
+  attachments (Add photo / Take photo, remove buttons), and Cancel/Send. The
+  sheet closes on send; there is no persistent chat input.
+- Existing session options and safety flows preserved: Sync session, Handoff
+  sheet, Delete session confirmation, explicit photo share confirmation,
+  remote photo download, copy/edit/original result, retry/cancel.
+
+### Mobile terminology + copy
+- Visible product name is **LocalPilot Vision** across boot, Assistant,
+  Welcome, Settings, Devices, pairing scanner and handoff/auth copy.
+- Chat wording in primary UI replaced with capture/session/result/instruction
+  language (`New capture`, `Sync sessions`, `Desktop link`, `Sessions`,
+  `Entries`, `Clear sessions and photos`).
+- Welcome screen is capture-first: `Understand anything you see.`, explanatory
+  sentence, **Start with a photo** primary action and privacy footnote.
+
+## 3. Verification
+
+- `npm run typecheck -w @aura/mobile` — pass.
+- `npm run lint` — pass.
+- `npm run test` — **13 files / 106 tests** pass (mobile design-system, OTA and
+  everyday-UX tests updated for the new screens and wording).
+- Temporary RN Web harness (real mobile components, real Ionicons font,
+  headless Chromium `390×844 @2x`) rendered and inspected:
+  - `docs/ui-audit/mobile-control/assistant-empty.png`
+  - `docs/ui-audit/mobile-control/assistant.png`
+  - `docs/ui-audit/mobile-control/history.png`
+  - `docs/ui-audit/mobile-control/session-empty.png`
+  - `docs/ui-audit/mobile-control/session-intake.png`
+  - `docs/ui-audit/mobile-control/session-result.png`
+  - `docs/ui-audit/mobile-control/session-streaming.png`
+  - `docs/ui-audit/mobile-control/settings.png`
+  All eight screens rendered with zero application errors; the intake screen's
+  initial auto-scroll issue was found in the rendered check and fixed so the
+  heading, preview and form field start at the top.
+- Mobile OTA for this pass is published from the follow-up commit to both
+  runtime `0.1.0` and `0.2.0` (IDs recorded in `docs/UPDATES.md` and
+  `docs/TEST_PROTOCOL.md`); the Expo Updates manifest endpoint returns HTTP 200
+  for both runtimes. Physical Android device visual/gesture/keyboard checks
+  remain pending hardware.

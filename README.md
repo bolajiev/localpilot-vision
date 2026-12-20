@@ -49,6 +49,15 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
   and copy a single-line suggested command **without executing it**. Every
   action is previewed and confirmed; there is no shell execution, UI automation,
   form submission, or destructive action.
+- **Mobile capture-first companion** — the phone app is no longer laid out as
+  chat: bottom tabs are Assistant / History / Settings; Assistant is a capture
+  workspace with Take photo / Choose image, capture type (Photo / Document /
+  Screen), Desktop link card and recent result cards; sessions are structured
+  Evidence → Instruction → Result cards with a live processing card and Stop;
+  follow-ups open a bottom-sheet instruction form instead of a persistent
+  composer; History shows thumbnails + result snippets. Desktop linking opens
+  the QR scanner directly for signed-in configured devices. See
+  [docs/MOBILE_COMPANION.md](docs/MOBILE_COMPANION.md).
 - **Desktop control centre** — the Electron app is no longer laid out as a chat
   window. It now has a control rail (Control Centre, Activity, Conversations,
   linked phone, Handoff inbox, Settings), an active-task stage rail
@@ -64,12 +73,16 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
   desktop and mobile: a single mobile token file (type ramp, 4-pt spacing,
   radii, layout, motion, elevation), Ionicons throughout, grouped lists instead
   of card stacks, shared bottom-sheet system with safe-area insets, native
-  Switch and interaction states. The mobile chat is deliberately simple for
-  non-technical users: one-tap photo start, plain-language labels, no model
-  metadata in chat, photo-only send with a default question, concise answers
-  (≤60 words) and a compact speed budget (`512` vision tokens, `160` max new
-  tokens). See [docs/UI_AUDIT.md](docs/UI_AUDIT.md) for the full audit,
-  before/after screenshots and design-system rules.
+  Switch and interaction states. The phone app is a capture-first companion,
+  not a chat client: **Assistant / History / Settings** bottom bar, capture
+  workspace with Desktop link card, recent result cards, structured
+  Evidence/Instruction/Result session cards, an intake form and a follow-up
+  bottom sheet instead of a persistent chat composer. It keeps plain-language
+  labels, concise answers (≤60 words) and the compact mobile speed budget
+  (`512` vision tokens, `160` max new tokens). See
+  [docs/MOBILE_COMPANION.md](docs/MOBILE_COMPANION.md),
+  [docs/UI_AUDIT.md](docs/UI_AUDIT.md) and
+  [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md).
 
 ## Repository layout
 
@@ -342,7 +355,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Android preview APK via EAS Build (cloud) | **Verified — build finished (0.2.0 UI release)** | EAS build `b2790e80-27b4-44f8-9bfd-e055262d4206`; `@lintonsui/aura`; 208 MB APK at `artifacts/aura-preview-0.2.0.apk` (gitignored; SHA-256 `c3de45c5…f5cf8e`) |
 | Mobile OTA publish via EAS Update | **Verified — published to `preview` for both runtimes** | Latest (LocalPilot Vision branding + bottom nav, commit `89e2a10`): runtime `0.1.0` update `01a29387-225c-7bcd-97d3-08f7e653c9a6`; runtime `0.2.0` update `01a29389-4129-7a5e-867d-dec5fd58de78`; Expo manifest endpoint verified HTTP 200 for both; on-device fetch pending |
 | Mobile OTA compatibility (`0.1.0` preview APK receives redesign) | **Verified publishing + manifest serving** | Optional safe-area adapter (`apps/mobile/src/components/safe-area.tsx`), dual-runtime publisher (`eas:update:preview`), `tests/mobile-ota.test.ts`; no APK reinstall needed for JS/UI changes |
-| Desktop & mobile product identity + mobile navigation/linking copy | **Verified by checks/tests** | `docs/DESKTOP_REDESIGN.md`; mobile bottom bar rendered in temporary RN Web harness at 390×844; `tests/mobile-design-system.test.ts`, `tests/mobile-ota.test.ts`; native device visual pass pending |
+| Mobile capture-first companion (Assistant/History/Settings, structured session cards, follow-up sheet, direct desktop scanner) | **Verified by typecheck/lint/tests + RN Web renders** | `docs/MOBILE_COMPANION.md`, `docs/ui-audit/mobile-control/` (8 screens at 390×844 @2x), `tests/mobile-design-system.test.ts`, `tests/mobile-ux.test.ts`; native device visual pass pending |
 | Mobile UI/UX audit + everyday-user simplification | **Verified by tests + RN Web renders** | `docs/UI_AUDIT.md`, `docs/ui-audit/`, `docs/ui-audit/simplified/`, `tests/mobile-design-system.test.ts` (9), `tests/mobile-ux.test.ts` (4); native device visual/timing pass pending |
 | Install / launch / on-device inference on physical Android | **Not verified** — no Android device attached | manual protocol in `docs/TEST_PROTOCOL.md` §7 |
 | Windows installer build / launch | **Not verified** — no Windows host/GPU in environment | — |
@@ -351,6 +364,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 ## Documentation
 
 - [docs/HACKATHON.md](docs/HACKATHON.md) — VisionPsy Hackathon track alignment, judging map, demo script, submission checklist
+- [docs/MOBILE_COMPANION.md](docs/MOBILE_COMPANION.md) — capture-first mobile companion redesign, structured session cards, follow-up sheet and RN Web renders
 - [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md) — LocalPilot Vision desktop control-centre redesign, screen-awareness cache, compact mode, linking, verification
 - [docs/UI_AUDIT.md](docs/UI_AUDIT.md) — mobile UI/UX audit, monochrome design system, before/after screenshots, motion and accessibility
 - [docs/UPDATES.md](docs/UPDATES.md) — Expo/EAS builds, mobile OTA, PC auto-update, and persistent model cache
