@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BackHandler, DevSettings, StyleSheet, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaProvider, useSafeAreaInsets } from './src/components/safe-area'
 import type { CapabilityPreset } from '@aura/schemas'
 import { colors, radii, spacing } from './src/theme'
 import { useAuraMobile, type AuraMobileController } from './src/hooks/useAuraMobile'

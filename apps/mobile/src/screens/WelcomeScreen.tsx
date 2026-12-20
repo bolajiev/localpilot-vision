@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from '../components/safe-area'
 import { CAPABILITIES, CAPABILITY_ORDER } from '@aura/core'
 import type { CapabilityPreset } from '@aura/schemas'
 import { colors, layout, radii, spacing } from '../theme'

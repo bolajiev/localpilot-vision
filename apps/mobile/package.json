@@ -12,8 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "eas:build:preview": "npx eas-cli@latest build --platform android --profile preview",
     "eas:build:production": "npx eas-cli@latest build --platform android --profile production",
-    "eas:update:preview": "npx eas-cli@latest update --branch preview --platform android --message \"AURA preview OTA update\"",
-    "eas:update:production": "npx eas-cli@latest update --branch production --platform android --message \"AURA production OTA update\""
+    "eas:update:preview": "node scripts/publish-ota.mjs --branch preview --message \"AURA preview OTA update\"",
+    "eas:update:production": "node scripts/publish-ota.mjs --branch production --message \"AURA production OTA update\""
   },
   "dependencies": {
     "@aura/ai": "*",

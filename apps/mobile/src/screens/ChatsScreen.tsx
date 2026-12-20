@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from '../components/safe-area'
 import { CAPABILITIES, CAPABILITY_ORDER, isAuraError } from '@aura/core'
 import type { CapabilityPreset, Handoff } from '@aura/schemas'
 import { colors, layout, radii, spacing } from '../theme'

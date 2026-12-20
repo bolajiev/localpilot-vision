@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from './safe-area'
 import { colors, radii, spacing } from '../theme'
 import type { TabKey } from '../types'
 import { Icon, type IconName } from './icon'

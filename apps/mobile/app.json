@@ -46,6 +46,12 @@
             "supportsQvac": true,
             "eas": {
                 "projectId": "0a872acd-9d05-4718-96ed-36bc68568912"
+            },
+            "aura": {
+                "otaRuntimes": [
+                    "0.1.0",
+                    "0.2.0"
+                ]
             }
         },
         "owner": "lintonsui"

@@ -7,6 +7,7 @@ module.exports = ({ config }) => {
   const updatesUrl = (
     process.env.EXPO_UPDATES_URL ?? (projectId ? `https://u.expo.dev/${projectId}` : '')
   ).trim()
+  const runtimeOverride = (process.env.AURA_RUNTIME_VERSION ?? '').trim()
   const extra = { ...(config.extra ?? {}) }
   if (projectId) {
     extra.eas = { ...(extra.eas ?? {}), projectId }
@@ -27,7 +28,7 @@ module.exports = ({ config }) => {
             checkAutomatically: 'ON_LOAD',
             fallbackToCacheTimeout: 0
           },
-          runtimeVersion: { policy: 'appVersion' }
+          runtimeVersion: runtimeOverride || { policy: 'appVersion' }
         }
       : {}),
     extra,

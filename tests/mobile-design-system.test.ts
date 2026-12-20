@@ -90,6 +90,18 @@ describe('mobile design system invariants', () => {
     expect(tabs).toContain('accessibilityState={{ selected }}')
   })
 
+  it('routes safe-area reads through an optional native adapter so OTA bundles run on older binaries', () => {
+    const directImports = occurrences(/from ['"]react-native-safe-area-context['"]/).filter(
+      (hit) => !hit.startsWith('src/components/safe-area-native.ts')
+    )
+    expect(directImports).toEqual([])
+    expect(occurrences(/require\(['"]react-native-safe-area-context['"]\)/)).toEqual([])
+    const adapter = readFileSync(join(ROOT, 'src/components/safe-area.tsx'), 'utf8')
+    expect(adapter).toContain("TurboModuleRegistry.get('RNCSafeAreaContext')")
+    expect(adapter).toContain("require('./safe-area-native')")
+    expect(adapter).toContain('FallbackInsetsContext')
+  })
+
   it('verifies shared interactive primitives expose pressed, disabled/loading and accessibility contracts', () => {
     const ui = readFileSync(join(ROOT, 'src/components/ui.tsx'), 'utf8')
     expect(ui).toMatch(/export function AppButton[\s\S]*accessibilityRole="button"[\s\S]*accessibilityState=\{\{ disabled: inactive, busy: loading \}\}/)

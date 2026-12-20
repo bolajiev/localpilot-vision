@@ -17,7 +17,7 @@ import {
   type TextStyle,
   type ViewStyle
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from './safe-area'
 import { CAPABILITIES, CAPABILITY_ORDER } from '@aura/core'
 import type { CapabilityPreset } from '@aura/schemas'
 import { colors, elevation, layout, motion, radii, spacing, textStyles, type TextVariant } from '../theme'

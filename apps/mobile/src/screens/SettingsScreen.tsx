@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Switch, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from '../components/safe-area'
 import { isAuraError } from '@aura/core'
 import { colors, layout, radii, spacing } from '../theme'
 import { formatBytes, formatDuration } from '../lib/format'

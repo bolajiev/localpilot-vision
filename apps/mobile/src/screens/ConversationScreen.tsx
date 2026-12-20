@@ -12,7 +12,7 @@ import {
   View,
   type ScrollViewInstance
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from '../components/safe-area'
 import { CAPABILITIES, isAuraError } from '@aura/core'
 import type { Attachment, Message } from '@aura/schemas'
 import { colors, layout, radii, spacing, textStyles } from '../theme'
