@@ -254,8 +254,19 @@ hairlines, no chat cards) — and applied them without copying any visual assets
   `foregroundServiceType=0x20` (`mediaProjection`) and non-exported
   `ScreenOrbActionReceiver`. Build page:
   <https://expo.dev/accounts/lintonsui/projects/aura/builds/dd11df86-81b2-40df-aebd-b1aac77121b3>.
-- Quadruple-runtime OTA publish (runtimes `0.1.0`, `0.2.0`, `0.3.0`, `0.4.0`)
-  results are recorded in `docs/UPDATES.md` / `docs/TEST_PROTOCOL.md`.
+- **Quadruple-runtime OTA published** — commit `d1333b4`, message “Screen orb
+  on-screen answer sheet and cardless mobile UI”, branch `preview`, platform
+  Android:
+  - runtime `0.1.0`: Android update `01a29486-164a-7e8b-a4fc-e9b8d6271eb8`,
+    group `b03f2487-1fdd-493c-8a76-334c9ad20cc1`.
+  - runtime `0.2.0`: Android update `01a29488-4cde-7d7a-986b-74e6ee39a701`,
+    group `53b47ca9-244a-4dcd-bba5-ac0b6c950d94`.
+  - runtime `0.3.0`: Android update `01a2948a-731e-744b-a644-41afbd24b03c`,
+    group `7f2c31b9-eb94-4a96-8d14-3c45140d87ac`.
+  - runtime `0.4.0`: Android update `01a2948c-e54a-7156-8c76-0b26f0085a10`,
+    group `608bfb5b-5d09-4a97-9b64-494bab21e221`.
+  Manifest lookup returned HTTP 200 with matching `expo-update-id`, branch
+  `preview` and app name `LocalPilot Vision` for all four runtimes.
 
 ### Not verified here (requires a physical Android phone)
 

@@ -500,6 +500,11 @@ why, the trade-off, and the current verification status.
   `docs/ui-audit/mobile-orb2/` with zero app errors; docs in
   `docs/SCREEN_ORB.md`. EAS preview APK `dd11df86-81b2-40df-aebd-b1aac77121b3`
   finished (`0.4.0`/versionCode 4, 208 MB, SHA-256
-  `1a9870bb…927a`, `aapt2`-verified permissions/service/receiver). OTA publish
-  results (all four runtimes) are in `docs/UPDATES.md` and
-  `docs/TEST_PROTOCOL.md`. Physical-device testing remains pending hardware.
+  `1a9870bb…927a`, `aapt2`-verified permissions/service/receiver). Quadruple
+  OTA publish (commit `d1333b4`) succeeded for runtimes `0.1.0`
+  (`01a29486-164a-7e8b-a4fc-e9b8d6271eb8`), `0.2.0`
+  (`01a29488-4cde-7d7a-986b-74e6ee39a701`), `0.3.0`
+  (`01a2948a-731e-744b-a644-41afbd24b03c`) and `0.4.0`
+  (`01a2948c-e54a-7156-8c76-0b26f0085a10`) with manifest HTTP 200 for all four;
+  details in `docs/UPDATES.md` / `docs/TEST_PROTOCOL.md`. Physical-device
+  testing remains pending hardware.

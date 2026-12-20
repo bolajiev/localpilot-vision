@@ -295,14 +295,20 @@ versionCode 4, finished 2026-12-20T17:30:13Z, 208 MB arm64 APK, SHA-256
 `LocalPilot Vision` 0.4.0/versionCode 4, `SYSTEM_ALERT_WINDOW`,
 `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`,
 `POST_NOTIFICATIONS`, `AuraScreenOrbService` with `foregroundServiceType`
-`mediaProjection` (0x20) and `ScreenOrbActionReceiver`. The `0.4.0` JS/UI
-bundle was published over the air to the `preview` branch for runtimes `0.1.0`,
-`0.2.0`, `0.3.0` and `0.4.0` (update IDs and manifest checks are recorded in
-[docs/UPDATES.md](docs/UPDATES.md) and [docs/TEST_PROTOCOL.md](docs/TEST_PROTOCOL.md));
-older binaries keep the graceful orb fallback/unavailable notice while `0.4.0`
-shows answers directly over the current app. Installing the APK, granting the
-overlay/capture permissions, and testing the native result sheet on a physical
-Android device were not run here (no device attached). See
+`mediaProjection` (0x20) and `ScreenOrbActionReceiver`. The `0.4.0` JS/UI bundle
+(commit `d1333b4`) was **published over the air to the `preview` branch for
+runtimes `0.1.0`, `0.2.0`, `0.3.0` and `0.4.0`**:
+- `0.1.0`: Android update `01a29486-164a-7e8b-a4fc-e9b8d6271eb8`
+- `0.2.0`: Android update `01a29488-4cde-7d7a-986b-74e6ee39a701`
+- `0.3.0`: Android update `01a2948a-731e-744b-a644-41afbd24b03c`
+- `0.4.0`: Android update `01a2948c-e54a-7156-8c76-0b26f0085a10`
+
+The Expo Updates manifest endpoint returned HTTP 200 with matching update IDs
+and app name `LocalPilot Vision` for all four runtimes. Older binaries keep
+the graceful orb fallback/unavailable notice while `0.4.0` shows answers
+directly over the current app. Installing the APK, granting the overlay/capture
+permissions, and testing the native result sheet on a physical Android device
+were not run here (no device attached). See
 [Verification status](#verification-status).
 
 ### Desktop updates + one-time model cache
@@ -375,7 +381,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Android JS bundle export | **Verified** (Expo export) | `npx expo export --platform android` log (see `docs/TEST_PROTOCOL.md`) |
 | Android preview APK via EAS Build (cloud) | **Verified — build finished (0.4.0 on-screen result sheet release)** | Latest: build `dd11df86-81b2-40df-aebd-b1aac77121b3`, versionCode 4, `artifacts/aura-preview-0.4.0.apk` (208 MB; SHA-256 `1a9870bb…927a`), APK manifest inspected with `aapt2`. Earlier 0.3.0 `6feebb7d-159a-4497-a510-65c8468cffde`, 0.2.0 and 0.1.0 builds also FINISHED. |
 | Local Android native module compile | **Verified — Gradle BUILD SUCCESSFUL (0.4.0)** | `./gradlew :aura-screen-orb:compileDebugKotlin` passed locally for the `ResultOverlayView`/overlay bridge (one deprecation warning); earlier `:app:processDebugMainManifest` confirmed merged overlay/foreground/media-projection permissions + `AuraScreenOrbService` |
-| Mobile OTA publish via EAS Update | **Verified — published to `preview` for all four runtimes** | Latest 0.4.0 publish IDs/manifest checks are recorded in `docs/UPDATES.md`/`docs/TEST_PROTOCOL.md`; previous 0.3.0 publish (commit `e150b0a`) covered runtimes `0.1.0`, `0.2.0`, `0.3.0`; on-device fetch pending |
+| Mobile OTA publish via EAS Update | **Verified — published to `preview` for all four runtimes** | Latest (commit `d1333b4`): runtime `0.1.0` update `01a29486-164a-7e8b-a4fc-e9b8d6271eb8`; runtime `0.2.0` update `01a29488-4cde-7d7a-986b-74e6ee39a701`; runtime `0.3.0` update `01a2948a-731e-744b-a644-41afbd24b03c`; runtime `0.4.0` update `01a2948c-e54a-7156-8c76-0b26f0085a10`; Expo manifest verified HTTP 200 for all four; on-device fetch pending |
 | Mobile OTA compatibility (`0.1.0`–`0.3.0` receive compatible JS) | **Verified publishing + manifest serving** | Optional safe-area adapter + optional Screen orb native-module lookup/`overlayResultSupported` guard (`src/services/screen-orb.ts`), OTA publisher (`eas:update:preview`), `tests/mobile-ota.test.ts`, `tests/mobile-screen-orb.test.ts`; 0.3.0 falls back to opening the app, 0.1.0/0.2.0 show “Not available in this build” |
 | Android floating Screen orb + on-screen answer sheet | **Verified by Gradle compile, tests + 18 RN Web renders; on-device pending** | `docs/SCREEN_ORB.md`, `docs/ui-audit/mobile-orb2/` (18 screens/interactions at 390×844 @2x), `tests/mobile-screen-orb.test.ts` (9), `tests/mobile-design-system.test.ts`; needs the 0.4.0 APK and pending physical overlay/popup/drag/background-inference test |
 | Mobile capture-first companion (Assistant/History/Settings, structured session cards, follow-up sheet, direct desktop scanner) | **Verified by typecheck/lint/tests + RN Web renders** | `docs/MOBILE_COMPANION.md`, `docs/ui-audit/mobile-control/` (8 screens at 390×844 @2x), `tests/mobile-design-system.test.ts`, `tests/mobile-ux.test.ts`; native device visual pass pending |

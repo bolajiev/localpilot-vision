@@ -309,6 +309,24 @@ Using the supplied Expo token (`lintonsui`, never committed):
     `android:foregroundServiceType=0x20` (`mediaProjection`); non-exported
     `ScreenOrbActionReceiver` present. On-device install/popup/drag/background
     inference remains pending hardware (no device attached).
+- **Quadruple-runtime on-screen result sheet OTA published** — commit `d1333b4`
+  (`Screen orb on-screen answer sheet and cardless mobile UI`), branch
+  `preview`, platform Android, via `scripts/publish-ota.mjs` (exit 0):
+  - runtime `0.1.0`: Android update `01a29486-164a-7e8b-a4fc-e9b8d6271eb8`,
+    group `b03f2487-1fdd-493c-8a76-334c9ad20cc1`, manifest
+    <https://u.expo.dev/update/01a29486-164a-7e8b-a4fc-e9b8d6271eb8>.
+  - runtime `0.2.0`: Android update `01a29488-4cde-7d7a-986b-74e6ee39a701`,
+    group `53b47ca9-244a-4dcd-bba5-ac0b6c950d94`, manifest
+    <https://u.expo.dev/update/01a29488-4cde-7d7a-986b-74e6ee39a701>.
+  - runtime `0.3.0`: Android update `01a2948a-731e-744b-a644-41afbd24b03c`,
+    group `7f2c31b9-eb94-4a96-8d14-3c45140d87ac`, manifest
+    <https://u.expo.dev/update/01a2948a-731e-744b-a644-41afbd24b03c>.
+  - runtime `0.4.0`: Android update `01a2948c-e54a-7156-8c76-0b26f0085a10`,
+    group `608bfb5b-5d09-4a97-9b64-494bab21e221`, manifest
+    <https://u.expo.dev/update/01a2948c-e54a-7156-8c76-0b26f0085a10>.
+  - Manifest lookup returned HTTP 200 with matching `expo-update-id` for all
+    four runtimes; all report app name `LocalPilot Vision`, branch `preview`.
+    On-device reload remains pending a physical phone.
 - **Preview APK 0.3.0 (Android Screen orb) FINISHED** — build
   `6feebb7d-159a-4497-a510-65c8468cffde`, versionName `0.3.0`, versionCode `3`,
   runtime `0.3.0`, profile `preview`, started `2026-12-20T15:25:30Z`, build

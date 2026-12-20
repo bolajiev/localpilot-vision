@@ -25,7 +25,8 @@ claim tests or device checks that did not run.
 | `node scripts/publish-ota.mjs --branch preview ... "LocalPilot Vision companion branding and bottom navigation"` | **pass — Published! (both runtimes)** | Commit `89e2a10`: runtime `0.1.0` update `01a29387-225c-7bcd-97d3-08f7e653c9a6` (group `8de085a7-0159-4985-afd2-942b3782a59f`); runtime `0.2.0` update `01a29389-4129-7a5e-867d-dec5fd58de78` (group `b1b459de-115a-45e3-9b3e-27934d96e205`). |
 | `node scripts/publish-ota.mjs --branch preview ... "Capture-first mobile companion redesign"` | **pass — Published! (both runtimes)** | Commit `3af7084`: runtime `0.1.0` update `01a293b5-cc68-73d7-b2cd-cd04c0b2df22` (group `fd71b3b4-f695-4beb-8842-bae278e9f1a8`); runtime `0.2.0` update `01a293b7-e1e1-771c-a417-ac5cc0bbfb76` (group `eb7aa80a-42dd-475b-bcd0-ed18447f8ddf`). |
 | `node scripts/publish-ota.mjs --branch preview ... "Android Screen orb with floating screen capture"` | **pass — Published! (all three runtimes)** | Commit `e150b0a`: runtime `0.1.0` update `01a2941a-619b-703d-b594-2adea562e6f0` (group `83093132-e972-4daa-bfa8-b012099c51dd`); runtime `0.2.0` update `01a2941c-6798-713d-8985-ed45abd64bdb` (group `6f6fa530-7695-497b-8bac-bb688d3dca17`); runtime `0.3.0` update `01a2941e-93b1-7e3a-8c37-95c657ce01d6` (group `bed6941f-a2ba-4e92-ac5b-7f6e2c38cc02`). |
-| Expo Updates manifest lookup (`GET https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912`, channel `preview`, runtime `0.1.0`, `0.2.0` and `0.3.0`) | **pass — HTTP 200 for all three** | Response header `expo-update-id` matched latest update IDs (`01a2941a-…` / `01a2941c-…` / `01a2941e-…`); multipart manifest reported `runtimeVersion` `0.1.0` / `0.2.0` / `0.3.0`, `branchName: preview`, groups `83093132-…` / `6f6fa530-…` / `bed6941f-…`, and app name `LocalPilot Vision`. On-device fetch still pending hardware. |
+| `node scripts/publish-ota.mjs --branch preview ... "Screen orb on-screen answer sheet and cardless mobile UI"` | **pass — Published! (all four runtimes)** | Commit `d1333b4`: runtime `0.1.0` update `01a29486-164a-7e8b-a4fc-e9b8d6271eb8` (group `b03f2487-1fdd-493c-8a76-334c9ad20cc1`); runtime `0.2.0` update `01a29488-4cde-7d7a-986b-74e6ee39a701` (group `53b47ca9-244a-4dcd-bba5-ac0b6c950d94`); runtime `0.3.0` update `01a2948a-731e-744b-a644-41afbd24b03c` (group `7f2c31b9-eb94-4a96-8d14-3c45140d87ac`); runtime `0.4.0` update `01a2948c-e54a-7156-8c76-0b26f0085a10` (group `608bfb5b-5d09-4a97-9b64-494bab21e221`). |
+| Expo Updates manifest lookup (`GET https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912`, channel `preview`, runtime `0.1.0`, `0.2.0`, `0.3.0` and `0.4.0`) | **pass — HTTP 200 for all four** | Response header `expo-update-id` matched latest update IDs (`01a29486-…` / `01a29488-…` / `01a2948a-…` / `01a2948c-…`); multipart manifest reported `runtimeVersion` `0.1.0` / `0.2.0` / `0.3.0` / `0.4.0`, `branchName: preview`, groups `b03f2487-…` / `53b47ca9-…` / `7f2c31b9-…` / `608bfb5b-…`, and app name `LocalPilot Vision`. On-device fetch still pending hardware. |
 | `cd apps/mobile && npx expo config --type public --json` | **pass** | Config resolves including `@qvac/sdk/expo-plugin`; linked project ID enables `expo-updates`, `updates` (`ON_LOAD`), `runtimeVersion: { policy: 'appVersion' }`; `AURA_RUNTIME_VERSION=0.1.0` overrides it to `"0.1.0"` for compatible-runtime publishing. |
 
 ### Not executed (no hardware/credentials)
@@ -37,7 +38,7 @@ claim tests or device checks that did not run.
   sync/handoff, revocation, Edge Function account deletion.
 - 490M fallback benchmark.
 - Live packaged `electron-updater` download/install from a hosted feed and real on-device QVAC model-cache persistence.
-- Receiving/applying published EAS Updates on a physical device (no device attached); the latest 0.3.0 Screen orb update was published to `0.1.0`/`0.2.0`/`0.3.0` and served HTTP 200; the 0.4.0 publish results are recorded in §1 and `docs/UPDATES.md`. On-device Screen orb permissions, overlay rendering/tap/drag, native result sheet popup/drag/Copy/Open, background inference while the app is paused, frame capture and auto-analysis are likewise unverified on hardware.
+- Receiving/applying published EAS Updates on a physical device (no device attached); the latest 0.4.0 on-screen result sheet update was published to `0.1.0`/`0.2.0`/`0.3.0`/`0.4.0` and served HTTP 200 for all four (§1). On-device Screen orb permissions, overlay rendering/tap/drag, native result sheet popup/drag/Copy/Open, background inference while the app is paused, frame capture and auto-analysis are likewise unverified on hardware.
 
 A protocol for these is in §7.
 
@@ -179,7 +180,10 @@ The `0.4.0` Android release keeps the local Expo module
   verified versionCode 4/versionName 0.4.0, targetSdk 36, permissions,
   `AuraScreenOrbService` (`foregroundServiceType=0x20` = mediaProjection) and
   `ScreenOrbActionReceiver` inside the APK. Quadruple-runtime OTA publish
-  results are in §1 and `docs/UPDATES.md`.
+  results (commit `d1333b4`): `0.1.0` `01a29486-164a-7e8b-a4fc-e9b8d6271eb8`,
+  `0.2.0` `01a29488-4cde-7d7a-986b-74e6ee39a701`, `0.3.0`
+  `01a2948a-731e-744b-a644-41afbd24b03c`, `0.4.0`
+  `01a2948c-e54a-7156-8c76-0b26f0085a10`; manifest lookup HTTP 200 for all four.
 
 **Not verified here:** the actual native `ResultOverlayView` rendered and
 touch-dragged over other apps on a real Android compositor/OEM (bottom insets,
