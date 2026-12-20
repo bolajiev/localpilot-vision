@@ -9,7 +9,7 @@ both the Android app and the desktop app.
 | Question | Answer |
 | --- | --- |
 | Can we build the Android app with Expo? | **Yes — EAS cloud preview APK builds finish successfully.** The latest 0.2.0 UI-redesign preview build is recorded below (`@lintonsui/aura`); the earlier 0.1.0 build was 207 MB. `eas.json` also defines `production` (AAB). |
-| Can mobile updates ship without rebuilding? | **Yes — verified publishing to EAS**: for JS/UI/copy/prompt changes via **EAS Update** (`expo-updates` + `app.config.js`). Settings → **App updates (over the air)** checks/downloads/reloads. Native changes require a new build with a higher app version. |
+| Can mobile updates ship without rebuilding? | **Yes — verified publishing to EAS**: for JS/UI/copy/prompt changes via **EAS Update** (`expo-updates` + `app.config.js`). The current redesign is published to the `preview` branch for **both runtime `0.1.0` (existing preview APK) and runtime `0.2.0` (new preview APK)** through an optional safe-area adapter, so existing 0.1.0 installs receive it over the air without reinstalling. Settings → **App updates (over the air)** checks/downloads/reloads; `ON_LOAD` checks on launch. Native code/dependency changes still require a new build with a higher app version. |
 | Does mobile re-download the model on updates? | No for Android app updates/OTA JS updates: QVAC stores its `.qvac` cache under `Paths.document` (persistent app documents) and OTA replaces only the JS bundle. Uninstalling or clearing app data removes it. |
 | Can PC updates arrive without manual reinstall? | Yes in packaged builds via **electron-updater**: Settings → **App updates (over the air)** check → download → restart & install; optional silent check on launch. This is the desktop equivalent of OTA (the app shell is a signed installer update, not remote HTML). |
 | Does PC re-download the model on updates? | No. Models are no longer bundled in the installer (`extraResources` removed). They download once into `<userData>/models` (verified SHA-256) and app updates replace only the install directory, leaving userData intact. |
@@ -25,12 +25,36 @@ both the Android app and the desktop app.
   - `preview`: internal distribution APK, channel `preview`.
   - `production`: Android App Bundle, channel `production`, `autoIncrement` version.
 - `apps/mobile/app.config.js` extends `app.json`:
-  - When `EXPO_UPDATES_URL` is set, adds `updates` (`url`, `enabled: true`,
+  - When `EXPO_UPDATES_URL` is set or `extra.eas.projectId` is linked (this repo
+    has the project ID), adds `updates` (`url`, `enabled: true`,
     `checkAutomatically: 'ON_LOAD'`, `fallbackToCacheTimeout: 0`),
     `runtimeVersion: { policy: 'appVersion' }`, and the `expo-updates` plugin.
-  - When `EAS_PROJECT_ID` is set, adds `extra.eas.projectId`.
-  - Without these env vars the app builds/runs locally with OTA disabled
-    (`Updates.isEnabled === false`), so dev/export flows keep working.
+  - When `EAS_PROJECT_ID` is set, adds `extra.eas.projectId`. Without a URL or
+    linked project ID, updates stay disabled so local dev/export flows keep
+    working.
+  - `AURA_RUNTIME_VERSION` (set only while publishing OTA updates) overrides
+    `runtimeVersion` with a literal runtime string so a compatible JS bundle
+    can be published to an older installed binary's runtime (for example
+    `0.1.0`) while app builds continue to use the `appVersion` policy.
+- `apps/mobile/app.json` → `expo.extra.aura.otaRuntimes` lists every installed
+  binary runtime the current JS bundle safely supports: `["0.1.0", "0.2.0"]`.
+- `apps/mobile/scripts/publish-ota.mjs` is wired to
+  `npm run eas:update:preview -w @aura/mobile` and
+  `npm run eas:update:production -w @aura/mobile`. It publishes the same
+  committed JS bundle once per runtime in `otaRuntimes` (override with
+  `AURA_OTA_RUNTIMES=...`), passing `AURA_RUNTIME_VERSION=<runtime>` and
+  `--platform android` by default. No manual dual run or APK reinstall is
+  needed for JS/UI changes.
+- `apps/mobile/src/components/safe-area.tsx` is the OTA compatibility seam:
+  at module load it checks `TurboModuleRegistry.get('RNCSafeAreaContext')`,
+  lazily requires `react-native-safe-area-context` only when the native module
+  exists, and otherwise uses a JS fallback (Android status-bar height for top
+  and 16 dp bottom inset). Every screen/primitive imports `useSafeAreaInsets`
+  from this adapter; a test forbids direct safe-area-context imports elsewhere.
+  Ionicons works on the 0.1.0 binary because Expo SDK 58 already embedded the
+  `ExpoFontLoader` and `ExpoAsset` native modules (verified in the 0.1.0 APK);
+  `react-native-safe-area-context` was the only new native module added in
+  0.2.0, and is now optional at runtime.
 - `expo-updates@~58.0.24` is a dependency.
 - `apps/mobile/src/services/updates.ts` wraps `checkForUpdateAsync`,
   `fetchUpdateAsync`, `reloadAsync`, and status metadata.
@@ -73,28 +97,42 @@ npm run android -w @aura/mobile
 
 ### Ship an OTA JS/UI update (no rebuild)
 
+Commit the change first so EAS records its git commit, authenticate with
+`EXPO_TOKEN` or `npx eas-cli@latest login`, then run from the repo root:
+
 ```bash
-cd apps/mobile
-# same EAS project env as the build; branch must match the build channel
-export EXPO_UPDATES_URL=https://u.expo.dev/<your-eas-project-id>
-export EAS_PROJECT_ID=<your-eas-project-id>
-npx eas-cli@latest update --branch preview --message "Polish settings copy"
-# production builds use:
-npx eas-cli@latest update --branch production --message "Fix blurry-label prompt"
+npm run eas:update:preview -w @aura/mobile
+# custom message / subset of runtimes if needed:
+node apps/mobile/scripts/publish-ota.mjs --branch preview --message "Polish settings copy"
+AURA_OTA_RUNTIMES=0.2.0 npm run eas:update:preview -w @aura/mobile
+# production builds use the production branch:
+npm run eas:update:production -w @aura/mobile
 ```
 
-Installed preview/production builds pick up the update on next launch
-(`ON_LOAD`) or when the user taps **Check for updates** in Settings.
+The script publishes the current JS bundle once to each runtime listed in
+`app.json` `expo.extra.aura.otaRuntimes` (`0.1.0` and `0.2.0` today). Installed
+preview/production builds with a matching `runtimeVersion` pick up the update
+on next launch (`ON_LOAD`) or when the user taps **Check for updates** in
+Settings → **App updates (over the air)** and then **Reload to apply update**.
+That means an existing 0.1.0 preview install and a new 0.2.0 preview install both
+receive the redesigned bundle; no new APK is required for JS/UI/copy/logic
+changes.
 
 **What OTA can and cannot change**
 
 - **Can:** React/TypeScript UI, styling, copy, prompts, sync logic, schema
-  handling — anything in the JS bundle within the same `runtimeVersion`
-  (`appVersion` policy).
+  handling — anything in the JS bundle within a supported `runtimeVersion`.
+  This is the path for every future UI/UX or business-logic change.
+- **Compatibility guardrails while `0.1.0` is listed in `otaRuntimes`:**
+  import safe-area insets only from `src/components/safe-area.tsx`; do not add
+  a new native dependency or import one directly (0.1.0 only has the Expo SDK 58
+  modules embedded in that APK). On 0.1.0 the JS fallback uses Android status-bar
+  height and 16 dp bottom padding; 0.2.0+ uses native `safe-area-context` insets.
 - **Cannot:** native code/dependencies, permissions, config plugins, Expo SDK
   upgrades, QVAC native worker changes, the app's version code. For those,
-  bump `version`/`android.versionCode` in `app.json`, build a new binary, and
-  publish future OTA updates to that new channel/runtime.
+  bump `version`/`android.versionCode` in `app.json`, remove incompatible
+  runtime strings from `otaRuntimes`, build a new binary, and publish future
+  OTA updates to the new runtime plus any still-compatible older runtimes.
 - **Model stays cached:** OTA updates are stored by expo-updates separately and
   replace only the JS/assets bundle. App documents are untouched, so
   VisionPsy2's downloaded model (cached by QVAC under `Paths.document/.qvac`)
@@ -233,16 +271,32 @@ Using the supplied Expo token (`lintonsui`, never committed):
   `SafeAreaProviderManager`/`SafeAreaContextModule`, QVAC/Bare native libs and
   `Ionicons.ttf`. Built with the two new native UI dependencies
   (`@expo/vector-icons`, `react-native-safe-area-context`); version was bumped
-  to 0.2.0 so the new native runtime (`runtimeVersion 0.2.0`) does not push
-  incompatible JS to 0.1.0 installs.
-- **EAS Update 0.2.0 published** — `--branch preview --platform android
-  --message "AURA 0.2.0 mobile UI redesign"`: Android update
+  to 0.2.0 so the new binary has its own `runtimeVersion 0.2.0`.
+- **First 0.2.0-only EAS Update published** — `--branch preview --platform
+  android --message "AURA 0.2.0 mobile UI redesign"`: Android update
   `01a2929c-d2a0-7b5b-8711-e4e50ef38090`, group
   `20bce23d-e602-4cfb-a170-fa17e64e30c6`, runtimeVersion `0.2.0`, commit
-  `261ee67`, manifest
-  <https://u.expo.dev/update/01a2929c-d2a0-7b5b-8711-e4e50ef38090>.
-  Not verified: installing the APK and watching it download/reload the update
-  on a physical device.
+  `261ee67` (superseded by the dual-runtime publish below).
+- **OTA-safe redesign published to both runtime `0.1.0` and `0.2.0`**
+  (commit `5d639cf`, 2026-12-20): added `safe-area.tsx` optional native adapter
+  and ran `node scripts/publish-ota.mjs --branch preview --platform android
+  --message "AURA 0.2.0 UI redesign (OTA-safe safe areas)"`:
+  - runtime `0.1.0` (existing preview APK): Android update
+    `01a292d9-426e-7ecb-aa3b-add99a6d9788`, group
+    `ba830890-4eef-46cc-8b50-ba3d0b28a910`, manifest
+    <https://u.expo.dev/update/01a292d9-426e-7ecb-aa3b-add99a6d9788>.
+  - runtime `0.2.0` (0.2.0 preview APK): Android update
+    `01a292db-5b49-7843-9eed-7638d026c6fe`, group
+    `4372acdc-d2fd-494b-9929-3ca812a9cef4`, manifest
+    <https://u.expo.dev/update/01a292db-5b49-7843-9eed-7638d026c6fe>.
+  - Both EAS Update publishes exited 0 and shipped the same Android bundle
+    hash (Hermes bundle ~18 MB + Ionicons.ttf). A simulated client request to
+    `https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912` with
+    `expo-platform: android`, `expo-channel-name: preview`, protocol version 1
+    and `expo-runtime-version: 0.1.0` / `0.2.0` returned HTTP 200 with
+    `expo-update-id` equal to the matching update above on both runtimes.
+  - Not verified: installing the APK and watching it download/reload the update
+    on a physical device (no device attached).
 
 ### Earlier EAS cloud results (2026-12-19 — 0.1.0)
 

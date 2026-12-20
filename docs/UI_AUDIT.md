@@ -12,7 +12,8 @@ Rendered evidence (final build `0.2.0`):
 - [`ui-audit/screens/`](ui-audit/screens/) — 23 screenshots at 390×844 @2x
   (780×1688 PNG) covering every screen and state (list below).
 - [`mobile-design-system.test.ts`](../tests/mobile-design-system.test.ts) —
-  8 static regression tests that lock the design-system invariants.
+  9 static regression tests that lock the design-system invariants (plus 3 OTA
+  config/publisher tests in [`mobile-ota.test.ts`](../tests/mobile-ota.test.ts)).
 
 ## 0. How screenshots were produced (and what they are not)
 
@@ -138,7 +139,18 @@ Rejected as unnecessary for this pass: Reanimated + Worklets, `@expo/ui`
 fixed sheet/tabs primitives and risk the QVAC build), `expo-haptics`,
 `expo-router` restructure. Because a native module was added, the app version was
 bumped to **0.2.0 / versionCode 2** so the new binary gets its own
-`runtimeVersion` and old 0.1.0 preview builds are not sent the new OTA.
+`runtimeVersion 0.2.0`.
+
+**OTA compatibility (commit `5d639cf`):** all safe-area reads now go through
+`src/components/safe-area.tsx`, which lazily loads
+`react-native-safe-area-context` only when the installed binary exposes
+`RNCSafeAreaContext`; on the older 0.1.0 preview binary it falls back to a JS
+implementation (Android status-bar height for top, 16 dp bottom). Ionicons came
+from the `ExpoFontLoader`/`ExpoAsset` native modules already embedded in the
+Expo SDK 58 0.1.0 APK, so the redesigned bundle is now published over the air to
+**both runtime `0.1.0` and runtime `0.2.0`** (see §7). Screenshots below show
+the 0.2.0 native-safe-area rendering path; future JS/UI changes use the same
+`npm run eas:update:preview -w @aura/mobile` dual-runtime publisher.
 
 ## 3. Screen-by-screen changes
 
@@ -313,12 +325,13 @@ Gate applied per `expo-animation`:
 
 - `npm run typecheck -w @aura/mobile` — pass.
 - `npm run lint` (repo) — pass.
-- `npm run test` — **9 files, 91 tests** pass, including 8 new
-  `tests/mobile-design-system.test.ts` invariants (single token entry, zero
-  hardcoded colors/font sizes, centralized modal, no legacy touchables/shadows/
-  gradients/raw Text, Ionicons instead of glyphs, safe-area provider + tab
-  semantics, shared button/sheet/toast contracts).
-- `npm run verify` — pass (lint + all workspace typechecks + 91 tests + desktop
+- `npm run test` — **10 files, 95 tests** pass, including 9 mobile
+  design-system invariants in `tests/mobile-design-system.test.ts` (single
+  token entry, zero hardcoded colors/font sizes, centralized modal, no legacy
+  touchables/shadows/gradients/raw Text, Ionicons instead of glyphs, safe-area
+  optional adapter + accessible tab bar, shared button/sheet/toast contracts)
+  and 3 OTA config/publisher tests in `tests/mobile-ota.test.ts`.
+- `npm run verify` — pass (lint + all workspace typechecks + 95 tests + desktop
   build + mobile typecheck).
 - `npx expo export --platform android` — pass: Android Hermes bundle (~19 MB)
   + Ionicons.ttf asset (390 KB), includes `expo-updates`.
@@ -342,12 +355,20 @@ Gate applied per `expo-animation`:
   `artifacts/aura-preview-0.2.0.apk` (gitignored), SHA-256
   `c3de45c53d5ce6742be462749848e522e19b1d87e43bec3d474834f703f5cf8e`.
   This verifies the new native module additions compile into the Android app.
-- **EAS Update published for runtime `0.2.0`** — Android update
-  `01a2929c-d2a0-7b5b-8711-e4e50ef38090`, group
-  `20bce23d-e602-4cfb-a170-fa17e64e30c6`, branch `preview`, commit `261ee67`,
-  manifest <https://u.expo.dev/update/01a2929c-d2a0-7b5b-8711-e4e50ef38090>.
-  Installing the APK and observing the on-device download/reload is still
-  pending a physical device.
+- **Dual-runtime OTA update published from commit `5d639cf`**:
+  - runtime `0.1.0` (existing preview APK): Android update
+    `01a292d9-426e-7ecb-aa3b-add99a6d9788`, group
+    `ba830890-4eef-46cc-8b50-ba3d0b28a910`, manifest
+    <https://u.expo.dev/update/01a292d9-426e-7ecb-aa3b-add99a6d9788>.
+  - runtime `0.2.0` (new preview APK): Android update
+    `01a292db-5b49-7843-9eed-7638d026c6fe`, group
+    `4372acdc-d2fd-494b-9929-3ca812a9cef4`, manifest
+    <https://u.expo.dev/update/01a292db-5b49-7843-9eed-7638d026c6fe>.
+  - Both runtimes returned HTTP 200 from the Expo Updates manifest endpoint
+    with the matching `expo-update-id` for channel `preview`. The earlier
+    0.2.0-only update `01a2929c-d2a0-7b5b-8711-e4e50ef38090` (commit `261ee67`)
+    is superseded. Installing the APK and observing the on-device
+    download/reload is still pending a physical device.
 
 ### Screenshots included (`docs/ui-audit/screens/`)
 
@@ -362,10 +383,12 @@ Gate applied per `expo-animation`:
 
 - Native-device visual QA (Android + iOS) and keyboard/sheet/haptic feel need a
   physical-device pass; the Expo Simulators service is unavailable on the
-  current free EAS plan. Install the 0.2.0 preview APK on an Android phone and
+  current free EAS plan. Install the 0.2.0 preview APK (or let an existing
+  0.1.0 preview install fetch the published OTA bundle) on an Android phone and
   check dynamic type 200%, TalkBack traversal, dark-mode system nav bar, gesture
-  nav inset, keyboard open/close while typing in the composer and Devices form,
-  and reduced-motion behavior.
+  nav inset (native safe-area path on 0.2.0; JS fallback insets on 0.1.0),
+  keyboard open/close while typing in the composer and Devices form, and
+  reduced-motion behavior.
 - Icon font loading on first frame uses `@expo/vector-icons`/`expo-font`'s
   built-in asset loading; verify there is no first-frame blank glyph flash on a
   cold native launch (preload with `useFonts` if observed).

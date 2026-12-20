@@ -119,7 +119,9 @@ unpacked from asar. `electron-updater` is bundled into the main process bundle.
   and the primitives in `src/components/ui.tsx` (AppText, AppButton, IconButton,
   Group/Row lists, BottomSheet/ConfirmSheet, ProgressBar, ToastStack) with
   Ionicons via `@expo/vector-icons` and safe-area insets via
-  `react-native-safe-area-context`; see `docs/UI_AUDIT.md`.
+  `src/components/safe-area.tsx` (optional `react-native-safe-area-context` on
+  0.2.0+ binaries, JS fallback for 0.1.0 OTA compatibility); see
+  `docs/UI_AUDIT.md`.
 - **State** lives in `useAuraMobile.ts`: local store load/debounced save,
   conversation creation/selection, drafts, image picking/capture/persist,
   streaming analysis with cancel/retry, answer editing, sync auth, device
@@ -144,8 +146,12 @@ unpacked from asar. `electron-updater` is bundled into the main process bundle.
 - **Updates** (`src/services/updates.ts`) wraps `expo-updates`
   (`checkForUpdateAsync`, `fetchUpdateAsync`, `reloadAsync`); `app.config.js`
   adds the update URL/runtimeVersion/channel config from env when building with
-  EAS, and `eas.json` defines preview (APK) and production (AAB) profiles. The
-  QVAC model cache lives under `Paths.document` and survives OTA JS updates.
+  EAS, and `eas.json` defines preview (APK) and production (AAB) profiles.
+  `scripts/publish-ota.mjs` publishes the current committed JS bundle once per
+  compatible runtime listed in `app.json` (`expo.extra.aura.otaRuntimes`:
+  `0.1.0` and `0.2.0`); `AURA_RUNTIME_VERSION` overrides the target runtime for
+  each publish. The QVAC model cache lives under `Paths.document` and survives
+  OTA JS updates.
 - **Pairing** scans an `aura://pair?...` QR payload that carries only a
   short-lived one-time pairing token + session metadata (never access tokens or
   service keys).

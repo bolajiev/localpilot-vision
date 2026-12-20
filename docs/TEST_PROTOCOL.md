@@ -11,7 +11,7 @@ claim tests or device checks that did not run.
 | --- | --- | --- |
 | `npm run lint` | **pass** (0 errors, 0 warnings) | ESLint 9 + typescript-eslint across repo |
 | `npm run typecheck` | **pass** | All packages + desktop + mobile `tsc --noEmit` |
-| `npm run test` | **pass — 9 files, 91/91 tests** | Vitest 4, jsdom for desktop UI tests; includes 8 mobile design-system invariant tests |
+| `npm run test` | **pass — 10 files, 95/95 tests** | Vitest 4, jsdom for desktop UI tests; includes 9 mobile design-system invariant tests and 3 mobile OTA config/publisher tests |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
 | `npm run smoke:desktop` | **pass — 11/11 checks** | Electron 39.8.10 built app under Xvfb; report + dark/light screenshots |
@@ -19,8 +19,9 @@ claim tests or device checks that did not run.
 | `npm run evaluate -- --dry-run` | **pass** | Prints resolved model paths/settings/prompts, no inference |
 | `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | Hermes bundle ~19 MB + `Ionicons.ttf` (390 KB) with expo-updates; warnings only (see §5) |
 | `eas init` / `eas build -p android --profile preview` (EAS cloud) | **pass — build FINISHED** | UI release 0.2.0: build `b2790e80-27b4-44f8-9bfd-e055262d4206` (2026-12-20T08:37:54Z), 208 MB APK at `artifacts/aura-preview-0.2.0.apk`, SHA-256 `c3de45c5…f5cf8e`; includes safe-area-context native lib + Ionicons. Earlier 0.1.0 build `5dda86e8-5767-4b5a-adda-963fc6d90926` (207 MB) also FINISHED. |
-| `eas update --branch preview --platform android --message ...` (EAS Update) | **pass — Published!** | 0.2.0 UI release: Android update `01a2929c-d2a0-7b5b-8711-e4e50ef38090`, group `20bce23d-e602-4cfb-a170-fa17e64e30c6`, branch `preview`, runtimeVersion `0.2.0`, commit `261ee67`; manifest `https://u.expo.dev/update/01a2929c-d2a0-7b5b-8711-e4e50ef38090`. Earlier 0.1.0 update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2` also published. |
-| `cd apps/mobile && npx expo config --type public` | **pass** | Config resolves including `@qvac/sdk/expo-plugin`; with `EXPO_UPDATES_URL`/`EAS_PROJECT_ID` adds `expo-updates`, `updates`, `runtimeVersion` |
+| `node scripts/publish-ota.mjs --branch preview --platform android ...` (EAS Update) | **pass — Published! (both runtimes)** | Commit `5d639cf`: runtime `0.1.0` update `01a292d9-426e-7ecb-aa3b-add99a6d9788` (group `ba830890-4eef-46cc-8b50-ba3d0b28a910`); runtime `0.2.0` update `01a292db-5b49-7843-9eed-7638d026c6fe` (group `4372acdc-d2fd-494b-9929-3ca812a9cef4`); both branch `preview`, Android bundle hash `HF2imtkcrtQK7sM6xpOiEo-LTPph_gr06…`. Earlier 0.2.0-only update `01a2929c-d2a0-7b5b-8711-e4e50ef38090` and 0.1.0 update `01a2901c-caaa-7e3d-9c91-01e3b1070fc2` also published. |
+| Expo Updates manifest lookup (`GET https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912`, channel `preview`, runtime `0.1.0` and `0.2.0`) | **pass — HTTP 200 for both** | Response header `expo-update-id` matched the update IDs above; multipart manifest reported `runtimeVersion` `0.1.0` / `0.2.0` and `branchName: preview`. Proves the server serves the redesign to old and new binaries; on-device fetch still manual. |
+| `cd apps/mobile && npx expo config --type public --json` | **pass** | Config resolves including `@qvac/sdk/expo-plugin`; linked project ID enables `expo-updates`, `updates` (`ON_LOAD`), `runtimeVersion: { policy: 'appVersion' }`; `AURA_RUNTIME_VERSION=0.1.0` overrides it to `"0.1.0"` for dual-runtime publishing. |
 
 ### Not executed (no hardware/credentials)
 
@@ -31,13 +32,13 @@ claim tests or device checks that did not run.
   sync/handoff, revocation, Edge Function account deletion.
 - 490M fallback benchmark.
 - Live packaged `electron-updater` download/install from a hosted feed and real on-device QVAC model-cache persistence.
-- Receiving/applying the published EAS Update on a physical device (no device attached); the update was published successfully to the `preview` branch.
+- Receiving/applying the published EAS Update on a physical device (no device attached); the update was published successfully to the `preview` branch for both runtime `0.1.0` and `0.2.0`, and the EAS manifest endpoint served it (HTTP 200) for both.
 
 A protocol for these is in §7.
 
 ## 2. Automated tests (`npm test`)
 
-91 tests across 9 files, all passing. Tests never call a real model (except the
+95 tests across 10 files, all passing. Tests never call a real model (except the
 evaluation runner) or a real Supabase project; network and native boundaries are
 faked at module/service boundaries, and the real boundaries are verified
 separately by the evaluation runner, SQL static checks, and Electron smoke.
@@ -51,7 +52,8 @@ separately by the evaluation runner, SQL static checks, and Electron smoke.
 | `tests/supabase-static.test.ts` | 11 | Reads the migration/seed/.env/client sources: RLS enabled on all 9 tables; every table has an `auth.uid()` policy; private `aura-attachments` bucket MIME/size + owner folder policies with no `anon` grants; pairing/edit/delete RPC execute revoked from `public` granted to `authenticated`; pairing single-use/expiry/source≠target checks, token hash only, rate limit; attachment/message constraints and edit timestamp guard/original preserved; message/handoff/conversation inserts gated on non-revoked devices; `.env.example` placeholders only, `.env` and `.models/` ignored; no service-role variable in client code; no cloud vision API endpoints in AI/app code; seed creates no accounts/secrets. |
 | `tests/desktop-ui.test.tsx` | 11 | jsdom + Testing Library: custom modal focus trap/initial confirm focus/Escape/restore focus and inline error recovery; `MessageItem` edited metadata, original-output toggle, edit submission, copy/save-note/copy-command confirmations, suggested command labels, local image preview + explicit share request (no "Shared" badge), synced-not-downloaded state + download; `HandoffDialog` active targets only, text-only default without upload warning, explicit image tick shows upload consent and only includes selected id, unconfigured sync state; `SafeActionDialog` exact payload/never-executes notice + confirm; `AuthForm` validation without calling sign-in then valid submit. |
 | `tests/model-manager.test.ts` | 5 | Desktop model cache: downloads missing GGUFs once into `<userData>/models`, verifies byte size + SHA-256, writes mode 0600, emits progress, reuses cache on a new manager instance (simulated updated launch) without network, reuses dev `.models` without network, env override precedence, corrupt download discarded with friendly `MODEL_LOAD_FAILED`, cancel cleans up and keeps state clean. |
-| `tests/mobile-design-system.test.ts` | 8 | Static mobile design-system invariants: single token entry point, zero hardcoded hex colors, zero raw fontSize/radius literals, no legacy shadows/Touchable*/gradients/raw `<Text>` outside primitives, single shared BottomSheet modal, Ionicons icon family, safe-area provider + accessible tab bar, AppButton/IconButton/BottomSheet/Toast contracts. |
+| `tests/mobile-design-system.test.ts` | 9 | Static mobile design-system invariants: single token entry point, zero hardcoded hex colors, zero raw fontSize/radius literals, no legacy shadows/Touchable*/gradients/raw `<Text>` outside primitives, single shared BottomSheet modal, Ionicons icon family, safe-area provider + accessible tab bar, optional native safe-area adapter for OTA compatibility, AppButton/IconButton/BottomSheet/Toast contracts. |
+| `tests/mobile-ota.test.ts` | 3 | OTA config/publisher invariants: linked EAS project enables `ON_LOAD` updates with `appVersion` policy, `AURA_RUNTIME_VERSION` overrides runtime for older binaries, `app.json` lists both compatible runtimes and the publisher script targets all of them. |
 | `tests/desktop-app.test.tsx` | 1 | Full jsdom `App` flow with mock `window.aura`: welcome → start Understand → switch to Read preset → attach image → send → simulated inference failure shows error + run recorded failed → Retry → streamed/complete answer with model/duration metadata → human edit → original still available → persisted store retains edit + original + successful run. |
 
 `@testing-library/react-native` is not installed; mobile logic is covered through
@@ -165,14 +167,20 @@ Executed in `apps/mobile`:
 CI=1 npx expo export --platform android --output-dir /tmp/opencode/aura-expo-export
 ```
 
-Result: **exit 0** (~69 s). After the UI redesign (Ionicons + safe-area-context)
-and RN 0.88.2 alignment, `Android Bundled ... apps/mobile/index.js` (1100+
-modules); emitted `_expo/static/js/android/index-*.hbc` (~19 MB),
-`Ionicons.ttf` (390 KB) and `metadata.json`, including `expo-updates@58.0.24`. `npx expo config --type
-public --json` was also verified: without OTA env there is no `updates` block;
-with `EXPO_UPDATES_URL` and `EAS_PROJECT_ID` set it emits `updates.url`,
-`runtimeVersion: { policy: 'appVersion' }`, `extra.eas.projectId`, and the
-`expo-updates` plugin. See `docs/UPDATES.md`.
+Result: **exit 0** (~69 s with bytecode). After the UI redesign (Ionicons +
+safe-area adapter) and RN 0.88.2 alignment, `Android Bundled ...
+apps/mobile/index.js` (1100+ modules); emitted `_expo/static/js/android/index-*.hbc`
+(~19 MB), `Ionicons.ttf` (390 KB) and `metadata.json`, including
+`expo-updates@58.0.24`. A compatibility export with
+`AURA_RUNTIME_VERSION=0.1.0 npx expo export --platform android --no-bytecode`
+also exited 0 (1145 modules, unminified JS 12 MB); inspecting the bundle showed
+`safe-area.tsx` guards the native module with
+`TurboModuleRegistry.get('RNCSafeAreaContext')` and only calls the lazy
+`safe-area-native` module when present, so it is not evaluated on the 0.1.0
+binary. `npx expo config --type public --json` emits `updates.url`,
+`runtimeVersion: { policy: 'appVersion' }`, `extra.eas.projectId` and the
+`expo-updates` plugin; with `AURA_RUNTIME_VERSION=0.1.0` the runtimeVersion is
+`"0.1.0"`. See `docs/UPDATES.md`.
 
 ### EAS cloud prebuild/build and OTA publish (live)
 
@@ -189,7 +197,8 @@ The Expo token supplied by the user (account `lintonsui`) was used through
   uploaded the artifact. Downloaded APK: **207 MB**, SHA-256
   `9c51c39103af8d1b695701ea2123f17e8f577cc010973483d8e159172ff146bd`,
   632 zip entries including `lib/arm64-v8a/libbare-kit.so` and QVAC addon libs.
-  Local copy: `artifacts/aura-preview-0.1.0.apk` (gitignored).
+  Temporary local copy used for native-module inspection (`ExpoFontLoader` and
+  `ExpoAsset` confirmed present; `react-native-safe-area-context` absent).
 - Fixes discovered across cloud attempts and committed:
   1. Tree-shaken `apps/mobile/qvac.config.json` (`@qvac/sdk/llamacpp-completion/plugin`
      only, `includeAudioDecoder: false`) + exact-pinned
@@ -213,6 +222,15 @@ The Expo token supplied by the user (account `lintonsui`) was used through
   The npm update scripts now pass `--platform android` to skip the iOS bundle
   for Android-only updates. **Not verified:** installing the APK on a physical
   device and watching it fetch/reload the published update (no device attached).
+- **2026-12-20 — redesigned UI + OTA compatibility:** preview APK `0.2.0`
+  finished (`b2790e80-27b4-44f8-9bfd-e055262d4206`, 208 MB, SHA-256
+  `c3de45c53d5ce6742be462749848e522e19b1d87e43bec3d474834f703f5cf8e`, contains
+  safe-area-context native lib + Ionicons); earlier update `01a2929c-d2a0-7b5b-8711-e4e50ef38090`
+  first published runtime `0.2.0`; commit `5d639cf` added the optional safe-area
+  adapter and `scripts/publish-ota.mjs`, publishing the same redesigned bundle
+  to runtime `0.1.0` (`01a292d9-426e-7ecb-aa3b-add99a6d9788`) and runtime `0.2.0`
+  (`01a292db-5b49-7843-9eed-7638d026c6fe`). Manifest endpoint verification for
+  both runtimes is recorded in §1 above; on-device apply remains pending hardware.
 Required QVAC Expo peers (`expo-device@~58.0.5`,
 `expo-build-properties@~58.0.12`, `react-native-bare-kit@^0.17.1`) were added to
 `apps/mobile/package.json`; previously bundling failed resolving `expo-device`.

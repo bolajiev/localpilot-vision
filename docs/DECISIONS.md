@@ -282,13 +282,44 @@ why, the trade-off, and the current verification status.
 - **Why:** the baseline had 143 raw font sizes, 198 raw spacing literals, 55 raw
   radii, three bespoke modals, no icon family and card-stack clutter. The new
   system makes every screen consistent, accessible, and auditable (0 raw hex/
-  font-size/radius/shadow escapes; 8 static design-system tests).
+  font-size/radius/shadow escapes; 9 static design-system tests).
 - **Trade-off / verification:** native module additions require a new native
-  build, so the mobile version was bumped to 0.2.0 / versionCode 2 (new
-  `runtimeVersion` protects old 0.1.0 preview installs from an incompatible OTA).
-  Screenshots were rendered through a temporary react-native-web preview harness
-  (actual RN component code, headless Chromium, 390×844) because Expo Simulators
-  requires a paid EAS plan and no physical device was attached; real-device
-  visual/keyboard/gesture verification remains in `docs/UI_AUDIT.md` §8. Final
-  `expo export`, local prebuild and EAS preview build (0.2.0) validate build
-  compatibility; all 91 tests and lint/typecheck pass.
+  build, so the mobile version was bumped to 0.2.0 / versionCode 2 with its own
+  `runtimeVersion` 0.2.0. D18 below then makes the same JS bundle compatible
+  with the old 0.1.0 preview binary too (optional safe-area adapter) and
+  publishes it to both runtimes over OTA. Screenshots were rendered through a
+  temporary react-native-web preview harness (actual RN component code,
+  headless Chromium, 390×844) because Expo Simulators requires a paid EAS plan
+  and no physical device was attached; real-device visual/keyboard/gesture
+  verification remains in `docs/UI_AUDIT.md` §8. Final `expo export`, local
+  prebuild and EAS preview build (0.2.0) validate build compatibility; all 95
+  tests and lint/typecheck pass.
+
+## D18 — OTA-first delivery for every JS/UI change across installed runtimes
+
+- **Choice:** route every safe-area inset read through
+  `apps/mobile/src/components/safe-area.tsx`, which checks
+  `TurboModuleRegistry.get('RNCSafeAreaContext')`, lazily loads
+  `react-native-safe-area-context` only on binaries that contain it, and uses a
+  JS fallback (Android `StatusBar.currentHeight` top + 16 dp bottom) on the
+  older 0.1.0 preview APK. `app.config.js` accepts `AURA_RUNTIME_VERSION` for
+  OTA publishing; `app.json` lists `extra.aura.otaRuntimes:
+  ["0.1.0", "0.2.0"]`; `scripts/publish-ota.mjs` (wired to
+  `npm run eas:update:preview -w @aura/mobile`) publishes the current committed
+  bundle once per runtime to the `preview` branch. Added static/config tests
+  (`tests/mobile-design-system.test.ts`, `tests/mobile-ota.test.ts`).
+- **Why:** the user wants the redesign and future changes delivered over the
+  air without manually reinstalling an APK. The 0.1.0 binary already contains
+  `ExpoFontLoader` and `ExpoAsset` (Expo SDK 58) for Ionicons; only
+  `react-native-safe-area-context` was missing, so making it optional and
+  publishing explicitly to runtime `0.1.0` lets existing installs receive the
+  redesigned bundle. 0.2.0+ binaries keep native insets.
+- **Trade-off / verification:** native code/dependency changes still require a
+  new build and bumping the app version/removing incompatible old runtimes from
+  `otaRuntimes`; while 0.1.0 is supported, future changes must stay JS-only and
+  must not import native modules directly. 0.1.0 fallback insets are
+  approximate (status bar height + 16 dp bottom). Published OTA groups
+  `ba830890-4eef-46cc-8b50-ba3d0b28a910` (runtime 0.1.0) and
+  `4372acdc-d2fd-494b-9929-3ca812a9cef4` (runtime 0.2.0) from commit `5d639cf`;
+  Expo Updates manifest endpoint returned HTTP 200 with matching update IDs for
+  both runtimes. On-device fetch/apply still requires a physical Android phone.
