@@ -15,6 +15,7 @@ import { SessionScreen } from './src/screens/SessionScreen'
 import { DevicesScreen } from './src/screens/DevicesScreen'
 import { SettingsScreen } from './src/screens/SettingsScreen'
 import { ScreenOrbSheet } from './src/components/ScreenOrbSheet'
+import { ScreenTransition } from './src/components/motion'
 import { useScreenOrb } from './src/hooks/useScreenOrb'
 import {
   consumePendingOpenScreenSession,
@@ -126,6 +127,7 @@ function AppContent() {
   const [nav, setNav] = useState<NavState>({ view: 'tabs', tab: 'assistant' })
   const [orbSheetOpen, setOrbSheetOpen] = useState(false)
   const scanConsumeBusyRef = useRef(false)
+  const captureBusyRef = useRef(false)
 
   // A tap saves one frame in the foreground service. On 0.4.0+ the native
   // result sheet stays over the current app and JS only runs local inference;
@@ -219,12 +221,28 @@ function AppContent() {
   }, [])
 
   const startSession = useCallback(
-    (preset: CapabilityPreset, capture?: 'camera' | 'library') => {
+    async (preset: CapabilityPreset, capture?: 'camera' | 'library') => {
+      if (capture && captureBusyRef.current) return
       const id = aura.startConversation(preset)
       if (!id) return
-      setNav({ view: 'session', conversationId: id, returnTab: 'assistant' })
-      if (capture === 'camera') void aura.takePhoto(id)
-      else if (capture === 'library') void aura.pickImages(id)
+      if (!capture) {
+        setNav({ view: 'session', conversationId: id, returnTab: 'assistant' })
+        return
+      }
+      // Keep Assistant on screen while the system camera/library is open. Only
+      // move into the session once an image actually arrives; cancelling leaves
+      // no blank session flash and no empty "New capture" row behind.
+      captureBusyRef.current = true
+      try {
+        const added = capture === 'camera' ? await aura.takePhoto(id) : await aura.pickImages(id)
+        if (!added) {
+          aura.discardNewConversation(id)
+          return
+        }
+        setNav({ view: 'session', conversationId: id, returnTab: 'assistant' })
+      } finally {
+        captureBusyRef.current = false
+      }
     },
     [aura]
   )
@@ -236,45 +254,58 @@ function AppContent() {
   const onboarded = Boolean(aura.data?.settings.onboarded)
   const showBoot = aura.loading || (!aura.data && !aura.loadError)
 
+  const bootMissing = !aura.data
+  const screenKey = showBoot || bootMissing || !onboarded
+    ? !onboarded && !showBoot && !bootMissing
+      ? 'welcome'
+      : 'boot'
+    : nav.view === 'session'
+      ? `session:${nav.conversationId}`
+      : nav.view === 'devices'
+        ? `devices:${nav.returnTab}`
+        : `tab:${nav.tab}`
+
+  const screen = showBoot ? (
+    <BootScreen error={aura.loadError} onRetry={() => DevSettings.reload()} />
+  ) : bootMissing ? (
+    <BootScreen
+      error={aura.loadError ?? 'LocalPilot Vision could not open its local data store on this phone.'}
+      onRetry={() => DevSettings.reload()}
+    />
+  ) : !onboarded ? (
+    <WelcomeScreen aura={aura} onStart={() => void startSession('understand', 'camera')} />
+  ) : nav.view === 'session' ? (
+    <SessionScreen
+      aura={aura}
+      conversationId={nav.conversationId}
+      onBack={goBackToTabs}
+      onOpenDevices={() => setNav({ view: 'devices', returnTab: nav.returnTab, openScanner: false })}
+      onOpenSettings={() => setNav({ view: 'tabs', tab: 'settings' })}
+    />
+  ) : nav.view === 'devices' ? (
+    <DevicesScreen
+      aura={aura}
+      openScannerOnMount={nav.openScanner}
+      onBack={goBackToTabs}
+      onOpenConversation={(id) => openConversation(id, 'history')}
+    />
+  ) : (
+    <TabsHome
+      aura={aura}
+      tab={nav.tab}
+      onTabChange={(tab) => setNav({ view: 'tabs', tab })}
+      onOpenSession={openConversation}
+      onStartSession={(capture) => void startSession('understand', capture)}
+      onOpenDevices={(fromTab, openScanner) => openDevices(fromTab, openScanner)}
+      orb={orb}
+      onOpenScreenOrb={() => setOrbSheetOpen(true)}
+    />
+  )
+
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      {showBoot ? (
-        <BootScreen error={aura.loadError} onRetry={() => DevSettings.reload()} />
-      ) : !aura.data ? (
-        <BootScreen
-          error={aura.loadError ?? 'LocalPilot Vision could not open its local data store on this phone.'}
-          onRetry={() => DevSettings.reload()}
-        />
-      ) : !onboarded ? (
-        <WelcomeScreen aura={aura} onStart={(preset) => startSession(preset)} />
-      ) : nav.view === 'session' ? (
-        <SessionScreen
-          aura={aura}
-          conversationId={nav.conversationId}
-          onBack={goBackToTabs}
-          onOpenDevices={() => setNav({ view: 'devices', returnTab: nav.returnTab, openScanner: false })}
-          onOpenSettings={() => setNav({ view: 'tabs', tab: 'settings' })}
-        />
-      ) : nav.view === 'devices' ? (
-        <DevicesScreen
-          aura={aura}
-          openScannerOnMount={nav.openScanner}
-          onBack={goBackToTabs}
-          onOpenConversation={(id) => openConversation(id, 'history')}
-        />
-      ) : (
-        <TabsHome
-          aura={aura}
-          tab={nav.tab}
-          onTabChange={(tab) => setNav({ view: 'tabs', tab })}
-          onOpenSession={openConversation}
-          onStartSession={(capture) => startSession('understand', capture)}
-          onOpenDevices={(fromTab, openScanner) => openDevices(fromTab, openScanner)}
-          orb={orb}
-          onOpenScreenOrb={() => setOrbSheetOpen(true)}
-        />
-      )}
+      <ScreenTransition screenKey={screenKey}>{screen}</ScreenTransition>
       <ScreenOrbSheet visible={orbSheetOpen} orb={orb} onClose={() => setOrbSheetOpen(false)} />
       <ToastStack toasts={aura.toasts} onDismiss={aura.dismissToast} />
     </View>

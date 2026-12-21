@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Image, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
 import type { Attachment, Message } from '@aura/schemas'
 import { colors, layout, radii, spacing } from '../theme'
@@ -7,6 +7,7 @@ import { formatRelative } from '../lib/format'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { Icon } from '../components/icon'
 import { AppButton, AppText, ScreenHeader } from '../components/ui'
+import { PressableScale, Reveal } from '../components/motion'
 
 const c = colors
 
@@ -71,13 +72,14 @@ export function HistoryScreen({
             const thumbnail = summary?.image?.localUri
             const running = aura.activeRun?.conversationId === conversation.id
             return (
-              <View key={conversation.id}>
+              <Reveal key={conversation.id} delay={Math.min(index, 5) * 30}>
                 {index > 0 ? <View style={styles.separator} /> : null}
-                <Pressable
+                <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel={`Open result ${conversation.title}`}
                   onPress={() => onOpenSession(conversation.id)}
-                  style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
+                  scaleTo={0.985}
+                  style={styles.item}
                 >
                   {thumbnail ? (
                     <Image
@@ -105,8 +107,8 @@ export function HistoryScreen({
                     </AppText>
                   </View>
                   <Icon name="chevron-forward" size={17} color={c.textFaint} />
-                </Pressable>
-              </View>
+                </PressableScale>
+              </Reveal>
             )
           })}
         </View>
@@ -134,7 +136,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
     borderRadius: radii.lg
   },
-  itemPressed: { backgroundColor: c.surface },
   separator: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: c.borderSubtle,

@@ -50,13 +50,23 @@ function sanitizeStore(raw: unknown, deviceName: string): MobileStoreData {
   const fallback = createDefaultStore(deviceName)
   if (!raw || typeof raw !== 'object') return fallback
   const value = raw as Partial<MobileStoreData>
+  const rawConversations = Array.isArray(value.conversations) ? value.conversations : []
+  const messages = Array.isArray(value.messages) ? value.messages : []
+  const attachments = Array.isArray(value.attachments) ? value.attachments : []
+  // Drafts are in-memory only; a session row with no message or image is only
+  // leftover from a cancelled camera/library flow. Drop it when loading data.
+  const usedConversationIds = new Set<string>([
+    ...messages.map((message) => message.conversationId),
+    ...attachments.map((attachment) => attachment.conversationId)
+  ])
+  const conversations = rawConversations.filter((conversation) => usedConversationIds.has(conversation.id))
   return {
     version: 1,
     deviceId: typeof value.deviceId === 'string' && value.deviceId.length > 0 ? value.deviceId : fallback.deviceId,
     deviceName: typeof value.deviceName === 'string' && value.deviceName.length > 0 ? value.deviceName : deviceName,
-    conversations: Array.isArray(value.conversations) ? value.conversations : [],
-    messages: Array.isArray(value.messages) ? value.messages : [],
-    attachments: Array.isArray(value.attachments) ? value.attachments : [],
+    conversations,
+    messages,
+    attachments,
     runs: Array.isArray(value.runs) ? value.runs : [],
     settings: {
       onboarded: Boolean(value.settings?.onboarded),
@@ -74,7 +84,13 @@ export async function loadStore(deviceName: string): Promise<MobileStoreData> {
   }
   try {
     const text = await file.text()
-    return sanitizeStore(JSON.parse(text) as unknown, deviceName)
+    const parsed = JSON.parse(text) as Partial<MobileStoreData>
+    const sanitized = sanitizeStore(parsed, deviceName)
+    const rawConversationCount = Array.isArray(parsed.conversations) ? parsed.conversations.length : 0
+    if (sanitized.conversations.length !== rawConversationCount) {
+      await saveStore(sanitized).catch(() => undefined)
+    }
+    return sanitized
   } catch {
     // A corrupt local store must not crash the app; keep a copy for recovery.
     const backup = new File(ensureRoot(), `store.corrupt.${Date.now()}.json`)

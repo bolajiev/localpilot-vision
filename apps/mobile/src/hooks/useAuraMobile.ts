@@ -1130,35 +1130,41 @@ export function useAuraMobile() {
   )
 
   const pickImages = useCallback(
-    async (conversationId: string) => {
+    async (conversationId: string): Promise<boolean> => {
       try {
         const current = draftsRef.current[conversationId] ?? { question: '', images: [] }
         const remaining = MAX_IMAGES_PER_QUESTION - current.images.length
         if (remaining <= 0) {
           pushToast('warning', 'You can attach up to 4 images per question.')
-          return
+          return false
         }
         const picked = await pickImagesFromLibrary(remaining)
+        if (picked.length === 0) return false
         addPendingImages(conversationId, picked)
+        return true
       } catch (error) {
         pushToast('error', errorInfo(error).message)
+        return false
       }
     },
     [addPendingImages, pushToast]
   )
 
   const takePhoto = useCallback(
-    async (conversationId: string) => {
+    async (conversationId: string): Promise<boolean> => {
       try {
         const current = draftsRef.current[conversationId] ?? { question: '', images: [] }
         if (current.images.length >= MAX_IMAGES_PER_QUESTION) {
           pushToast('warning', 'You can attach up to 4 images per question.')
-          return
+          return false
         }
         const photo = await capturePhoto()
-        if (photo) addPendingImages(conversationId, [photo])
+        if (!photo) return false
+        addPendingImages(conversationId, [photo])
+        return true
       } catch (error) {
         pushToast('error', errorInfo(error).message)
+        return false
       }
     },
     [addPendingImages, pushToast]
@@ -1338,6 +1344,31 @@ export function useAuraMobile() {
     height: scan.height
   })
 
+  // A capture launched from Assistant creates a holder record first; if the
+  // camera/library is cancelled, remove that empty record so History/local data
+  // never collects junk "New capture" rows.
+  const discardNewConversation = useCallback(
+    (conversationId: string): void => {
+      const snapshot = dataRef.current
+      if (!snapshot) return
+      if (activeRunRef.current?.conversationId === conversationId) return
+      if (snapshot.messages.some((message) => message.conversationId === conversationId)) return
+      if (snapshot.attachments.some((attachment) => attachment.conversationId === conversationId)) return
+      if (!snapshot.conversations.some((conversation) => conversation.id === conversationId)) return
+      update((previous) => ({
+        ...previous,
+        conversations: previous.conversations.filter((conversation) => conversation.id !== conversationId)
+      }))
+      commitDrafts((previous) => {
+        if (!(conversationId in previous)) return previous
+        const next = { ...previous }
+        delete next[conversationId]
+        return next
+      })
+    },
+    [commitDrafts, update]
+  )
+
   // Legacy path for 0.3.0 binaries whose service opens LocalPilot Vision directly.
   const startScreenScan = useCallback(
     (scan: PendingScreenScan): string | null => {
@@ -1349,10 +1380,12 @@ export function useAuraMobile() {
       const id = startConversation('work', 'Screen scan')
       if (!id) return null
       addPendingImages(id, [pendingImageFromScan(scan)])
-      void sendMessage(id)
+      void sendMessage(id).then((sent) => {
+        if (!sent) discardNewConversation(id)
+      })
       return id
     },
-    [addPendingImages, pushToast, sendMessage, startConversation]
+    [addPendingImages, discardNewConversation, pushToast, sendMessage, startConversation]
   )
 
   // 0.4.0+ path: run locally while the native result sheet stays over the current app.
@@ -1375,10 +1408,12 @@ export function useAuraMobile() {
       const id = startConversation('work', 'Screen scan')
       if (!id) return null
       addPendingImages(id, [pendingImageFromScan(scan)])
-      void sendMessage(id, { overlay: true })
+      void sendMessage(id, { overlay: true }).then((sent) => {
+        if (!sent) discardNewConversation(id)
+      })
       return id
     },
-    [addPendingImages, sendMessage, startConversation]
+    [addPendingImages, discardNewConversation, sendMessage, startConversation]
   )
 
   const changePreset = useCallback(
@@ -1580,6 +1615,7 @@ export function useAuraMobile() {
     conversations,
     attachmentMap,
     startConversation,
+    discardNewConversation,
     startScreenScan,
     startScreenOrbScan,
     changePreset,

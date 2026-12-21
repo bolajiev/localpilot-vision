@@ -29,6 +29,7 @@ import {
 } from '../components/ui'
 import { HandoffSheet } from '../components/HandoffSheet'
 import { MessageBubble } from '../components/MessageBubble'
+import { PressableScale, Reveal } from '../components/motion'
 
 const c = colors
 
@@ -310,7 +311,7 @@ export function SessionScreen({
 
         {messages.length === 0 && !runHere ? (
           draft.images.length > 0 ? (
-            <View style={styles.intake}>
+            <Reveal key={draft.images[0]?.id ?? 'intake'} style={styles.intake}>
               <View style={{ gap: spacing.sm }}>
                 {draft.images.map((image) => (
                   <View key={image.id} style={styles.previewCard}>
@@ -364,9 +365,9 @@ export function SessionScreen({
                   disabled={sending || draft.images.length >= 4}
                 />
               </View>
-            </View>
+            </Reveal>
           ) : (
-            <View style={styles.emptyState}>
+            <Reveal key="session-empty" style={styles.emptyState}>
               <View style={styles.emptyRing}>
                 <Icon name="camera-outline" size={30} color={c.text} />
               </View>
@@ -376,59 +377,54 @@ export function SessionScreen({
               <AppText variant="body" tone="secondary" style={styles.emptyCopy}>
                 Take a photo or choose one. Add a question if you want, or leave it blank for a simple answer.
               </AppText>
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel="Take photo"
                 disabled={Boolean(runHere)}
                 onPress={() => void aura.takePhoto(conversationId)}
-                style={({ pressed }) => [
-                  styles.emptyCapture,
-                  pressed && { transform: [{ scale: 0.96 }] },
-                  Boolean(runHere) && { opacity: 0.5 }
-                ]}
+                scaleTo={0.93}
+                style={styles.emptyCapture}
               >
                 <View style={styles.emptyCaptureCircle}>
                   <Icon name="camera-outline" size={32} color={c.onAccent} />
                 </View>
                 <AppText variant="headline">Take photo</AppText>
-              </Pressable>
-              <Pressable
+              </PressableScale>
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel="Choose from library"
                 disabled={Boolean(runHere)}
                 onPress={() => void aura.pickImages(conversationId)}
-                style={({ pressed }) => [
-                  styles.emptyLibrary,
-                  pressed && { opacity: 0.6 },
-                  Boolean(runHere) && { opacity: 0.4 }
-                ]}
+                scaleTo={0.96}
+                style={styles.emptyLibrary}
               >
                 <Icon name="images-outline" size={17} color={c.textMuted} />
                 <AppText variant="calloutStrong" tone="secondary">
                   Choose from library
                 </AppText>
-              </Pressable>
-            </View>
+              </PressableScale>
+            </Reveal>
           )
         ) : null}
 
         {messages.map((message) => (
-          <MessageBubble
-            key={message.id}
-            message={message}
-            attachments={attachmentsFor(message)}
-            signedIn={signedIn}
-            sharingId={sharingId}
-            downloadingId={downloadingId}
-            onCopied={(label) => aura.pushToast('success', label)}
-            onSaveEdit={(target, content) => aura.saveMessageEdit(target, content)}
-            onShareAttachment={handleShareRequest}
-            onDownloadAttachment={(attachment) => void handleDownload(attachment)}
-          />
+          <Reveal key={message.id}>
+            <MessageBubble
+              message={message}
+              attachments={attachmentsFor(message)}
+              signedIn={signedIn}
+              sharingId={sharingId}
+              downloadingId={downloadingId}
+              onCopied={(label) => aura.pushToast('success', label)}
+              onSaveEdit={(target, content) => aura.saveMessageEdit(target, content)}
+              onShareAttachment={handleShareRequest}
+              onDownloadAttachment={(attachment) => void handleDownload(attachment)}
+            />
+          </Reveal>
         ))}
 
         {runHere ? (
-          <View style={styles.processing}>
+          <Reveal key={`run-${runHere.requestId}`} style={styles.processing}>
             {waiting ? (
               <View style={styles.processingStatus}>
                 <ActivityIndicator size="small" color={c.textMuted} />
@@ -456,11 +452,12 @@ export function SessionScreen({
                 Stop
               </AppText>
             </Pressable>
-          </View>
+          </Reveal>
         ) : null}
 
         {errorHere ? (
-          <View style={styles.errorBlock} accessibilityRole="alert">
+          <Reveal>
+            <View style={styles.errorBlock} accessibilityRole="alert">
             <View style={styles.errorHead}>
               <Icon name="alert-circle-outline" size={18} color={c.textMuted} />
               <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
@@ -497,25 +494,23 @@ export function SessionScreen({
                   Dismiss
                 </AppText>
               </Pressable>
+              </View>
             </View>
-          </View>
+          </Reveal>
         ) : null}
 
         {messages.length > 0 && !runHere ? (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Follow up on this image"
             disabled={otherRun || sending}
             onPress={() => setFollowUpOpen(true)}
-            style={({ pressed }) => [
-              styles.followUp,
-              pressed && { opacity: 0.6 },
-              (otherRun || sending) && { opacity: 0.4 }
-            ]}
+            scaleTo={0.97}
+            style={styles.followUp}
           >
             <Icon name="add-outline" size={18} color={c.text} />
             <AppText variant="calloutStrong">Follow up on this image</AppText>
-          </Pressable>
+          </PressableScale>
         ) : null}
       </ScrollView>
 

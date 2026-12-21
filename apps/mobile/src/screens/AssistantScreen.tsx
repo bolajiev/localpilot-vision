@@ -1,9 +1,10 @@
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
 import { colors, radii, spacing } from '../theme'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { Icon } from '../components/icon'
 import { AppText } from '../components/ui'
+import { PressableScale, Reveal } from '../components/motion'
 
 const c = colors
 
@@ -86,41 +87,46 @@ export function AssistantScreen({
       </View>
 
       <View style={styles.captureStage}>
-        <View style={styles.captureHalo}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Take photo"
-            onPress={() => onStartSession('camera')}
-            style={({ pressed }) => [styles.captureButton, pressed && styles.captureButtonPressed]}
-          >
-            <Icon name="camera-outline" size={38} color={c.onAccent} />
-          </Pressable>
-        </View>
+        <Reveal delay={60}>
+          <View style={styles.captureHalo}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="Take photo"
+              onPress={() => onStartSession('camera')}
+              scaleTo={0.92}
+              style={styles.captureButton}
+            >
+              <Icon name="camera-outline" size={38} color={c.onAccent} />
+            </PressableScale>
+          </View>
+        </Reveal>
         <AppText variant="headline" style={styles.captureLabel}>
           Take photo
         </AppText>
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Choose from library"
           hitSlop={8}
           onPress={() => onStartSession('library')}
-          style={({ pressed }) => [styles.secondaryAction, pressed && { opacity: 0.6 }]}
+          scaleTo={0.96}
+          style={styles.secondaryAction}
         >
           <Icon name="images-outline" size={17} color={c.textMuted} />
           <AppText variant="calloutStrong" tone="secondary">
             Choose from library
           </AppText>
-        </Pressable>
+        </PressableScale>
       </View>
 
       <View style={styles.rows}>
         {Platform.OS === 'android' || orbSupported ? (
           <>
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel={`Screen orb${orbActive ? ', on' : ''}`}
               onPress={onOpenScreenOrb}
-              style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+              scaleTo={0.985}
+              style={styles.row}
             >
               <View style={[styles.orbGlyph, orbActive ? styles.orbGlyphActive : null]}>
                 <View style={[styles.orbGlyphRing, orbActive ? styles.orbGlyphRingActive : null]}>
@@ -140,16 +146,17 @@ export function AssistantScreen({
               <AppText variant="calloutStrong" tone={orbActive ? 'primary' : 'secondary'}>
                 {orbActive ? 'On' : orbOverlayPermission ? 'Turn on' : 'Set up'}
               </AppText>
-            </Pressable>
+            </PressableScale>
             <View style={styles.hairline} />
           </>
         ) : null}
 
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={`Desktop link. ${linkText}`}
           onPress={onOpenDevices}
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          scaleTo={0.985}
+          style={styles.row}
         >
           <View style={styles.plainIcon}>
             <Icon name="desktop-outline" size={22} color={c.textMuted} />
@@ -161,7 +168,7 @@ export function AssistantScreen({
           <AppText variant="calloutStrong" tone="secondary">
             {linkAction}
           </AppText>
-        </Pressable>
+        </PressableScale>
       </View>
     </ScrollView>
   )
@@ -210,7 +217,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: c.accent
   },
-  captureButtonPressed: { transform: [{ scale: 0.96 }], opacity: 0.9 },
   captureLabel: { letterSpacing: -0.1, marginTop: spacing.xs },
   secondaryAction: {
     flexDirection: 'row',
@@ -228,7 +234,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
     borderRadius: radii.lg
   },
-  rowPressed: { backgroundColor: c.surface },
   orbGlyph: {
     width: 42,
     height: 42,

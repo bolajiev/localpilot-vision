@@ -133,7 +133,7 @@ describe('Android floating screen orb and screen capture', () => {
     expect(hook).toContain("state: 'complete'")
     expect(hook).toContain("state: 'error'")
     expect(hook).toContain('const overlay = Boolean(options?.overlay)')
-    expect(hook).toContain('void sendMessage(id, { overlay: true })')
+    expect(hook).toContain('sendMessage(id, { overlay: true })')
     // Old 0.3.0/earlier native path still opens the app into a session.
     expect(hook).toContain('startScreenScan')
     const sheet = read(resolve(ROOT, 'src/components/ScreenOrbSheet.tsx'))

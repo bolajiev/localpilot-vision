@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
-import type { CapabilityPreset } from '@aura/schemas'
 import { colors, radii, spacing } from '../theme'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { Icon } from '../components/icon'
@@ -12,7 +11,7 @@ export function WelcomeScreen({
   onStart
 }: {
   aura: AuraMobileController
-  onStart: (preset: CapabilityPreset) => void
+  onStart: () => void
 }) {
   const insets = useSafeAreaInsets()
   return (
@@ -44,7 +43,7 @@ export function WelcomeScreen({
       </View>
 
       <View style={styles.footer}>
-        <AppButton label="Start with a photo" icon="camera-outline" onPress={() => onStart('understand')} />
+        <AppButton label="Start with a photo" icon="camera-outline" onPress={onStart} />
         <View style={styles.privacyRow}>
           <Icon name="lock-closed-outline" size={14} color={c.textFaint} />
           <AppText variant="footnote" style={{ textAlign: 'center' }}>
