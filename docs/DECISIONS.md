@@ -508,3 +508,27 @@ why, the trade-off, and the current verification status.
   (`01a2948c-e54a-7156-8c76-0b26f0085a10`) with manifest HTTP 200 for all four;
   details in `docs/UPDATES.md` / `docs/TEST_PROTOCOL.md`. Physical-device
   testing remains pending hardware.
+
+## D24 — Motion polish and cancelled-capture cleanup (OTA only)
+
+- **Choice:** keep Assistant mounted while the system camera/library is open and
+  only navigate into the session after an image is returned; cancelling leaves
+  the user on Assistant and discards the empty holder session. Added a JS-only
+  motion kit (`components/motion.tsx`): `PressableScale` spring feedback for
+  the capture circles/rows/list items, `ScreenTransition` two-layer
+  fade/slide/push/pop/cross-tab transitions with StrictMode-safe state,
+  `Reveal` for intake/messages/processing content, and a sliding animated active
+  tab pill in `BottomTabs`; all respect Android Reduce Motion. Local storage
+  load sanitization prunes empty conversations (no messages/attachments) and
+  saves the cleaned store; failed orb/screen sends also discard their empty
+  holder.
+- **Why:** user feedback after 0.4.0: transitions felt abrupt (especially
+  tapping the photo icon), and cancelled captures left junk in local data /
+  History. Holding the origin screen until an image arrives removes the blank
+  “New capture” flash and the orphan records.
+- **Trade-off / verification:** no native change and no APK rebuild; JS bundle
+  remains compatible with runtimes 0.1.0–0.4.0. `npm run verify` passes
+  (15 files / 119 tests); RN Web harness re-rendered the screens/tabs with
+  motion values and StrictMode enabled. Published OTA on explicit user request
+  (commit `0a83061`) to all four runtimes; manifest lookup HTTP 200 for all
+  four. Device feel (native frame pacing/physics) remains pending hardware.

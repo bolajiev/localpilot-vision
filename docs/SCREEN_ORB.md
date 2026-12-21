@@ -254,6 +254,12 @@ hairlines, no chat cards) — and applied them without copying any visual assets
   `foregroundServiceType=0x20` (`mediaProjection`) and non-exported
   `ScreenOrbActionReceiver`. Build page:
   <https://expo.dev/accounts/lintonsui/projects/aura/builds/dd11df86-81b2-40df-aebd-b1aac77121b3>.
+- **JS-only motion + History cleanup OTA published** — commit `0a83061`
+  (`Smooth mobile transitions and History data cleanup`), no APK rebuild:
+  runtime `0.1.0` `01a298a2-2d66-7d60-a328-abd865051dc8`, `0.2.0`
+  `01a298a4-9dec-75c8-ac96-191fd559c871`, `0.3.0`
+  `01a298a7-0b20-7fe5-b03a-b71cc2117929`, `0.4.0`
+  `01a298a9-744f-7b20-808d-46fda82bc92d`; all four manifests HTTP 200.
 - **Quadruple-runtime OTA published** — commit `d1333b4`, message “Screen orb
   on-screen answer sheet and cardless mobile UI”, branch `preview`, platform
   Android:

@@ -286,6 +286,27 @@ Executed after these changes:
 
 Using the supplied Expo token (`lintonsui`, never committed):
 
+- **Motion + History-data cleanup OTA published (no APK rebuild)** — commit
+  `0a83061` (`Smooth mobile transitions and History data cleanup`), branch
+  `preview`, platform Android, via `scripts/publish-ota.mjs` (exit 0):
+  - runtime `0.1.0`: Android update `01a298a2-2d66-7d60-a328-abd865051dc8`,
+    group `e8eec54c-6918-483a-9a53-833ea112b8be`, manifest
+    <https://u.expo.dev/update/01a298a2-2d66-7d60-a328-abd865051dc8>.
+  - runtime `0.2.0`: Android update `01a298a4-9dec-75c8-ac96-191fd559c871`,
+    group `9072ec7e-3715-41cd-ab38-d73461120d8c`, manifest
+    <https://u.expo.dev/update/01a298a4-9dec-75c8-ac96-191fd559c871>.
+  - runtime `0.3.0`: Android update `01a298a7-0b20-7fe5-b03a-b71cc2117929`,
+    group `07ecfc97-81e0-4e06-a3f7-b33412ce9e55`, manifest
+    <https://u.expo.dev/update/01a298a7-0b20-7fe5-b03a-b71cc2117929>.
+  - runtime `0.4.0`: Android update `01a298a9-744f-7b20-808d-46fda82bc92d`,
+    group `d3f5abbc-413e-4933-b682-991a552ec936`, manifest
+    <https://u.expo.dev/update/01a298a9-744f-7b20-808d-46fda82bc92d>.
+  - Manifest lookup returned HTTP 200 with matching `expo-update-id` for all
+    four runtimes; all report app name `LocalPilot Vision`, branch `preview`.
+    JS-only release — no new APK/EAS Build was run. Includes spring press
+    feedback, smooth tab/session screen transitions, reduced-motion support,
+    no blank capture screen on camera/library cancel, and pruning of empty
+    cancelled-capture records from local storage/History.
 - **Preview APK 0.4.0 (Screen orb on-screen result sheet + mobile UI pass)
   FINISHED** — build `dd11df86-81b2-40df-aebd-b1aac77121b3`, versionName `0.4.0`,
   versionCode `4`, runtime `0.4.0`, profile `preview`, started
