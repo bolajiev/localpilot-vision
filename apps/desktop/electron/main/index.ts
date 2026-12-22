@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, globalShortcut, screen, shell } from 'electron'
+import { app, BrowserWindow, Menu, Tray, globalShortcut, nativeImage, shell } from 'electron'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -6,73 +6,116 @@ import dotenv from 'dotenv'
 import { loadAppConfig, repositoryRoot, resolveModelId } from './config'
 import { registerIpcHandlers } from './ipc'
 import { ModelManager } from './model-manager'
+import { QUICK_SHORTCUT, QuickAssistant } from './quick-assistant'
 import { SessionStore } from './session-store'
 import { LocalStore, ensureDir, tempDir } from './store'
+import { TRAY_ICON_PNG_BASE64 } from './tray-icon'
 import { UpdateManager } from './update-manager'
 import { VisionEngine } from './vision-engine'
-import type { WindowMode, WindowModeState } from '../shared/ipc'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const preloadPath = join(here, 'preload.cjs')
 
 let mainWindow: BrowserWindow | null = null
+let tray: Tray | null = null
+let trayAvailable = false
+let trayMenuOrbEnabled: boolean | null = null
+let quickAssistant: QuickAssistant | null = null
 let engine: VisionEngine | null = null
 let isQuitting = false
-let windowMode: WindowMode = 'expanded'
-let expandedBounds = { x: 100, y: 100, width: 1360, height: 880 }
 
-function getWindowModeState(win: BrowserWindow | null): WindowModeState {
-  if (!win || win.isDestroyed()) {
-    return { mode: windowMode, alwaysOnTop: false, width: expandedBounds.width, height: expandedBounds.height }
-  }
-  const bounds = win.getBounds()
-  return { mode: windowMode, alwaysOnTop: win.isAlwaysOnTop(), width: bounds.width, height: bounds.height }
-}
-
-function applyWindowMode(win: BrowserWindow, mode: WindowMode): WindowModeState {
-  if (win.isDestroyed()) return getWindowModeState(null)
-  if (mode === windowMode) return getWindowModeState(win)
-  if (mode === 'compact') {
-    expandedBounds = win.getBounds()
-    const display = screen.getDisplayMatching(win.getBounds())
-    const area = display.workArea
-    const width = Math.min(430, Math.max(360, area.width - 32))
-    const height = Math.min(680, Math.max(520, area.height - 32))
-    win.setMinimumSize(360, 520)
-    win.setBounds({
-      x: area.x + area.width - width - 20,
-      y: area.y + 20,
-      width,
-      height
-    })
-    win.setAlwaysOnTop(true, 'floating')
-  } else {
-    win.setAlwaysOnTop(false)
-    win.setMinimumSize(1000, 660)
-    win.setBounds(expandedBounds)
-  }
-  windowMode = mode
-  const state = getWindowModeState(win)
-  broadcast('window:mode', state)
-  return state
-}
-
-function toggleWindowMode(): void {
-  if (!mainWindow || mainWindow.isDestroyed()) return
-  applyWindowMode(mainWindow, windowMode === 'compact' ? 'expanded' : 'compact')
-  if (mainWindow.isMinimized()) mainWindow.restore()
-  mainWindow.show()
-  mainWindow.focus()
-}
-
-function broadcast(channel: string, payload: unknown): void {
-  if (!mainWindow || mainWindow.isDestroyed()) return
-  const contents = mainWindow.webContents
-  if (contents.isDestroyed()) return
+function sendToWindow(win: BrowserWindow | null, channel: string, payload: unknown): void {
+  if (!win || win.isDestroyed()) return
+  const contents = win.webContents
+  if (contents.isDestroyed() || contents.isLoadingMainFrame()) return
   contents.send(channel, payload)
 }
 
-function createWindow(): BrowserWindow {
+function sendToMain(channel: string, payload: unknown): void {
+  sendToWindow(mainWindow, channel, payload)
+}
+
+function sendToPopup(channel: string, payload: unknown): void {
+  sendToWindow(quickAssistant?.getPopupWindow() ?? null, channel, payload)
+}
+
+/** Runtime/model events go to the workspace and the floating answer card. */
+function broadcast(channel: string, payload: unknown): void {
+  sendToMain(channel, payload)
+  sendToPopup(channel, payload)
+}
+
+function shortcutLabel(): string {
+  return process.platform === 'darwin' ? 'Cmd+Shift+Space' : 'Ctrl+Shift+Space'
+}
+
+function showMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  if (quickAssistant?.getState().popupVisible) void quickAssistant.collapse()
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+  quickAssistant?.syncMainWindowState()
+}
+
+function refreshTrayMenu(): void {
+  if (!tray) return
+  const orbEnabled = quickAssistant?.getState().orbEnabled ?? true
+  if (trayMenuOrbEnabled === orbEnabled) return
+  trayMenuOrbEnabled = orbEnabled
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      {
+        label: `Quick scan (${shortcutLabel()})`,
+        click: () => {
+          void quickAssistant?.triggerScan()
+        }
+      },
+      { label: 'Show LocalPilot Vision', click: () => showMainWindow() },
+      { type: 'separator' },
+      {
+        label: 'Floating scan orb',
+        type: 'checkbox',
+        checked: orbEnabled,
+        click: (item) => {
+          quickAssistant?.setOrbEnabled(item.checked)
+        }
+      },
+      { type: 'separator' },
+      { label: 'Quit LocalPilot Vision', click: () => app.quit() }
+    ])
+  )
+}
+
+function createTray(): void {
+  try {
+    const icon = nativeImage.createFromBuffer(Buffer.from(TRAY_ICON_PNG_BASE64, 'base64'))
+    if (process.platform === 'darwin') icon.setTemplateImage(true)
+    tray = new Tray(icon)
+    tray.setToolTip('LocalPilot Vision — quick screen scan')
+    tray.on('click', () => showMainWindow())
+    tray.on('double-click', () => showMainWindow())
+    trayAvailable = true
+    refreshTrayMenu()
+  } catch {
+    trayAvailable = false
+    tray = null
+  }
+}
+
+function loadSurface(win: BrowserWindow, surface: 'orb' | 'popup'): void {
+  const devServer = process.env.VITE_DEV_SERVER_URL
+  if (devServer) {
+    const url = new URL(devServer)
+    url.searchParams.set('surface', surface)
+    void win.loadURL(url.toString())
+  } else {
+    const indexFile = join(app.getAppPath(), 'dist', 'index.html')
+    void win.loadFile(indexFile, { query: { surface } })
+  }
+}
+
+function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1360,
     height: 880,
@@ -93,8 +136,35 @@ function createWindow(): BrowserWindow {
   })
 
   win.once('ready-to-show', () => {
-    if (windowMode === 'expanded') expandedBounds = win.getBounds()
     win.show()
+    win.focus()
+    quickAssistant?.syncMainWindowState()
+  })
+
+  win.on('close', (event) => {
+    if (isQuitting) return
+    event.preventDefault()
+    win.hide()
+    quickAssistant?.syncMainWindowState()
+  })
+
+  const syncOrb = () => quickAssistant?.syncMainWindowState()
+  win.on('focus', () => {
+    if (quickAssistant?.getState().popupVisible) void quickAssistant.collapse()
+    syncOrb()
+  })
+  win.on('blur', syncOrb)
+  win.on('show', syncOrb)
+  win.on('hide', syncOrb)
+  win.on('minimize', syncOrb)
+  win.on('restore', syncOrb)
+
+  win.webContents.on('did-start-loading', () => {
+    quickAssistant?.setAppReady(false)
+  })
+
+  win.webContents.on('render-process-gone', () => {
+    quickAssistant?.setAppReady(false)
   })
 
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -133,7 +203,19 @@ function configureMenu(): void {
   const isDev = !app.isPackaged && Boolean(process.env.VITE_DEV_SERVER_URL)
   const template: Electron.MenuItemConstructorOptions[] = [
     ...(process.platform === 'darwin'
-      ? [{ label: app.name, submenu: [{ role: 'about' as const }, { type: 'separator' as const }, { role: 'hide' as const }, { role: 'hideOthers' as const }, { type: 'separator' as const }, { role: 'quit' as const }] }]
+      ? [
+          {
+            label: app.name,
+            submenu: [
+              { role: 'about' as const },
+              { type: 'separator' as const },
+              { role: 'hide' as const },
+              { role: 'hideOthers' as const },
+              { type: 'separator' as const },
+              { role: 'quit' as const }
+            ]
+          }
+        ]
       : []),
     {
       label: 'File',
@@ -141,7 +223,13 @@ function configureMenu(): void {
         {
           label: 'New Conversation',
           accelerator: 'CmdOrCtrl+N',
-          click: () => broadcast('menu:new-conversation', null)
+          click: () => sendToMain('menu:new-conversation', null)
+        },
+        {
+          label: `Quick screen scan (${shortcutLabel()})`,
+          click: () => {
+            void quickAssistant?.triggerScan()
+          }
         },
         { type: 'separator' },
         process.platform === 'darwin' ? { role: 'close' } : { role: 'quit' }
@@ -162,11 +250,6 @@ function configureMenu(): void {
     {
       label: 'View',
       submenu: [
-        {
-          label: 'Toggle Compact Assistant',
-          click: () => toggleWindowMode()
-        },
-        { type: 'separator' },
         { role: 'reload' },
         ...(isDev ? [{ role: 'toggleDevTools' as const }] : []),
         { type: 'separator' },
@@ -223,6 +306,29 @@ async function start(): Promise<void> {
     broadcast
   })
 
+  const assistant = new QuickAssistant({
+    preloadPath,
+    prefsFile: join(app.getPath('userData'), 'orb-prefs.json'),
+    loadSurface,
+    getMainWindow: () => mainWindow,
+    isTrayAvailable: () => trayAvailable,
+    isEngineBusy: () => engine?.isBusy() ?? false,
+    cancelEngine: () => engine?.cancel(),
+    showMainWindow,
+    onState: (state) => {
+      sendToMain('quick:state', state)
+      refreshTrayMenu()
+    },
+    onOverlay: (state) => {
+      sendToPopup('quick:overlay', state)
+    },
+    onScanCaptured: (payload) => sendToMain('quick:scan-captured', payload),
+    onFollowUp: (payload) => sendToMain('quick:follow-up', payload),
+    onRetry: (payload) => sendToMain('quick:retry-request', payload),
+    onOpenConversation: (payload) => sendToMain('quick:open-conversation', payload)
+  })
+  quickAssistant = assistant
+
   registerIpcHandlers({
     getConfig: buildConfig,
     vision: engine,
@@ -230,22 +336,40 @@ async function start(): Promise<void> {
     session: sessionStore,
     models: modelManager,
     updates,
-    windowMode: {
-      getState: () => getWindowModeState(mainWindow),
-      setMode: (mode) => {
-        if (!mainWindow || mainWindow.isDestroyed()) return getWindowModeState(null)
-        return applyWindowMode(mainWindow, mode)
-      }
+    quick: {
+      getState: () => assistant.getState(),
+      getOverlay: () => assistant.getOverlay(),
+      triggerScan: () => assistant.triggerScan(),
+      collapse: () => assistant.collapse(),
+      retry: () => assistant.retry(),
+      ask: (question) => assistant.ask(question),
+      openInApp: () => assistant.openInApp(),
+      copy: (text) => assistant.copy(text),
+      resizePopup: (height) => assistant.resizePopup(height),
+      setOrbEnabled: (enabled) => assistant.setOrbEnabled(enabled),
+      beginOrbDrag: () => assistant.beginOrbDrag(),
+      endOrbDrag: () => assistant.endOrbDrag(),
+      updateOverlay: (patch) => assistant.updateOverlay(patch),
+      claimScan: (scanId) => assistant.claimScan(scanId),
+      setAppReady: (ready) => assistant.setAppReady(ready)
     }
   })
 
   configureMenu()
-  mainWindow = createWindow()
+  mainWindow = createMainWindow()
+  assistant.createWindows()
+  createTray()
+
+  let shortcutRegistered = false
   try {
-    globalShortcut.register('CommandOrControl+Shift+Space', () => toggleWindowMode())
+    shortcutRegistered = globalShortcut.register(QUICK_SHORTCUT, () => {
+      void quickAssistant?.triggerScan()
+    })
   } catch {
-    // Global shortcut is optional; the in-app compact button always works.
+    shortcutRegistered = false
   }
+  assistant.setShortcutInfo(shortcutRegistered)
+  assistant.syncMainWindowState()
   updates.scheduleAutoCheck()
 }
 
@@ -254,18 +378,15 @@ if (!gotLock) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore()
-      mainWindow.focus()
-    }
+    showMainWindow()
   })
 
   void app.whenReady().then(start)
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0 && engine) {
-      mainWindow = createWindow()
-    }
+    if (!engine) return
+    if (mainWindow && !mainWindow.isDestroyed()) showMainWindow()
+    else if (BrowserWindow.getAllWindows().length === 0) mainWindow = createMainWindow()
   })
 
   app.on('window-all-closed', () => {
@@ -273,6 +394,9 @@ if (!gotLock) {
   })
 
   app.on('will-quit', () => {
+    quickAssistant?.dispose()
+    tray?.destroy()
+    tray = null
     globalShortcut.unregisterAll()
   })
 

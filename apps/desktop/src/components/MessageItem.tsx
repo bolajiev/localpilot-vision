@@ -92,48 +92,44 @@ export function MessageItem({
 
   return (
     <article
-      className={`message ${isAssistant ? 'message-assistant' : 'message-user'}`}
+      className={`lp-msg ${isAssistant ? 'lp-msg-assistant' : 'lp-msg-user'}`}
       aria-label={isAssistant ? 'LocalPilot Vision answer' : 'Your instruction'}
     >
-      <header className="message-head">
+      <header className="lp-msg-head">
         {isAssistant ? (
-          <span className="avatar avatar-assistant" aria-hidden="true">
-            <Icon name="aura" size={15} />
-          </span>
-        ) : null}
-        <span className="message-author">{isAssistant ? 'LocalPilot Vision' : 'You'}</span>
-        {isAssistant && message.modelId ? (
           <>
-            <span className="badge badge-local">
-              <span className="badge-dot" aria-hidden="true" />
-              Local
+            <span className="lp-msg-mark" aria-hidden="true">
+              <Icon name="aura" size={15} />
             </span>
-            <span className="meta-chip">{message.modelId}</span>
+            <span className="lp-msg-author">LocalPilot Vision</span>
+            {message.modelId ? <span className="lp-msg-meta">{message.modelId}</span> : null}
+            {typeof message.durationMs === 'number' ? (
+              <span className="lp-msg-meta" title="Time spent analysing locally">
+                {formatDuration(message.durationMs)}
+              </span>
+            ) : null}
+            {wasEdited ? <span className="lp-msg-edited">Edited · original kept</span> : null}
           </>
-        ) : null}
-        {isAssistant && typeof message.durationMs === 'number' ? (
-          <span className="meta-chip" title="Time spent analysing locally">
-            {formatDuration(message.durationMs)}
-          </span>
-        ) : null}
-        {wasEdited ? <span className="badge badge-edited">Edited · original kept</span> : null}
-        <time className="message-time" dateTime={message.createdAt} title={new Date(message.createdAt).toLocaleString()}>
+        ) : (
+          <span className="lp-msg-kicker">Instruction</span>
+        )}
+        <time className="lp-msg-time" dateTime={message.createdAt} title={new Date(message.createdAt).toLocaleString()}>
           {formatClock(message.createdAt)}
         </time>
       </header>
 
       {!isAssistant && attachmentIds.length > 0 ? (
-        <div className="attachment-grid">
+        <div className="lp-attachments">
           {attachmentIds.map((id) => {
             const attachment = attachmentMap[id]
             if (!attachment) {
               return (
-                <div key={id} className="attachment-card attachment-placeholder">
-                  <Icon name="image" size={20} />
-                  <div>
+                <div key={id} className="lp-attachment-note">
+                  <Icon name="image" size={18} />
+                  <span>
                     <strong>Image not on this device</strong>
-                    <span>It stays on the device that added it unless that device shares it.</span>
-                  </div>
+                    It stays on the device that added it unless that device shares it.
+                  </span>
                 </div>
               )
             }
@@ -141,25 +137,25 @@ export function MessageItem({
             if (attachment.localUri) {
               if (url === undefined) {
                 return (
-                  <div key={id} className="attachment-card attachment-placeholder">
-                    <Icon name="image" size={20} />
+                  <div key={id} className="lp-attachment-note">
+                    <Icon name="image" size={18} />
                     <span>Loading image preview…</span>
                   </div>
                 )
               }
               if (url === '') {
                 return (
-                  <div key={id} className="attachment-card attachment-placeholder">
-                    <Icon name="alert" size={20} />
-                    <div>
+                  <div key={id} className="lp-attachment-note">
+                    <Icon name="alert" size={18} />
+                    <span>
                       <strong>Image file is missing</strong>
-                      <span>{attachment.filename}</span>
-                    </div>
+                      {attachment.filename}
+                    </span>
                   </div>
                 )
               }
               return (
-                <figure key={id} className="attachment-figure">
+                <figure key={id} className="lp-attachment">
                   <img
                     src={url}
                     alt={`Attached image: ${attachment.filename}`}
@@ -167,18 +163,18 @@ export function MessageItem({
                     draggable={false}
                   />
                   <figcaption>
-                    <span className="attachment-name" title={attachment.filename}>
+                    <span className="lp-attachment-name" title={attachment.filename}>
                       {attachment.filename}
                     </span>
-                    <span className="attachment-meta">{formatBytes(attachment.fileSize)}</span>
+                    <span className="lp-attachment-meta">{formatBytes(attachment.fileSize)}</span>
                     {attachment.sharedAcrossDevices ? (
-                      <span className="badge badge-cloud">
+                      <span className="lp-attachment-shared">
                         <Icon name="cloud" size={12} /> Shared
                       </span>
                     ) : (
                       <button
                         type="button"
-                        className="btn btn-quiet btn-tiny"
+                        className="lp-text-action"
                         onClick={() => onShareAttachment(attachment)}
                         disabled={sharingId === attachment.id}
                       >
@@ -192,20 +188,16 @@ export function MessageItem({
             }
             if (attachment.sharedAcrossDevices && attachment.storagePath) {
               return (
-                <div key={id} className="attachment-card attachment-shared">
-                  <span className="attachment-shared-icon" aria-hidden="true">
-                    <Icon name="download" size={19} />
-                  </span>
-                  <div className="attachment-shared-text">
+                <div key={id} className="lp-attachment-note lp-attachment-remote">
+                  <Icon name="download" size={18} />
+                  <span>
                     <strong>{attachment.filename}</strong>
-                    <span>
-                      Shared from another device · {formatBytes(attachment.fileSize)}. Not downloaded
-                      to this computer yet.
-                    </span>
-                  </div>
+                    Shared from another device · {formatBytes(attachment.fileSize)}. Not downloaded to this computer
+                    yet.
+                  </span>
                   <button
                     type="button"
-                    className="btn btn-secondary btn-small"
+                    className="lp-quiet-btn"
                     onClick={() => onDownloadAttachment(attachment)}
                     disabled={downloadingId === attachment.id}
                   >
@@ -215,14 +207,12 @@ export function MessageItem({
               )
             }
             return (
-              <div key={id} className="attachment-card attachment-placeholder">
+              <div key={id} className="lp-attachment-note">
                 <Icon name="lock" size={18} />
-                <div>
+                <span>
                   <strong>{attachment.filename}</strong>
-                  <span>
-                    Image stays on the device that added it. Share it from that device to open it here.
-                  </span>
-                </div>
+                  Image stays on the device that added it. Share it from that device to open it here.
+                </span>
               </div>
             )
           })}
@@ -230,7 +220,7 @@ export function MessageItem({
       ) : null}
 
       {editing ? (
-        <div className="edit-box">
+        <div className="lp-edit-box">
           <label htmlFor={`edit-${message.id}`} className="sr-only">
             Edit answer text
           </label>
@@ -241,17 +231,17 @@ export function MessageItem({
             rows={Math.min(12, Math.max(4, draft.split('\n').length + 1))}
             autoFocus
           />
-          <p className="edit-note">
-            Editing changes the text on this device now. The original model output stays attached to
-            this message for review.
+          <p className="lp-edit-note">
+            Editing changes the text on this device now. The original model output stays attached to this
+            message for review.
           </p>
-          <div className="edit-actions">
-            <button type="button" className="btn btn-ghost btn-small" onClick={() => setEditing(false)}>
+          <div className="lp-edit-actions">
+            <button type="button" className="lp-quiet-btn" onClick={() => setEditing(false)}>
               Cancel
             </button>
             <button
               type="button"
-              className="btn btn-primary btn-small"
+              className="lp-solid-btn"
               onClick={saveEdit}
               disabled={!draft.trim() || draft.trim() === message.content}
             >
@@ -259,37 +249,39 @@ export function MessageItem({
             </button>
           </div>
         </div>
+      ) : isAssistant ? (
+        <div className="lp-answer-text">{message.content}</div>
       ) : (
-        <div className="message-text">{message.content}</div>
+        <div className="lp-instruction-text">{message.content}</div>
       )}
 
       {wasEdited ? (
-        <div className="original-block">
+        <div className="lp-original">
           <button
             type="button"
-            className="link-btn"
+            className="lp-link-btn"
             aria-expanded={showOriginal}
             onClick={() => setShowOriginal((value) => !value)}
           >
             <Icon name="eye" size={14} />
             {showOriginal ? 'Hide original model output' : 'View original model output'}
           </button>
-          {showOriginal ? <pre className="original-text">{message.originalContent}</pre> : null}
+          {showOriginal ? <pre className="lp-original-text">{message.originalContent}</pre> : null}
         </div>
       ) : null}
 
       {isAssistant && commands.length > 0 && !editing ? (
-        <div className="command-box" aria-label="Suggested commands">
-          <div className="command-box-head">
+        <div className="lp-command" aria-label="Suggested commands">
+          <div className="lp-command-head">
             <Icon name="terminal" size={15} />
             <span>Suggested command · copied only, never run</span>
           </div>
           {commands.map((command, index) => (
-            <div key={`${command}-${index}`} className="command-row">
+            <div key={`${command}-${index}`} className="lp-command-row">
               <code>{command}</code>
               <button
                 type="button"
-                className="btn btn-secondary btn-tiny"
+                className="lp-quiet-btn lp-quiet-small"
                 onClick={() => requestCopyCommand(command)}
               >
                 <Icon name="copy" size={13} />
@@ -301,18 +293,18 @@ export function MessageItem({
       ) : null}
 
       {isAssistant && !editing ? (
-        <footer className="message-actions">
-          <button type="button" className="action-btn" onClick={requestCopy}>
+        <footer className="lp-msg-actions">
+          <button type="button" className="lp-text-action" onClick={requestCopy}>
             <Icon name="copy" size={14} /> Copy
           </button>
-          <button type="button" className="action-btn" onClick={requestNote}>
+          <button type="button" className="lp-text-action" onClick={requestNote}>
             <Icon name="note" size={14} /> Save note
           </button>
-          <button type="button" className="action-btn" onClick={startEditing}>
+          <button type="button" className="lp-text-action" onClick={startEditing}>
             <Icon name="pencil" size={14} /> Edit answer
           </button>
           {wasEdited ? (
-            <span className="edited-note">
+            <span className="lp-msg-note">
               Original preserved{message.editedAt ? ` · ${formatClock(message.editedAt)}` : ''}
             </span>
           ) : null}

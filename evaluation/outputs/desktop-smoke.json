@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-20T12:47:39.435Z",
-  "startedAt": "2026-12-20T12:47:20.054Z",
+  "generatedAt": "2026-12-22T01:42:59.524Z",
+  "startedAt": "2026-12-22T01:42:17.858Z",
   "ok": true,
   "mode": "electron-playwright (xvfb or display)",
   "environment": {
@@ -14,10 +14,12 @@
   },
   "checks": [
     {
-      "name": "renderer loads the LocalPilot Vision Control Centre",
+      "name": "renderer loads the LocalPilot Vision quick-scan Assistant",
       "ok": true,
       "detail": {
-        "title": "LocalPilot Vision"
+        "title": "LocalPilot Vision",
+        "appReady": true,
+        "shortcut": "Ctrl+Shift+Space"
       }
     },
     {
@@ -32,12 +34,35 @@
           "getConfig",
           "models",
           "onMenuNewConversation",
+          "quick",
           "safe",
           "session",
           "store",
           "updates",
-          "vision",
-          "windowMode"
+          "vision"
+        ],
+        "quickKeys": [
+          "ask",
+          "beginOrbDrag",
+          "claimScan",
+          "collapse",
+          "copy",
+          "endOrbDrag",
+          "getOverlay",
+          "getState",
+          "onFollowUp",
+          "onOpenConversation",
+          "onOverlay",
+          "onRetry",
+          "onScan",
+          "onState",
+          "openInApp",
+          "resizePopup",
+          "retry",
+          "scan",
+          "setOrbEnabled",
+          "setReady",
+          "updateOverlay"
         ],
         "requireType": "undefined",
         "processType": "undefined",
@@ -97,7 +122,7 @@
       "name": "explicit safe actions write only a note inside app data and reject multiline commands",
       "ok": true,
       "detail": {
-        "notePath": "<userData>/notes/Smoke-Note-2026-12-20T12-47-25-644Z.md",
+        "notePath": "<userData>/notes/Smoke-Note-2026-12-22T01-42-29-052Z.md",
         "noteMode": "0600",
         "multilineCommandCode": "VALIDATION_FAILED"
       }
@@ -113,15 +138,45 @@
       }
     },
     {
-      "name": "compact assistant resizes the Electron window and restores the expanded workspace",
+      "name": "floating orb window appears over other apps with shortcut and tray state",
       "ok": true,
       "detail": {
-        "compact": "430x680",
-        "expanded": "1360x880"
+        "orbBounds": {
+          "x": 1832,
+          "y": 992,
+          "width": 64,
+          "height": 64
+        },
+        "alwaysOnTop": true,
+        "shortcutRegistered": true,
+        "trayAvailable": true
       }
     },
     {
-      "name": "local store persists conversations and History renders the transcript as a secondary view",
+      "name": "orb capture attempt opens the floating popup and Escape collapses back to the orb",
+      "ok": true,
+      "detail": {
+        "popupBounds": {
+          "x": 1384,
+          "y": 818,
+          "width": 436,
+          "height": 238
+        },
+        "alwaysOnTop": true,
+        "collapsedOrbVisible": true,
+        "junkSessions": 0
+      }
+    },
+    {
+      "name": "successful quick capture cancelled before inference leaves no empty session",
+      "ok": true,
+      "detail": {
+        "modelStillUnloaded": true,
+        "junkSessions": 0
+      }
+    },
+    {
+      "name": "main window returns and local store persists conversations and History renders the session",
       "ok": true,
       "detail": {
         "storedFile": "aura-store.json",
@@ -130,10 +185,11 @@
       }
     },
     {
-      "name": "Control Centre presents the latest result with structured request and output hierarchy",
+      "name": "Assistant result is open and cardless with follow-up revealed on demand",
       "ok": true,
       "detail": {
-        "resultView": "structured"
+        "resultView": "open-session",
+        "permanentComposer": false
       }
     },
     {
@@ -144,10 +200,10 @@
       }
     },
     {
-      "name": "New task returns to the Control Centre",
+      "name": "New capture returns to the Assistant home",
       "ok": true,
       "detail": {
-        "view": "control"
+        "view": "assistant-home"
       }
     },
     {
@@ -158,7 +214,7 @@
       }
     },
     {
-      "name": "light theme switches to the monochrome paper palette and back",
+      "name": "light theme switches to the monochrome paper palette and syncs the popup theme",
       "ok": true,
       "detail": {
         "lightPalette": {
@@ -167,7 +223,16 @@
           "accent": "#0d0d0d",
           "text": "#0b0b0b"
         },
+        "overlayTheme": "light",
         "restoredTheme": "dark"
+      }
+    },
+    {
+      "name": "closing the main window hides to tray and brings the floating orb back",
+      "ok": true,
+      "detail": {
+        "keptInTray": true,
+        "orbVisible": true
       }
     },
     {
@@ -175,15 +240,17 @@
       "ok": true,
       "detail": {
         "pageErrors": 0,
-        "consoleErrors": 0
+        "consoleErrors": 0,
+        "windows": 3
       }
     }
   ],
   "screenshots": {
     "control": "evaluation/outputs/desktop-control.png",
-    "history": "evaluation/outputs/desktop-history.png",
     "result": "evaluation/outputs/desktop-result.png",
-    "compact": "evaluation/outputs/desktop-compact.png",
+    "history": "evaluation/outputs/desktop-history.png",
+    "orb": "evaluation/outputs/desktop-orb.png",
+    "popup": "evaluation/outputs/desktop-popup.png",
     "settings": "evaluation/outputs/desktop-settings.png",
     "light": "evaluation/outputs/desktop-light.png"
   }

@@ -4,14 +4,18 @@ import { AuraError, isAuraError } from '@aura/core'
 import type {
   IpcErrorEnvelope,
   LocalStoreData,
+  QuickOverlayState,
+  QuickOverlayUpdate,
+  QuickUiState,
   StoredSession
 } from '../shared/ipc'
-import type { AppConfig, WindowMode, WindowModeState } from '../shared/ipc'
-import { discardCaptureFile, listCaptureSources, observeScreen, saveCaptureSource } from './capture'
+import type { AppConfig } from '../shared/ipc'
+import { discardCaptureFile, listCaptureSources, observeScreen, resetCaptureCache, saveCaptureSource } from './capture'
 import {
   authorizeStoreAttachments,
   deleteLocalAttachments,
   discardTempFile,
+  persistCapture,
   persistImage,
   pickImageFile,
   readImageAsDataUrl,
@@ -36,9 +40,22 @@ interface IpcDependencies {
   session: SessionStore
   models: ModelManager
   updates: UpdateManager
-  windowMode: {
-    getState: () => WindowModeState
-    setMode: (mode: WindowMode) => WindowModeState
+  quick: {
+    getState: () => QuickUiState
+    getOverlay: () => QuickOverlayState
+    triggerScan: () => Promise<QuickUiState>
+    collapse: () => Promise<QuickUiState>
+    retry: () => void
+    ask: (question: string) => void
+    openInApp: () => void
+    copy: (text: string) => void
+    resizePopup: (height: number) => void
+    setOrbEnabled: (enabled: boolean) => QuickUiState
+    beginOrbDrag: () => void
+    endOrbDrag: () => void
+    updateOverlay: (patch: QuickOverlayUpdate) => void
+    claimScan: (scanId: string) => boolean
+    setAppReady: (ready: boolean) => void
   }
 }
 
@@ -81,7 +98,7 @@ function asString(value: unknown, label: string): string {
 }
 
 export function registerIpcHandlers(deps: IpcDependencies): void {
-  const { getConfig, vision, store, session, models, updates, windowMode } = deps
+  const { getConfig, vision, store, session, models, updates, quick } = deps
 
   register('app:get-config', () => getConfig())
 
@@ -119,18 +136,77 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     discardCaptureFile(asString(path, 'Path'))
   })
 
-  register('window:get-mode', () => windowMode.getState())
-  register('window:set-mode', (mode) => {
-    if (mode !== 'expanded' && mode !== 'compact') {
-      throw new AuraError('VALIDATION_FAILED', 'Invalid window mode', 'That window layout is not available.')
+  register('quick:get-state', () => quick.getState())
+  register('quick:get-overlay', () => quick.getOverlay())
+  register('quick:scan', () => quick.triggerScan())
+  register('quick:collapse', () => quick.collapse())
+  register('quick:retry', () => {
+    quick.retry()
+  })
+  register('quick:ask', (question) => {
+    quick.ask(asString(question, 'Question'))
+  })
+  register('quick:open-in-app', () => {
+    quick.openInApp()
+  })
+  register('quick:copy', (text) => {
+    quick.copy(asString(text, 'Text'))
+  })
+  register('quick:resize-popup', (height) => {
+    if (typeof height !== 'number' || !Number.isFinite(height) || height <= 0 || height > 4000) {
+      throw new AuraError('VALIDATION_FAILED', 'Invalid popup height', 'The result window could not be sized.')
     }
-    return windowMode.setMode(mode)
+    quick.resizePopup(height)
+  })
+  register('quick:set-orb-enabled', (enabled) => {
+    if (typeof enabled !== 'boolean') {
+      throw new AuraError('VALIDATION_FAILED', 'Invalid orb state', 'The floating orb could not be updated.')
+    }
+    return quick.setOrbEnabled(enabled)
+  })
+  register('quick:orb-drag-start', () => {
+    quick.beginOrbDrag()
+  })
+  register('quick:orb-drag-end', () => {
+    quick.endOrbDrag()
+  })
+  register('quick:update-overlay', (patch) => {
+    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+      throw new AuraError('VALIDATION_FAILED', 'Invalid overlay state', 'The screen result could not be updated.')
+    }
+    const candidate = patch as Record<string, unknown>
+    const allowed: QuickOverlayUpdate = {}
+    if ('phase' in candidate) allowed.phase = candidate.phase as QuickOverlayUpdate['phase']
+    if ('question' in candidate) allowed.question = typeof candidate.question === 'string' ? candidate.question : null
+    if ('text' in candidate) allowed.text = typeof candidate.text === 'string' ? candidate.text : ''
+    if ('error' in candidate) allowed.error = typeof candidate.error === 'string' ? candidate.error : null
+    if ('errorCode' in candidate)
+      allowed.errorCode = typeof candidate.errorCode === 'string' ? candidate.errorCode : null
+    if ('conversationId' in candidate)
+      allowed.conversationId = typeof candidate.conversationId === 'string' ? candidate.conversationId : null
+    if ('requestId' in candidate)
+      allowed.requestId = typeof candidate.requestId === 'string' ? candidate.requestId : null
+    if ('modelId' in candidate) allowed.modelId = typeof candidate.modelId === 'string' ? candidate.modelId : null
+    if ('durationMs' in candidate)
+      allowed.durationMs = typeof candidate.durationMs === 'number' ? candidate.durationMs : null
+    if ('startedAt' in candidate)
+      allowed.startedAt = typeof candidate.startedAt === 'number' ? candidate.startedAt : null
+    if ('theme' in candidate)
+      allowed.theme = candidate.theme === 'light' ? 'light' : candidate.theme === 'dark' ? 'dark' : undefined
+    quick.updateOverlay(allowed)
+  })
+  register('quick:claim-scan', (scanId) => quick.claimScan(asString(scanId, 'Scan id')))
+  register('quick:set-ready', () => {
+    quick.setAppReady(true)
   })
 
   register('files:pick-image', () => pickImageFile())
   register('files:read-image-data-url', (path) => readImageAsDataUrl(asString(path, 'Path')))
   register('files:persist-image', (sourcePath, conversationId) =>
     persistImage(asString(sourcePath, 'Path'), asString(conversationId, 'Conversation id'))
+  )
+  register('files:persist-capture', (sourcePath, conversationId) =>
+    persistCapture(asString(sourcePath, 'Path'), asString(conversationId, 'Conversation id'))
   )
   register('files:save-temp-image', (dataUrl, filename) =>
     saveTempImageFromDataUrl(asString(dataUrl, 'Image data'), asString(filename, 'Filename'))
@@ -183,6 +259,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   register('app:clear-local-data', () => {
     session.clear()
     resetAllowedPaths()
+    resetCaptureCache()
     return store.clearLocalData()
   })
 

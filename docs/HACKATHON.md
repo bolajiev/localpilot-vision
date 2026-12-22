@@ -98,13 +98,13 @@ is in this repo; the remaining actions are listed in the checklist below.
 | **Electron + React + Vite** | Windows/Linux/macOS desktop app: main-process QVAC engine, narrow preload IPC, local JSON store, safeStorage session handling, explicit screen capture, accessible modals, diagnostics. |
 | **Zod + shared TypeScript packages** | Single schema/validation contract, versioned prompts, conversation/edit rules, attachment consent, safe-action policy, sync conflict merge/outbox. |
 | **Python + Pillow** | Generates the three original synthetic evaluation images deterministically (`scripts/generate-eval-images.py`). |
-| **Vitest, Testing Library, Playwright + Xvfb** | Automated tests (106), desktop Electron smoke (16 checks), reproducible evaluation runner (`scripts/run-evaluation.ts`). |
+| **Vitest, Testing Library, Playwright + Xvfb** | Automated tests (126), desktop Electron smoke (19 checks), reproducible evaluation runner (`scripts/run-evaluation.ts`). |
 
 ## Judging rubric mapping (100 points)
 
 | Criterion | Points | How AURA addresses it | Evidence |
 | --- | --- | --- | --- |
-| Task completion | 40 | End-to-end phone/desktop flow: attach photo/document/screenshot → local VisionPsy2 answer → edit/original → follow-up → optional handoff. 106 automated tests, Electron smoke 16/16, real 3-case model run. | `tests/`, `evaluation/outputs/desktop-smoke.json`, `README.md` |
+| Task completion | 40 | End-to-end phone/desktop flow: attach photo/document/screenshot → local VisionPsy2 answer → edit/original → follow-up → optional handoff. 126 automated tests, Electron smoke 19/19, real 3-case model run. | `tests/`, `evaluation/outputs/desktop-smoke.json`, `README.md` |
 | What VisionPsy2 contributes | 25 | VisionPsy2 is the sole reasoning engine; versioned honesty/uncertainty prompts, streaming/cancel, real metadata, no fallback model or cloud vision. | `packages/ai`, `docs/AI_PIPELINE.md`, `evaluation/outputs/qvac-eval.json` |
 | Repeatability | 20 | Clean npm workspaces setup, pinned SDK/model hashes, `.env.example`, SQL migrations, reproducible evaluation runner and smoke command, documented devices/settings/limitations. | `README.md`, `docs/TEST_PROTOCOL.md`, `scripts/` |
 | Difficult cases | 10 | Blurry label (B) and cropped/incomplete screenshot (C); real failures preserved, human corrections and rubric counts shown; no invented numbers/names. | `evaluation/RESULTS.md`, root `RESULTS.md` |

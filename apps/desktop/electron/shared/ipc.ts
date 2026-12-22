@@ -108,13 +108,70 @@ export interface ScreenObservation {
   capture: CaptureResult
 }
 
-export type WindowMode = 'expanded' | 'compact'
+export type QuickPhase = 'idle' | 'capturing' | 'loading' | 'streaming' | 'complete' | 'error'
 
-export interface WindowModeState {
-  mode: WindowMode
-  alwaysOnTop: boolean
-  width: number
-  height: number
+/** Real window state for the floating quick-scan orb and answer popup. */
+export interface QuickUiState {
+  orbEnabled: boolean
+  orbVisible: boolean
+  popupVisible: boolean
+  scanInFlight: boolean
+  phase: QuickPhase
+  shortcut: string
+  shortcutRegistered: boolean
+  trayAvailable: boolean
+  mainWindowVisible: boolean
+  appReady: boolean
+}
+
+/** Real state mirrored to the floating answer popup over the current app. */
+export interface QuickOverlayState {
+  phase: QuickPhase
+  question: string | null
+  text: string
+  sourceName: string | null
+  sourceType: ScreenSourceType | null
+  capturedAt: string | null
+  reused: boolean
+  difference: number
+  error: string | null
+  errorCode: string | null
+  conversationId: string | null
+  requestId: string | null
+  modelId: string | null
+  durationMs: number | null
+  startedAt: number | null
+  theme: 'dark' | 'light'
+}
+
+export interface QuickOverlayUpdate {
+  phase?: QuickPhase
+  question?: string | null
+  text?: string
+  error?: string | null
+  errorCode?: string | null
+  conversationId?: string | null
+  requestId?: string | null
+  modelId?: string | null
+  durationMs?: number | null
+  startedAt?: number | null
+  theme?: 'dark' | 'light'
+}
+
+export interface QuickScanPayload {
+  scanId: string
+  observation: ScreenObservation
+  question: string
+  startedAt: number
+}
+
+export interface QuickFollowUpPayload {
+  conversationId: string
+  question: string
+}
+
+export interface QuickRetryPayload {
+  conversationId: string | null
 }
 
 export interface StoredSession {
@@ -244,6 +301,8 @@ export interface DesktopApi {
     pickImage(): Promise<PickedImage | null>
     readImageDataUrl(path: string): Promise<string>
     persistImage(sourcePath: string, conversationId: string): Promise<{ path: string }>
+    /** Copy an observed screen capture into an attachment without consuming the cached temp frame. */
+    persistCapture(sourcePath: string, conversationId: string): Promise<{ path: string }>
     saveTempImage(dataUrl: string, filename: string): Promise<PickedImage>
     discardTemp(path: string): Promise<void>
     deleteLocal(paths: string[]): Promise<void>
@@ -264,10 +323,28 @@ export interface DesktopApi {
   }
   clearLocalData(): Promise<LocalStoreData>
   onMenuNewConversation(listener: () => void): () => void
-  windowMode: {
-    getMode(): Promise<WindowModeState>
-    setMode(mode: WindowMode): Promise<WindowModeState>
-    onMode(listener: (state: WindowModeState) => void): () => void
+  quick: {
+    getState(): Promise<QuickUiState>
+    getOverlay(): Promise<QuickOverlayState>
+    scan(): Promise<QuickUiState>
+    collapse(): Promise<QuickUiState>
+    retry(): Promise<void>
+    ask(question: string): Promise<void>
+    openInApp(): Promise<void>
+    copy(text: string): Promise<void>
+    resizePopup(height: number): Promise<void>
+    setOrbEnabled(enabled: boolean): Promise<QuickUiState>
+    beginOrbDrag(): Promise<void>
+    endOrbDrag(): Promise<void>
+    updateOverlay(patch: QuickOverlayUpdate): Promise<void>
+    claimScan(scanId: string): Promise<boolean>
+    setReady(): Promise<void>
+    onState(listener: (state: QuickUiState) => void): () => void
+    onOverlay(listener: (state: QuickOverlayState) => void): () => void
+    onScan(listener: (payload: QuickScanPayload) => void): () => void
+    onFollowUp(listener: (payload: QuickFollowUpPayload) => void): () => void
+    onRetry(listener: (payload: QuickRetryPayload) => void): () => void
+    onOpenConversation(listener: (payload: { conversationId: string | null }) => void): () => void
   }
   models: {
     getState(): Promise<ModelStatePayload>

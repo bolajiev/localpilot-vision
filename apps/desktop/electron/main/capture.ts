@@ -212,6 +212,12 @@ export async function observeScreen(
   }
 }
 
+/** Clear the in-memory screen-diff cache (used when local data is cleared). */
+export function resetCaptureCache(): void {
+  captureCache.clear()
+  lastObservedSourceId = null
+}
+
 export async function saveCaptureSource(sourceId: string): Promise<CaptureResult> {
   if (!isCaptureSourceId(sourceId)) {
     throw new AuraError('VALIDATION_FAILED', 'Invalid capture source id', 'Choose a screen or window to capture.')

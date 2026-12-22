@@ -1,42 +1,39 @@
-import { CAPABILITIES, CAPABILITY_ORDER } from '@aura/core'
-import type { Attachment, CapabilityPreset, Conversation, Message } from '@aura/schemas'
-import type { AppConfig, ScreenObservation } from '../../electron/shared/ipc'
+import type { Attachment, Conversation, Message } from '@aura/schemas'
+import type { AppConfig, QuickUiState, ScreenObservation } from '../../electron/shared/ipc'
 import type { ModelsController } from '../hooks/useRuntime'
 import type { VisionController } from '../hooks/useVision'
-import { formatClock, formatDuration } from '../lib/format'
+import { formatBytes } from '../lib/format'
 import type {
   ActiveRun,
-  ActivityEvent,
   Draft,
   RunErrorState,
   SafeActionRequest
 } from '../types'
-import { ActivityFeed } from './ActivityFeed'
-import { Composer } from './Composer'
-import { RuntimePanel, ScreenContextPanel } from './ContextPanels'
 import { Icon } from './Icons'
-import { MessageItem } from './MessageItem'
+import { Reveal } from './motion'
+import { SessionView, type SessionSyncInfo } from './SessionView'
 
-interface ControlCentreProps {
+export interface ControlCentreProps {
   config: AppConfig
   models: ModelsController
   vision: VisionController
+  quickState: QuickUiState | null
+  onQuickScan: () => void
+  onToggleOrb: () => void
   onLinkPhone: () => void
+  phoneLink: { detail: string; action: string }
+  sessionSync: SessionSyncInfo
   screenContext: ScreenObservation | null
   observingScreen: boolean
   screenError: string | null
   onObserveScreen: () => void
   onChooseWindow: () => void
   onClearScreenContext: () => void
-  activities: ActivityEvent[]
-  onViewActivity: () => void
   conversation: Conversation | null
   messages: Message[]
   attachmentMap: Record<string, Attachment>
   imageUrls: Record<string, string>
   draft: Draft
-  preset: CapabilityPreset
-  onPresetChange: (preset: CapabilityPreset) => void
   activeRun: ActiveRun | null
   runError: RunErrorState | null
   onQuestionChange: (value: string) => void
@@ -54,34 +51,31 @@ interface ControlCentreProps {
   onContinueOnPhone: () => void
   sharingId: string | null
   downloadingId: string | null
+  onDiscardIntake: () => void
+  onPrepareVision: () => void
 }
-
-const QUICK_PROMPTS = [
-  "Explain what's on my screen",
-  'Summarise the important details',
-  'What should I check next?'
-]
 
 export function ControlCentre({
   config,
   models,
   vision,
+  quickState,
+  onQuickScan,
+  onToggleOrb,
   onLinkPhone,
+  phoneLink,
+  sessionSync,
   screenContext,
   observingScreen,
   screenError,
   onObserveScreen,
   onChooseWindow,
   onClearScreenContext,
-  activities,
-  onViewActivity,
   conversation,
   messages,
   attachmentMap,
   imageUrls,
   draft,
-  preset,
-  onPresetChange,
   activeRun,
   runError,
   onQuestionChange,
@@ -98,154 +92,397 @@ export function ControlCentre({
   onDownloadAttachment,
   onContinueOnPhone,
   sharingId,
-  downloadingId
+  downloadingId,
+  onDiscardIntake,
+  onPrepareVision
 }: ControlCentreProps) {
-  const status = vision.status
-  const modelLoading = status?.phase === 'loading'
-  const latestAssistant = [...messages].reverse().find((message) => message.role === 'assistant') ?? null
-  const latestUser = [...messages].reverse().find((message) => message.role === 'user') ?? null
+  const hasIntake = !conversation && (draft.images.length > 0 || Boolean(screenContext))
 
-  const hasPriorImage = messages.some(
-    (message) =>
-      message.role === 'user' &&
-      (message.attachmentIds ?? []).some((id) => Boolean(attachmentMap[id]?.localUri))
-  )
-  const latestUserAttachments = (latestUser?.attachmentIds ?? [])
-    .map((id) => attachmentMap[id])
-    .filter((attachment): attachment is Attachment => Boolean(attachment))
-
-  type Stage = 'idle' | 'observing' | 'context' | 'loading' | 'understanding' | 'result' | 'error'
-  let stage: Stage = 'idle'
-  if (observingScreen) stage = 'observing'
-  else if (activeRun) stage = modelLoading ? 'loading' : 'understanding'
-  else if (runError) stage = 'error'
-  else if (latestAssistant) stage = 'result'
-  else if (screenContext) stage = 'context'
-
-  const stageLabel: Record<Stage, string> = {
-    idle: 'Standing by',
-    observing: 'Observing screen',
-    context: 'Context ready',
-    loading: 'Preparing local model',
-    understanding: 'Understanding screen',
-    result: 'Result ready',
-    error: 'Needs attention'
-  }
-  const stageDetail: Record<Stage, string> = {
-    idle: 'Observe your screen or attach an image. Nothing runs until you ask.',
-    observing: 'Capturing a fresh frame and comparing it with the cached screen context.',
-    context: 'Screen context is cached. Ask a question or give an instruction below.',
-    loading: status?.message || 'Loading the local vision model on this computer.',
-    understanding: activeRun?.text
-      ? 'Streaming the answer from the local model.'
-      : 'Reading the visual context with the local model.',
-    result: latestAssistant
-      ? `Completed at ${formatClock(latestAssistant.createdAt)}${
-          typeof latestAssistant.durationMs === 'number'
-            ? ` · ${formatDuration(latestAssistant.durationMs)}`
-            : ''
-        }`
-      : 'The result is ready for review.',
-    error: runError?.message ?? 'The task did not finish.'
+  if (conversation) {
+    return (
+      <div className="lp-control">
+        <SessionView
+          conversation={conversation}
+          messages={messages}
+          attachmentMap={attachmentMap}
+          imageUrls={imageUrls}
+          draft={draft}
+          activeRun={activeRun}
+          runError={runError}
+          visionStatus={vision.status}
+          onPrepareVision={onPrepareVision}
+          onDraftQuestionChange={onQuestionChange}
+          onRemovePending={onRemovePending}
+          onAttachImage={onAttachImage}
+          onPasteImage={onPasteImage}
+          onCaptureScreen={onChooseWindow}
+          onSend={onSend}
+          onRetry={onRetry}
+          onCancel={onCancel}
+          onDismissError={onDismissError}
+          onSaveEdit={onSaveEdit}
+          onSafeAction={onSafeAction}
+          onShareAttachment={onShareAttachment}
+          onDownloadAttachment={onDownloadAttachment}
+          sharingId={sharingId}
+          downloadingId={downloadingId}
+          sync={sessionSync}
+          onContinueOnPhone={onContinueOnPhone}
+        />
+      </div>
+    )
   }
 
-  const taskQuestion =
-    activeRun?.question ??
-    latestUser?.content ??
-    (screenContext ? 'Screen observed — ready for your instruction' : 'No active task')
-
-  const observeDone = Boolean(screenContext) && !observingScreen
-  const understandActive = stage === 'loading' || stage === 'understanding'
-  const understandDone = stage === 'result'
-  const resultActive = stage === 'result'
-  const resultError = stage === 'error'
-
-  const steps = [
-    {
-      id: 'observe',
-      label: 'Observe screen',
-      detail: observeDone ? 'Frame captured or cached' : observingScreen ? 'Capturing frame' : 'Waiting for screen context',
-      className: observingScreen ? 'step-active' : observeDone ? 'step-done' : 'step-idle'
-    },
-    {
-      id: 'understand',
-      label: 'Understand',
-      detail: understandActive
-        ? modelLoading
-          ? 'Loading local model'
-          : 'Reading with local vision'
-        : understandDone
-          ? 'Analysis completed'
-          : 'Waiting for instruction',
-      className: understandActive ? 'step-active' : understandDone ? 'step-done' : 'step-idle'
-    },
-    {
-      id: 'result',
-      label: 'Result',
-      detail: resultError ? 'Stopped with an issue' : resultActive ? 'Ready for review' : 'Awaiting completion',
-      className: resultError ? 'step-error' : resultActive ? 'step-done' : 'step-idle'
+  if (hasIntake) {
+    const previews: Array<{ id: string; dataUrl: string; name: string; meta: string; removable: boolean }> = []
+    if (screenContext) {
+      previews.push({
+        id: `context-${screenContext.capture.path}`,
+        dataUrl: screenContext.capture.dataUrl,
+        name: screenContext.sourceName,
+        meta: `${screenContext.capture.width}×${screenContext.capture.height}`,
+        removable: false
+      })
     }
-  ]
+    for (const image of draft.images) {
+      previews.push({
+        id: image.id,
+        dataUrl: image.dataUrl,
+        name: image.name,
+        meta: formatBytes(image.size),
+        removable: true
+      })
+    }
+    return (
+      <div className="lp-control">
+        <Reveal className="lp-intake">
+          <header className="lp-intake-head">
+            <span className="lp-kicker">New capture</span>
+            <h1>Ask about this capture.</h1>
+            <p>Add a question, or leave it empty for a clear explanation of what is shown.</p>
+          </header>
 
-  const showEmptyPrompts = messages.length === 0 && !activeRun && !runError
+          {screenError ? (
+            <div className="lp-inline-error" role="alert">
+              <Icon name="alert" size={16} />
+              <span>{screenError}</span>
+            </div>
+          ) : null}
+
+          <div className={`lp-intake-preview${previews.length > 1 ? ' lp-intake-preview-multi' : ''}`}>
+            {previews.map((preview) => (
+              <figure key={preview.id} className="lp-intake-figure">
+                <img
+                  src={preview.dataUrl}
+                  alt={
+                    preview.removable
+                      ? `Image ready to analyze: ${preview.name}`
+                      : `Observed screen context: ${preview.name}`
+                  }
+                  draggable={false}
+                />
+                <figcaption>
+                  <span className="lp-intake-name">{preview.name}</span>
+                  <span className="lp-intake-meta">{preview.meta}</span>
+                  {preview.removable ? (
+                    <button
+                      type="button"
+                      className="lp-text-action"
+                      onClick={() => onRemovePending(preview.id)}
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button type="button" className="lp-text-action" onClick={onClearScreenContext}>
+                      Clear
+                    </button>
+                  )}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+
+          {screenContext ? (
+            <p className="lp-intake-context" role="status">
+              <Icon name="scan" size={14} />
+              {screenContext.reused ? 'Unchanged · cached context reused' : 'New screen content captured'}
+              <span>
+                {screenContext.sourceName} · {screenContext.capture.width}×{screenContext.capture.height}
+              </span>
+            </p>
+          ) : null}
+
+          {observingScreen ? (
+            <p className="lp-inline-status" role="status">
+              <span className="spinner spinner-small" aria-hidden="true" />
+              Observing screen — comparing against the cached frame…
+            </p>
+          ) : null}
+
+          <div className="lp-intake-field">
+            <label htmlFor="intake-question">What do you want to know?</label>
+            <textarea
+              id="intake-question"
+              value={draft.question}
+              onChange={(event) => onQuestionChange(event.target.value)}
+              onPaste={(event) => {
+                const items = event.clipboardData?.items
+                if (!items) return
+                for (const item of items) {
+                  if (item.kind === 'file' && item.type.startsWith('image/')) {
+                    const file = item.getAsFile()
+                    if (!file) continue
+                    event.preventDefault()
+                    const reader = new FileReader()
+                    reader.onload = () => {
+                      if (typeof reader.result === 'string') {
+                        onPasteImage(reader.result, file.name || 'pasted-image.png')
+                      }
+                    }
+                    reader.readAsDataURL(file)
+                    return
+                  }
+                }
+              }}
+              placeholder="Optional — leave empty to explain what is shown."
+              rows={2}
+              maxLength={4000}
+              disabled={observingScreen}
+            />
+          </div>
+
+          <div className="lp-intake-actions">
+            <div className="lp-intake-tools">
+              <button
+                type="button"
+                className="lp-quiet-btn"
+                onClick={onAttachImage}
+                disabled={draft.images.length >= 4 || observingScreen}
+              >
+                <Icon name="paperclip" size={15} />
+                Attach image
+              </button>
+              <button
+                type="button"
+                className="lp-quiet-btn"
+                onClick={onObserveScreen}
+                disabled={observingScreen}
+              >
+                <Icon name="scan" size={15} />
+                {observingScreen ? 'Observing…' : 'Observe again'}
+              </button>
+              <button type="button" className="lp-quiet-btn" onClick={onChooseWindow} disabled={observingScreen}>
+                <Icon name="layout" size={15} />
+                Change window
+              </button>
+            </div>
+            <div className="lp-intake-submit">
+              <button type="button" className="lp-text-action" onClick={onDiscardIntake} disabled={observingScreen}>
+                Discard
+              </button>
+              <button
+                type="button"
+                className="lp-solid-btn lp-solid-large"
+                onClick={onSend}
+                disabled={observingScreen || Boolean(activeRun)}
+              >
+                <Icon name="aura" size={16} />
+                Analyze capture
+              </button>
+            </div>
+          </div>
+        </Reveal>
+      </div>
+    )
+  }
+
+  const status = vision.status
+  const modelState = models.state
+  const downloading = Boolean(modelState?.downloading)
+  const modelLoading = status?.phase === 'loading'
+  const modelInferring = status?.phase === 'inferring'
+  const modelCacheReady = Boolean(modelState?.ready)
+  const needsDownload = Boolean(modelState && !modelState.ready)
+  const orbEnabled = quickState?.orbEnabled ?? true
+  const shortcut = quickState?.shortcut ?? 'Ctrl+Shift+Space'
+
+  let modelDetail: string
+  if (downloading) {
+    modelDetail = modelState?.progress
+      ? `Downloading local model · ${Math.round(modelState.progress.percent)}% · ${formatBytes(modelState.progress.receivedBytes)} of ${formatBytes(modelState.progress.totalBytes)}`
+      : 'Downloading local model…'
+  } else if (modelLoading) {
+    modelDetail =
+      typeof status?.progress === 'number' && status.progress > 0 && status.progress < 100
+        ? `${status.message} (${Math.round(status.progress)}%)`
+        : status?.message || 'Loading the local model…'
+  } else if (modelInferring) {
+    modelDetail = `${status?.message ?? 'Analysing locally…'}`
+  } else if (vision.ready) {
+    modelDetail = `${config.vision.modelId} · ready on this computer · screenshots stay local`
+  } else if (needsDownload) {
+    modelDetail = 'Model files are not cached on this computer yet.'
+  } else if (modelCacheReady) {
+    modelDetail = `${config.vision.modelId} · loads on first use · runs privately on this computer`
+  } else {
+    modelDetail = 'Checking the local model…'
+  }
+
+  const modelError =
+    models.error ||
+    vision.prepareError ||
+    (status?.phase === 'error' && status.errorCode ? status.message : null)
+
+  let orbDetail: string
+  if (!quickState) {
+    orbDetail = 'Checking the floating quick-scan orb…'
+  } else if (!quickState.orbEnabled) {
+    orbDetail = 'Off · turn it on to scan from any app with one tap.'
+  } else if (!quickState.shortcutRegistered) {
+    orbDetail = `On · ${shortcut} is in use by another app; tap the orb or use the tray.`
+  } else {
+    orbDetail = `On · appears over other apps · tap the orb or press ${shortcut} anywhere.`
+  }
 
   return (
-    <div className="control-centre">
-      <div className="control-grid">
-        <div className="control-primary">
-          <div className="control-primary-scroll">
-            <section className={`task-panel task-${stage}`} aria-label="Active task" aria-live="polite">
-              <header className="task-head">
-                <div className="task-head-main">
-                  <span className="panel-kicker">Active task</span>
-                  <h2>{taskQuestion}</h2>
-                  <p>{stageDetail[stage]}</p>
-                </div>
-                <span className={`state-chip state-chip-stage state-chip-${stage}`}>
-                  {stage === 'observing' || stage === 'loading' || stage === 'understanding' ? (
-                    <span className="spinner spinner-tiny" aria-hidden="true" />
-                  ) : (
-                    <span className={`status-dot ${stage === 'error' ? 'status-dot-error' : stage === 'idle' ? 'status-dot-idle' : 'status-dot-on'}`} aria-hidden="true" />
-                  )}
-                  {stageLabel[stage]}
-                </span>
-              </header>
+    <div className="lp-control">
+      <Reveal className="lp-home">
+        <div className="lp-home-hero">
+          <div className="lp-home-topline">
+            <span className="lp-kicker">LocalPilot Vision</span>
+            <span className="lp-model-state">
+              <span
+                className={`lp-dot ${
+                  status?.phase === 'error'
+                    ? 'lp-dot-error'
+                    : downloading || modelLoading || modelInferring
+                      ? 'lp-dot-pulse'
+                      : vision.ready
+                        ? 'lp-dot-on'
+                        : ''
+                }`}
+                aria-hidden="true"
+              />
+              {vision.ready ? 'Ready locally' : downloading || modelLoading ? 'Preparing model' : 'Local on demand'}
+            </span>
+          </div>
+          <h1>What do you see?</h1>
+          <p className="lp-home-lede">
+            Scan your screen for an answer over any app, or bring a window or image here. Everything is
+            explained privately on this computer.
+          </p>
+        </div>
 
-              <ol className="stage-rail" aria-label="Task progress">
-                {steps.map((step, index) => (
-                  <li key={step.id} className={`stage-step ${step.className}`}>
-                    <span className="stage-index" aria-hidden="true">
-                      {step.className === 'step-done' ? <Icon name="check" size={13} /> : index + 1}
-                    </span>
-                    <span className="stage-copy">
-                      <strong>{step.label}</strong>
-                      <small>{step.detail}</small>
-                    </span>
-                  </li>
-                ))}
-              </ol>
+        <div className="lp-scan-stage">
+          <button
+            type="button"
+            className="lp-scan-circle"
+            onClick={onQuickScan}
+            disabled={observingScreen || Boolean(quickState?.scanInFlight)}
+            aria-label="Quick scan my screen"
+          >
+            <Icon name="scan" size={34} />
+          </button>
+          <div className="lp-scan-copy">
+            <strong>Quick scan</strong>
+            <span>
+              Answer pops up over your current app · <kbd>{shortcut}</kbd>
+            </span>
+          </div>
+        </div>
 
-              {activeRun ? (
-                activeRun.text ? (
-                  <div className="task-stream-text">{activeRun.text}</div>
-                ) : (
-                  <div className="task-waiting" role="status">
-                    <span className="spinner" aria-hidden="true" />
-                    <span>
-                      {modelLoading
-                        ? status?.message || 'Loading the local model…'
-                        : 'Reading the visual context locally…'}
-                    </span>
-                    <button type="button" className="btn btn-secondary btn-small task-stop" onClick={onCancel}>
-                      <Icon name="stop" size={14} /> Stop
-                    </button>
+        <div className="lp-home-actions" role="group" aria-label="Bring a capture into LocalPilot Vision">
+          <button type="button" className="lp-quiet-btn" onClick={onObserveScreen} disabled={observingScreen}>
+            <Icon name="eye" size={16} />
+            {observingScreen ? 'Observing…' : 'Observe screen'}
+          </button>
+          <button type="button" className="lp-quiet-btn" onClick={onChooseWindow} disabled={observingScreen}>
+            <Icon name="layout" size={16} />
+            Choose window
+          </button>
+          <button type="button" className="lp-quiet-btn" onClick={onAttachImage} disabled={observingScreen}>
+            <Icon name="paperclip" size={16} />
+            Attach image
+          </button>
+        </div>
+
+        {observingScreen ? (
+          <p className="lp-inline-status" role="status">
+            <span className="spinner spinner-small" aria-hidden="true" />
+            Observing screen — comparing against the cached frame…
+          </p>
+        ) : null}
+
+        {screenError ? (
+          <div className="lp-inline-error" role="alert">
+            <Icon name="alert" size={16} />
+            <span>{screenError}</span>
+            <button type="button" className="lp-quiet-btn" onClick={onObserveScreen} disabled={observingScreen}>
+              Try again
+            </button>
+          </div>
+        ) : null}
+
+        <div className="lp-home-rows">
+          <section className="lp-row" aria-label="Screen orb">
+            <span className="lp-row-icon" aria-hidden="true">
+              <Icon name="scan" size={20} />
+            </span>
+            <div className="lp-row-copy">
+              <strong>Screen orb</strong>
+              <span>{orbDetail}</span>
+            </div>
+            <button
+              type="button"
+              className="lp-row-action"
+              onClick={onToggleOrb}
+              disabled={!quickState}
+            >
+              {orbEnabled ? 'Turn off' : 'Turn on'}
+            </button>
+          </section>
+
+          <div className="lp-hairline" />
+
+          <section className="lp-row" aria-label="Phone link">
+            <span className="lp-row-icon" aria-hidden="true">
+              <Icon name="phone" size={20} />
+            </span>
+            <div className="lp-row-copy">
+              <strong>Phone link</strong>
+              <span>{phoneLink.detail}</span>
+            </div>
+            <button type="button" className="lp-row-action" onClick={onLinkPhone}>
+              {phoneLink.action}
+            </button>
+          </section>
+
+          <div className="lp-hairline" />
+
+          <section className="lp-row" aria-label="Local model">
+            <span className="lp-row-icon" aria-hidden="true">
+              <Icon name="sparkle" size={20} />
+            </span>
+            <div className="lp-row-copy">
+              <strong>Local model</strong>
+              <span>{modelDetail}</span>
+              {downloading && modelState?.progress ? (
+                <div className="lp-progress" aria-label="Model download progress">
+                  <div className="progress">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${Math.max(0, Math.min(100, modelState.progress.percent))}%` }}
+                    />
                   </div>
-                )
+                  <span>{Math.round(modelState.progress.percent)}%</span>
+                </div>
               ) : null}
-
-              {modelLoading && typeof status?.progress === 'number' && status.progress > 0 && status.progress < 100 ? (
-                <div className="task-progress">
-                  <div className="progress" aria-label="Model loading progress">
+              {modelLoading &&
+              typeof status?.progress === 'number' &&
+              status.progress > 0 &&
+              status.progress < 100 ? (
+                <div className="lp-progress" aria-label="Model loading progress">
+                  <div className="progress">
                     <div
                       className="progress-fill"
                       style={{ width: `${Math.max(0, Math.min(100, status.progress))}%` }}
@@ -254,205 +491,28 @@ export function ControlCentre({
                   <span>{Math.round(status.progress)}%</span>
                 </div>
               ) : null}
-
-              {runError && !activeRun ? (
-                <div className="task-error-box" role="alert">
-                  <div className="task-error-head">
-                    <Icon name="alert" size={17} />
-                    <strong>
-                      {runError.code === 'INFERENCE_CANCELLED' ? 'Task stopped' : 'Task did not finish'}
-                    </strong>
-                  </div>
-                  <p>{runError.message}</p>
-                  <div className="panel-actions">
-                    {runError.retryable ? (
-                      <button type="button" className="btn btn-secondary btn-small" onClick={onRetry}>
-                        <Icon name="refresh" size={14} /> Try again
-                      </button>
-                    ) : null}
-                    <button type="button" className="btn btn-ghost btn-small" onClick={onDismissError}>
-                      Dismiss
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-            </section>
-
-            {showEmptyPrompts ? (
-              <section className="control-empty">
-                <div className="control-empty-copy">
-                  <span className="panel-kicker">LocalPilot Vision</span>
-                  <h2>Your screen, understood locally.</h2>
-                  <p>
-                    Observe your screen or attach an image. Ask for an explanation, a summary, or a safe
-                    next step. Analysis runs on this computer and nothing is sent anywhere.
-                  </p>
-                </div>
-                <div className="quick-prompt-grid">
-                  {QUICK_PROMPTS.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      className="quick-prompt"
-                      onClick={() => onQuestionChange(prompt)}
-                    >
-                      <Icon name="arrowRight" size={14} />
-                      <span>{prompt}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="control-empty-actions">
-                  <button type="button" className="btn btn-primary btn-small" onClick={onObserveScreen} disabled={observingScreen}>
-                    <Icon name="scan" size={14} />
-                    {observingScreen ? 'Observing…' : 'Observe screen'}
-                  </button>
-                  <button type="button" className="btn btn-secondary btn-small" onClick={onChooseWindow}>
-                    <Icon name="layout" size={14} />
-                    Choose window
-                  </button>
-                  <button type="button" className="btn btn-ghost btn-small" onClick={onLinkPhone}>
-                    <Icon name="phone" size={14} />
-                    Link phone
-                  </button>
-                </div>
-              </section>
-            ) : null}
-
-            {latestAssistant && !activeRun ? (
-              <section className="result-panel" aria-label="Latest result">
-                <header className="panel-head result-head">
-                  <div>
-                    <span className="panel-kicker">Output</span>
-                    <h2>Latest result</h2>
-                  </div>
-                  {conversation ? (
-                    <button type="button" className="btn btn-secondary btn-small" onClick={onContinueOnPhone}>
-                      <Icon name="phone" size={14} /> Send to phone
-                    </button>
-                  ) : null}
-                </header>
-
-                {latestUser ? (
-                  <div className="request-recap">
-                    <div className="request-recap-head">
-                      <span className="panel-kicker">Instruction</span>
-                      <span className="request-recap-meta">
-                        {formatClock(latestUser.createdAt)}
-                        {latestUserAttachments.length > 0
-                          ? ` · ${latestUserAttachments.length} image${latestUserAttachments.length === 1 ? '' : 's'}`
-                          : ''}
-                      </span>
-                    </div>
-                    <p>{latestUser.content}</p>
-                    {latestUserAttachments.length > 0 ? (
-                      <div className="request-thumbs">
-                        {latestUserAttachments.map((attachment) => {
-                          const url = imageUrls[attachment.id]
-                          return attachment.localUri && url ? (
-                            <img
-                              key={attachment.id}
-                              src={url}
-                              alt={`Attached context: ${attachment.filename}`}
-                              draggable={false}
-                            />
-                          ) : (
-                            <span key={attachment.id} className="request-thumb-placeholder">
-                              <Icon name="image" size={16} />
-                            </span>
-                          )
-                        })}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                <MessageItem
-                  message={latestAssistant}
-                  attachmentMap={attachmentMap}
-                  imageUrls={imageUrls}
-                  onSaveEdit={(content) => onSaveEdit(latestAssistant, content)}
-                  onSafeAction={onSafeAction}
-                  onShareAttachment={onShareAttachment}
-                  onDownloadAttachment={onDownloadAttachment}
-                  sharingId={sharingId}
-                  downloadingId={downloadingId}
-                />
-              </section>
-            ) : null}
-          </div>
-
-          <div className="command-dock">
-            <div className="command-dock-head">
-              <div className="command-dock-title">
-                <span className="panel-kicker">Instruction</span>
-                <span className="command-dock-sub">
-                  {screenContext
-                    ? screenContext.reused
-                      ? 'Cached screen context attached'
-                      : 'New screen capture attached'
-                    : 'Observe the screen or attach an image'}
+              {modelError ? (
+                <span className="lp-row-error" role="alert">
+                  {modelError}
                 </span>
-              </div>
-              <div className="command-preset" role="group" aria-label="Task focus">
-                {CAPABILITY_ORDER.map((item) => {
-                  const active = item === preset
-                  return (
-                    <button
-                      key={item}
-                      type="button"
-                      className={`command-preset-btn${active ? ' command-preset-active' : ''}`}
-                      aria-pressed={active}
-                      title={CAPABILITIES[item].tagline}
-                      onClick={() => onPresetChange(item)}
-                    >
-                      {CAPABILITIES[item].label}
-                    </button>
-                  )
-                })}
-              </div>
+              ) : null}
             </div>
-            <Composer
-              preset={preset}
-              question={draft.question}
-              onQuestionChange={onQuestionChange}
-              images={draft.images}
-              onRemoveImage={onRemovePending}
-              onAttachImage={onAttachImage}
-              onPasteImage={onPasteImage}
-              onObserveScreen={onObserveScreen}
-              observingScreen={observingScreen}
-              onSend={onSend}
-              onCancel={onCancel}
-              activeHere={Boolean(activeRun)}
-              busyElsewhere={false}
-              hasConversationImages={hasPriorImage}
-              hasExternalImage={Boolean(screenContext?.capture)}
-              externalImageLabel={
-                screenContext
-                  ? `Using screen context · ${screenContext.sourceName} · ${screenContext.reused ? 'cached frame' : 'new capture'}`
-                  : undefined
-              }
-              placeholderOverride="Ask about this screen, or give an instruction…"
-              inputLabel="Ask LocalPilot Vision about the screen"
-              visionStatus={status}
-              visionReady={vision.ready}
-            />
-          </div>
+            {downloading ? (
+              <button type="button" className="lp-row-action" onClick={() => void models.cancel()}>
+                Cancel
+              </button>
+            ) : needsDownload ? (
+              <button type="button" className="lp-row-action" onClick={() => void models.download()}>
+                Download model
+              </button>
+            ) : !vision.ready && !modelLoading ? (
+              <button type="button" className="lp-row-action" onClick={onPrepareVision}>
+                Load now
+              </button>
+            ) : null}
+          </section>
         </div>
-
-        <aside className="context-column" aria-label="Screen context and runtime">
-          <ScreenContextPanel
-            context={screenContext}
-            observing={observingScreen}
-            error={screenError}
-            onObserve={onObserveScreen}
-            onChooseWindow={onChooseWindow}
-            onClear={onClearScreenContext}
-          />
-          <RuntimePanel config={config} vision={vision} models={models} />
-          <ActivityFeed events={activities} limit={6} onViewAll={onViewActivity} />
-        </aside>
-      </div>
+      </Reveal>
     </div>
   )
 }

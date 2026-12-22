@@ -199,6 +199,32 @@ export function persistImage(sourcePath: string, conversationId: string): { path
   return { path: destination }
 }
 
+function assertConversationId(conversationId: string): void {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(conversationId)) {
+    throw new AuraError('VALIDATION_FAILED', 'Invalid conversation id for attachment persist', 'Could not save that image to the conversation.')
+  }
+}
+
+/**
+ * Copy an observed screen capture into an attachment. The cached temporary
+ * frame stays owned by the screen-observation cache so an unchanged screen can
+ * still be reused after the capture has been saved to a conversation.
+ */
+export function persistCapture(sourcePath: string, conversationId: string): { path: string } {
+  assertConversationId(conversationId)
+  const resolvedSource = resolve(sourcePath)
+  if (!isWithin(tempDir(), resolvedSource)) {
+    throw new AuraError('VALIDATION_FAILED', 'Refused to persist an image outside the capture cache', 'That capture is no longer available. Observe the screen again.')
+  }
+  const file = readAuthorizedImage(resolvedSource)
+  const directory = join(attachmentsDir(), conversationId)
+  ensureDir(directory)
+  const destination = resolve(directory, `${crypto.randomUUID()}.${extensionForMime(file.mimeType)}`)
+  writeFileSync(destination, file.buffer, { mode: 0o600 })
+  authorizePath(destination)
+  return { path: destination }
+}
+
 export function discardTempFile(input: string): void {
   if (typeof input !== 'string' || !input) return
   const resolved = resolve(input)

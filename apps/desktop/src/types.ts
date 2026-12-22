@@ -5,8 +5,6 @@ export type ToastKind = 'info' | 'success' | 'warning' | 'error'
 
 export type AppView = 'control' | 'activity' | 'history'
 
-export type WindowMode = 'expanded' | 'compact'
-
 export type ActivityKind = 'capture' | 'context' | 'task' | 'action' | 'system' | 'error'
 
 export type ActivityTone = 'neutral' | 'success' | 'warning' | 'error' | 'active'

@@ -8,10 +8,14 @@ import type {
   IpcResult,
   LocalStoreData,
   PickedImage,
+  QuickFollowUpPayload,
+  QuickOverlayState,
+  QuickOverlayUpdate,
+  QuickRetryPayload,
+  QuickScanPayload,
+  QuickUiState,
   ScreenSource,
   ScreenObservation,
-  WindowMode,
-  WindowModeState,
   StoredSession,
   VisionAnalyzeRequest,
   VisionAnalyzeResponse,
@@ -58,6 +62,8 @@ const api: DesktopApi = {
     readImageDataUrl: (path: string) => invoke<string>('files:read-image-data-url', path),
     persistImage: (sourcePath: string, conversationId: string) =>
       invoke<{ path: string }>('files:persist-image', sourcePath, conversationId),
+    persistCapture: (sourcePath: string, conversationId: string) =>
+      invoke<{ path: string }>('files:persist-capture', sourcePath, conversationId),
     saveTempImage: (dataUrl: string, filename: string) =>
       invoke<PickedImage>('files:save-temp-image', dataUrl, filename),
     discardTemp: (path: string) => invoke<void>('files:discard-temp', path),
@@ -79,10 +85,33 @@ const api: DesktopApi = {
   },
   clearLocalData: () => invoke<LocalStoreData>('app:clear-local-data'),
   onMenuNewConversation: (listener: () => void) => subscribe<null>('menu:new-conversation', () => listener()),
-  windowMode: {
-    getMode: () => invoke<WindowModeState>('window:get-mode'),
-    setMode: (mode: WindowMode) => invoke<WindowModeState>('window:set-mode', mode),
-    onMode: (listener: (state: WindowModeState) => void) => subscribe<WindowModeState>('window:mode', listener)
+  quick: {
+    getState: () => invoke<QuickUiState>('quick:get-state'),
+    getOverlay: () => invoke<QuickOverlayState>('quick:get-overlay'),
+    scan: () => invoke<QuickUiState>('quick:scan'),
+    collapse: () => invoke<QuickUiState>('quick:collapse'),
+    retry: () => invoke<void>('quick:retry'),
+    ask: (question: string) => invoke<void>('quick:ask', question),
+    openInApp: () => invoke<void>('quick:open-in-app'),
+    copy: (text: string) => invoke<void>('quick:copy', text),
+    resizePopup: (height: number) => invoke<void>('quick:resize-popup', height),
+    setOrbEnabled: (enabled: boolean) => invoke<QuickUiState>('quick:set-orb-enabled', enabled),
+    beginOrbDrag: () => invoke<void>('quick:orb-drag-start'),
+    endOrbDrag: () => invoke<void>('quick:orb-drag-end'),
+    updateOverlay: (patch: QuickOverlayUpdate) => invoke<void>('quick:update-overlay', patch),
+    claimScan: (scanId: string) => invoke<boolean>('quick:claim-scan', scanId),
+    setReady: () => invoke<void>('quick:set-ready'),
+    onState: (listener: (state: QuickUiState) => void) => subscribe<QuickUiState>('quick:state', listener),
+    onOverlay: (listener: (state: QuickOverlayState) => void) =>
+      subscribe<QuickOverlayState>('quick:overlay', listener),
+    onScan: (listener: (payload: QuickScanPayload) => void) =>
+      subscribe<QuickScanPayload>('quick:scan-captured', listener),
+    onFollowUp: (listener: (payload: QuickFollowUpPayload) => void) =>
+      subscribe<QuickFollowUpPayload>('quick:follow-up', listener),
+    onRetry: (listener: (payload: QuickRetryPayload) => void) =>
+      subscribe<QuickRetryPayload>('quick:retry-request', listener),
+    onOpenConversation: (listener: (payload: { conversationId: string | null }) => void) =>
+      subscribe<{ conversationId: string | null }>('quick:open-conversation', listener)
   },
   models: {
     getState: () => invoke<ModelStatePayload>('models:get-state'),

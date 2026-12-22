@@ -62,7 +62,7 @@ SDK handles, filesystem tokens, or Node APIs.
 
 | Module | Responsibility |
 | --- | --- |
-| `index.ts` | Single-instance Electron lifecycle, 1360×880 window, menu (`New Conversation` broadcast), navigation/webview blocking, graceful `before-quit` engine disposal with an 8 s deadline. Loads `.env` if present. |
+| `index.ts` | Single-instance Electron lifecycle, 1360×880 main window (close hides to tray), tray menu, global quick-scan shortcut (`Ctrl+Shift+Space`), menu (`New Conversation`, Quick screen scan), navigation/webview blocking, broadcast to main + popup, graceful `before-quit` engine disposal with an 8 s deadline. Loads `.env` if present. |
 | `config.ts` | Resolves app config: local model/projection paths supplied by `ModelManager` (env → persistent `<userData>/models` → legacy resources → dev `.models`), `AURA_MODEL_ID` (850M default, 490M explicit), device (`cpu` default, `gpu` opt-in), sync configured flag, device name/platform, OS secure-storage availability. |
 | `model-manager.ts` | Resolves model files (env → persistent `<userData>/models` cache → legacy `resources/models` → dev `.models`); one-time HTTPS download with streaming progress, byte/SHA-256 verification, atomic rename, cancel; emits `models:state`. |
 | `update-manager.ts` | Packaged-build desktop auto-update via `electron-updater` (`AURA_UPDATE_URL` generic feed or packaged `app-update.yml`); check/download/restart-and-install state and events (`updates:state`); disabled safely in dev. |
@@ -70,13 +70,17 @@ SDK handles, filesystem tokens, or Node APIs.
 | `ipc.ts` | Registers all `ipcMain.handle` channels (`app`, `vision`, `capture`, `files`, `safe`, `session`, `store`, `models`, `updates`) and wraps errors in `{__auraError, error: AuraErrorShape}` envelopes; rejects malformed inputs. |
 | `store.ts` | Atomic JSON local store (`aura-store.json`, mode 0600) validated with Zod; corrupt files are quarantined (`*.corrupt-<ts>`) and recreated; attachments in `attachments/<conversationId>/`, notes in `notes/`, cleared by `clearLocalData` preserving device id. |
 | `session-store.ts` | Persists Supabase session tokens with Electron `safeStorage` only when a real OS backend exists; Linux `basic_text` is treated as insecure and tokens stay memory-only (`{persisted:false}`). Files are written mode 0600. |
-| `file-access.ts` | Allowlist set populated only by user picks/captures/persisted attachments; MIME sniffed from magic bytes (PNG/JPEG/WebP), 25 MB limit, filename sanitizing, temp capture cleanup; rejects arbitrary path reads/deletes. |
-| `capture.ts` | Explicit screen/window source listing and one-shot capture to temp storage. |
+| `file-access.ts` | Allowlist set populated only by user picks/captures/persisted attachments; MIME sniffed from magic bytes (PNG/JPEG/WebP), 25 MB limit, filename sanitizing, temp capture cleanup; `persistCapture` copies a cached temp capture into attachments without consuming the cache frame; rejects arbitrary path reads/deletes. |
+| `capture.ts` | Explicit screen/window source listing and one-shot capture to temp storage; 16×16 luminance screen-diff cache reuses cached frames; `resetCaptureCache` on clear. |
+| `quick-assistant.ts` | Owns the frameless transparent orb (64×64) and answer popup (436px) windows, persisted orb position, drag tracking, hide-before-capture quick scan, scan-token claims, overlay state (loading/streaming/complete/error/theme), follow-up/retry/open-in-app events, Esc/Stop collapse, and real popup error state. |
+| `store-clean.ts` | Pure prune helper that drops conversations with no messages/attachments before store save/load. |
 | `safe-actions.ts` | Only three actions: copy text, save a markdown note inside app data (sanitized title, mode 0600), copy a single-line suggested command (no execution). Policy-checked server-side as well as in the UI. |
 
 **Preload** (`electron/preload/index.ts`) exposes `getConfig`, `vision`,
-`capture`, `files`, `safe`, `session`, `store`, `clearLocalData`,
-`onMenuNewConversation`, `models` (cache state/download/cancel), and `updates`
+`capture`, `files` (including `persistCapture`), `safe`, `session`, `store`,
+`clearLocalData`, `onMenuNewConversation`, `quick` (orb/popup state, scan,
+collapse, follow-up/retry/open-in-app, clipboard, drag, overlay events,
+claim/ready handshake), `models` (cache state/download/cancel), and `updates`
 (OTA check/download/install). On an IPC error envelope it rejects with the plain
 frozen envelope rather than a custom Error, because Electron's `contextBridge`
 does not preserve custom Error properties; `getErrorInfo()` in the renderer
@@ -86,10 +90,16 @@ decodes it into `{message (user-facing), code, retryable}`.
 conversation/draft state, streaming tokens, retryable run errors, safe-action
 confirmation, sharing/handoff dialogs, capture modal, sync auth, and settings.
 Components include accessible focus-trapped `Modal`/`ConfirmDialog` primitives,
-`MessageItem` (original/edit toggle, copy, save note, suggested command copy,
-attachment sharing/download), `HandoffDialog`, `HandoffInboxModal`,
-`PairDeviceModal`, `CaptureModal`, `AuthForm`, `SettingsModal`, `Sidebar`,
-`Welcome`, `ChatWorkspace`, `Composer`, `Toasts`.
+`ControlRail` (Assistant/History/Activity + quiet phone/inbox/settings rows),
+`ControlCentre` (open Assistant home, capture intake, session view),
+`SessionView` (cardless instruction/answer, streaming state, on-demand
+follow-up form), `MessageItem` (open answer typography, original/edit toggle,
+copy/save note/suggested command, attachment sharing/download), `HistoryView`,
+`ActivityFeed`, `OrbSurface`, `QuickPopup`, `CaptureModal`, `PairDeviceModal`,
+`HandoffDialog`, `HandoffInboxModal`, `AuthForm`, `SettingsModal`, `Toasts`
+and CSS-only motion helpers. The renderer entry selects `?surface=orb`,
+`?surface=popup` or the main `App` from the same bundle. Old `Sidebar`,
+`Welcome`, `ChatWorkspace`, `Composer` and `ContextPanels` were removed.
 
 **Local image flow.** Pick/capture/paste → temp or authorized path → preview
 shown with explicit "nothing is sent until you press Send" note → on send,

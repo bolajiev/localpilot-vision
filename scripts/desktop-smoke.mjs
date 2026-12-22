@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 /**
- * AURA desktop smoke test.
+ * LocalPilot Vision desktop smoke test.
  *
  * Launches the built Electron app (apps/desktop/dist + dist-electron) under
  * Xvfb on headless Linux (or the current display otherwise), then verifies:
- *   - the renderer loads with context isolation and no Node globals
- *   - the narrow preload API is exposed and config resolves the local model
- *   - session tokens are not persisted when OS secure storage is unavailable
- *   - IPC rejects unauthorized file paths and malformed requests with the
- *     shared error envelope, without loading the model
- *   - explicit safe actions (save note) write only inside app data
- *   - starting a conversation and switching preset persists to the local store
- *   - Settings shows the local model/runtime diagnostics
+ *   - the renderer loads the quick-scan Assistant shell with context isolation
+ *   - the narrow preload API includes the quick orb/popup bridge
+ *   - local config, model cache state, safe storage and IPC validation hold
+ *   - real screen capture and screen-diff cache reuse work
+ *   - the floating orb window appears when the main window hides, stays
+ *     always-on-top, and its real click triggers a capture attempt
+ *   - the floating answer popup shows the real error state, always-on-top,
+ *     and Escape collapses it back to the orb with no junk session saved
+ *   - a successful quick capture cancelled before inference leaves no session
+ *   - local store persistence, History, the cardless result view, pairing,
+ *     Settings and the light theme all work
  *
- * It does NOT run real model inference (that would add minutes); the real
- * on-device inference evidence lives in evaluation/RESULTS.md. Screenshots and
- * a JSON report are written to evaluation/outputs/.
+ * It does NOT run real model inference (loading the model takes minutes); the
+ * real on-device inference evidence lives in evaluation/RESULTS.md.
+ * Screenshots and a JSON report are written to evaluation/outputs/.
  *
  * Usage: npm run build && npm run smoke:desktop
  */
@@ -87,18 +90,44 @@ async function main() {
   const userDataDir = join(xdgConfig, '@aura', 'desktop')
   const screenshots = {
     control: join(OUT_DIR, 'desktop-control.png'),
-    history: join(OUT_DIR, 'desktop-history.png'),
     result: join(OUT_DIR, 'desktop-result.png'),
-    compact: join(OUT_DIR, 'desktop-compact.png'),
+    history: join(OUT_DIR, 'desktop-history.png'),
+    orb: join(OUT_DIR, 'desktop-orb.png'),
+    popup: join(OUT_DIR, 'desktop-popup.png'),
     settings: join(OUT_DIR, 'desktop-settings.png'),
     light: join(OUT_DIR, 'desktop-light.png')
   }
   const checks = []
   const consoleErrors = []
   const pageErrors = []
+  const trackedPages = new WeakSet()
   const startedAt = new Date().toISOString()
   let electronApp = null
   let page = null
+
+  const trackPage = (target) => {
+    if (!target || trackedPages.has(target)) return
+    trackedPages.add(target)
+    target.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(`${target.url()}: ${message.text()}`)
+    })
+    target.on('pageerror', (error) => pageErrors.push(`${target.url()}: ${error.message}`))
+  }
+
+  const findPage = async (surface) => {
+    const found = await waitFor(
+      () =>
+        electronApp.windows().find((candidate) => {
+          const url = candidate.url()
+          if (surface === 'main') return !url.includes('surface=')
+          return url.includes(`surface=${surface}`)
+        }),
+      15_000,
+      `${surface} window`
+    )
+    trackPage(found)
+    return found
+  }
 
   const check = async (name, fn) => {
     try {
@@ -130,24 +159,34 @@ async function main() {
       env,
       timeout: 30_000
     })
-    page = await electronApp.firstWindow({ timeout: 20_000 })
-    page.on('console', (message) => {
-      if (message.type() === 'error') consoleErrors.push(message.text())
-    })
-    page.on('pageerror', (error) => pageErrors.push(error.message))
+    await electronApp.firstWindow({ timeout: 20_000 })
+    page = await findPage('main')
+    trackPage(page)
 
-    await check('renderer loads the LocalPilot Vision Control Centre', async () => {
-      await page.getByRole('heading', { name: 'Control Centre' }).waitFor({ timeout: 20_000 })
+    await check('renderer loads the LocalPilot Vision quick-scan Assistant', async () => {
+      await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 20_000 })
       assert.equal(await page.title(), 'LocalPilot Vision')
-      assert.equal(await page.getByText('Screen awareness').isVisible(), true)
-      assert.equal(await page.getByText('Local runtime').isVisible(), true)
-      return { title: await page.title() }
+      assert.equal(await page.getByText('Quick scan', { exact: true }).first().isVisible(), true)
+      assert.equal(await page.getByText('Screen orb', { exact: true }).isVisible(), true)
+      assert.equal(await page.getByText('Phone link', { exact: true }).first().isVisible(), true)
+      assert.equal(await page.getByText('Local model', { exact: true }).first().isVisible(), true)
+      assert.equal(await page.getByRole('button', { name: /^(Understand|Read|Work)$/ }).count(), 0)
+      const state = await waitFor(
+        async () => {
+          const next = await page.evaluate(() => window.aura.quick.getState())
+          return next.appReady ? next : null
+        },
+        5000,
+        'renderer ready handshake'
+      )
+      return { title: await page.title(), appReady: state.appReady, shortcut: state.shortcut }
     })
 
     await check('renderer is isolated from Node and exposes only the narrow preload API', async () => {
       const surface = await page.evaluate(() => ({
         aura: typeof window.aura,
         keys: Object.keys(window.aura ?? {}).sort(),
+        quickKeys: Object.keys(window.aura?.quick ?? {}).sort(),
         requireType: typeof window.require,
         processType: typeof window.process,
         bufferType: typeof window.Buffer,
@@ -161,13 +200,15 @@ async function main() {
         'getConfig',
         'models',
         'onMenuNewConversation',
+        'quick',
         'safe',
         'session',
         'store',
         'updates',
-        'vision',
-        'windowMode'
+        'vision'
       ])
+      assert.ok(surface.quickKeys.includes('scan'))
+      assert.ok(surface.quickKeys.includes('onOverlay'))
       assert.equal(surface.requireType, 'undefined')
       assert.equal(surface.processType, 'undefined')
       assert.equal(surface.bufferType, 'undefined')
@@ -338,27 +379,174 @@ async function main() {
       }
     })
 
-    await check('compact assistant resizes the Electron window and restores the expanded workspace', async () => {
-      const compact = await page.evaluate(() => window.aura.windowMode.setMode('compact'))
-      await page.locator('.app-shell-compact').waitFor({ timeout: 5000 })
-      assert.equal(compact.mode, 'compact')
-      assert.equal(compact.alwaysOnTop, true)
-      assert.ok(compact.width <= 430 && compact.width >= 360)
-      await page.waitForTimeout(350)
-      await page.screenshot({ path: screenshots.compact })
-      console.log(`  screenshot ${screenshots.compact}`)
-      const expanded = await page.evaluate(() => window.aura.windowMode.setMode('expanded'))
-      await page.waitForTimeout(350)
-      assert.equal(expanded.mode, 'expanded')
-      assert.equal(expanded.alwaysOnTop, false)
-      assert.ok(expanded.width >= 1000)
-      return { compact: `${compact.width}x${compact.height}`, expanded: `${expanded.width}x${expanded.height}` }
+    await check('floating orb window appears over other apps with shortcut and tray state', async () => {
+      await electronApp.evaluate(({ BrowserWindow }) => {
+        const main = BrowserWindow.getAllWindows().find((win) => !win.webContents.getURL().includes('surface='))
+        if (main) main.hide()
+      })
+      const state = await waitFor(
+        async () => {
+          const next = await page.evaluate(() => window.aura.quick.getState())
+          return next.orbVisible && !next.mainWindowVisible ? next : null
+        },
+        6000,
+        'orb visible after main window hides'
+      )
+      assert.equal(state.orbEnabled, true)
+      assert.equal(state.popupVisible, false)
+      assert.equal(state.shortcut, 'Ctrl+Shift+Space')
+      const shortcutRegistered = await electronApp.evaluate(({ globalShortcut }) =>
+        globalShortcut.isRegistered('CommandOrControl+Shift+Space')
+      )
+      assert.equal(shortcutRegistered, true)
+      assert.equal(state.trayAvailable, true)
+
+      const orbPage = await findPage('orb')
+      await orbPage.locator('.scan-orb').waitFor({ timeout: 5000 })
+      assert.equal(await orbPage.title(), 'LocalPilot Vision orb')
+      const orbWindow = await electronApp.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows().find((candidate) =>
+          candidate.webContents.getURL().includes('surface=orb')
+        )
+        return win
+          ? { bounds: win.getBounds(), visible: win.isVisible(), alwaysOnTop: win.isAlwaysOnTop() }
+          : null
+      })
+      assert.ok(orbWindow)
+      assert.equal(orbWindow.visible, true)
+      assert.equal(orbWindow.alwaysOnTop, true)
+      assert.deepEqual([orbWindow.bounds.width, orbWindow.bounds.height], [64, 64])
+      await orbPage.screenshot({ path: screenshots.orb, omitBackground: true })
+      console.log(`  screenshot ${screenshots.orb}`)
+      return {
+        orbBounds: orbWindow.bounds,
+        alwaysOnTop: orbWindow.alwaysOnTop,
+        shortcutRegistered,
+        trayAvailable: state.trayAvailable
+      }
     })
 
-    await check('local store persists conversations and History renders the transcript as a secondary view', async () => {
+    await check('orb capture attempt opens the floating popup and Escape collapses back to the orb', async () => {
+      await electronApp.evaluate(({ desktopCapturer }) => {
+        const original = desktopCapturer.getSources
+        globalThis.__auraSmokeRestoreCapturer = () => {
+          desktopCapturer.getSources = original
+        }
+        try {
+          desktopCapturer.getSources = async () => {
+            throw new Error('smoke capture unavailable')
+          }
+        } catch {
+          Object.defineProperty(desktopCapturer, 'getSources', {
+            configurable: true,
+            writable: true,
+            value: async () => {
+              throw new Error('smoke capture unavailable')
+            }
+          })
+        }
+      })
+      try {
+        const orbPage = await findPage('orb')
+        await orbPage.locator('.scan-orb').click()
+        const loadingState = await waitFor(
+          async () => {
+            const next = await page.evaluate(() => window.aura.quick.getState())
+            return next.popupVisible && next.phase === 'error' ? next : null
+          },
+          8000,
+          'popup error state after failed capture'
+        )
+        assert.equal(loadingState.orbVisible, false)
+        assert.equal(loadingState.scanInFlight, false)
+        assert.equal(loadingState.mainWindowVisible, false)
+
+        const popupPage = await findPage('popup')
+        await popupPage.locator('.quick-popup-card').waitFor({ timeout: 5000 })
+        assert.equal(await popupPage.title(), 'LocalPilot Vision quick scan')
+        assert.equal(await popupPage.getByRole('heading', { name: 'Could not finish' }).isVisible(), true)
+        assert.equal(await popupPage.getByText(/Screen capture is not available right now/i).isVisible(), true)
+        const popupWindow = await electronApp.evaluate(({ BrowserWindow }) => {
+          const win = BrowserWindow.getAllWindows().find((candidate) =>
+            candidate.webContents.getURL().includes('surface=popup')
+          )
+          return win
+            ? { bounds: win.getBounds(), visible: win.isVisible(), alwaysOnTop: win.isAlwaysOnTop() }
+            : null
+        })
+        assert.ok(popupWindow)
+        assert.equal(popupWindow.visible, true)
+        assert.equal(popupWindow.alwaysOnTop, true)
+        assert.equal(popupWindow.bounds.width, 436)
+        await popupPage.waitForTimeout(200)
+        await popupPage.screenshot({ path: screenshots.popup })
+        console.log(`  screenshot ${screenshots.popup}`)
+
+        await popupPage.keyboard.press('Escape')
+        const collapsed = await waitFor(
+          async () => {
+            const next = await page.evaluate(() => window.aura.quick.getState())
+            return !next.popupVisible && next.orbVisible ? next : null
+          },
+          5000,
+          'Escape collapsing popup back to orb'
+        )
+        const stored = await page.evaluate(() => window.aura.store.load())
+        assert.equal(stored.conversations.length, 0)
+        assert.equal(stored.messages.length, 0)
+        return {
+          popupBounds: popupWindow.bounds,
+          alwaysOnTop: popupWindow.alwaysOnTop,
+          collapsedOrbVisible: collapsed.orbVisible,
+          junkSessions: stored.conversations.length
+        }
+      } finally {
+        await electronApp.evaluate(({ desktopCapturer }) => {
+          if (typeof globalThis.__auraSmokeRestoreCapturer === 'function') {
+            globalThis.__auraSmokeRestoreCapturer()
+            delete globalThis.__auraSmokeRestoreCapturer
+          }
+        })
+      }
+    })
+
+    await check('successful quick capture cancelled before inference leaves no empty session', async () => {
+      const result = await page.evaluate(async () => {
+        const scan = await window.aura.quick.scan()
+        const collapsed = await window.aura.quick.collapse()
+        return { scan, collapsed }
+      })
+      assert.equal(result.scan.popupVisible, true)
+      assert.equal(result.collapsed.popupVisible, false)
+      assert.equal(result.collapsed.orbVisible, true)
+      await page.waitForTimeout(900)
+      const status = await page.evaluate(() => window.aura.vision.getStatus())
+      assert.equal(status.status, null)
+      assert.equal(status.ready, false)
+      const stored = await page.evaluate(() => window.aura.store.load())
+      assert.equal(stored.conversations.length, 0)
+      assert.equal(stored.messages.length, 0)
+      assert.equal(stored.attachments.length, 0)
+      return { modelStillUnloaded: true, junkSessions: stored.conversations.length }
+    })
+
+    await check('main window returns and local store persists conversations and History renders the session', async () => {
+      await electronApp.evaluate(({ BrowserWindow }) => {
+        const main = BrowserWindow.getAllWindows().find((win) => !win.webContents.getURL().includes('surface='))
+        if (main) {
+          main.show()
+          main.focus()
+        }
+      })
+      await waitFor(
+        async () => (await page.evaluate(() => window.aura.quick.getState())).mainWindowVisible,
+        5000,
+        'main window visible again'
+      )
       await page.evaluate(async () => {
         const data = await window.aura.store.load()
         const now = new Date().toISOString()
+        const answeredAt = new Date(Date.now() + 4200).toISOString()
         const conversationId = crypto.randomUUID()
         const userId = '00000000-0000-4000-8000-000000000000'
         const deviceId = data.deviceId
@@ -366,9 +554,9 @@ async function main() {
           id: conversationId,
           userId,
           title: 'Review desktop status panel',
-          activePreset: 'work',
+          activePreset: 'understand',
           createdAt: now,
-          updatedAt: now,
+          updatedAt: answeredAt,
           deletedAt: null,
           sourceDeviceId: deviceId
         }
@@ -379,7 +567,7 @@ async function main() {
           deviceId,
           role: 'user',
           content: 'Explain what this screen shows.',
-          preset: 'work',
+          preset: 'understand',
           createdAt: now,
           editedAt: null,
           attachmentIds: []
@@ -390,13 +578,13 @@ async function main() {
           userId,
           deviceId,
           role: 'assistant',
-          content: 'The screen shows the LocalPilot Vision Control Centre with screen awareness, local runtime status and recent activity visible.',
-          originalContent: 'The screen shows the LocalPilot Vision Control Centre with screen awareness, local runtime status and recent activity visible.',
-          preset: 'work',
+          content: 'The screen shows the LocalPilot Vision Assistant with quick scan, screen orb, phone link and local model status.',
+          originalContent: 'The screen shows the LocalPilot Vision Assistant with quick scan, screen orb, phone link and local model status.',
+          preset: 'understand',
           modelId: 'VisionPsy2-850M',
           runtime: '@qvac/sdk@0.27.0+smoke',
           durationMs: 4200,
-          createdAt: now,
+          createdAt: answeredAt,
           editedAt: null,
           attachmentIds: []
         }
@@ -408,11 +596,12 @@ async function main() {
         })
       })
       await page.reload({ waitUntil: 'domcontentloaded' })
-      await page.getByRole('heading', { name: 'Control Centre' }).waitFor({ timeout: 15000 })
-      await page.getByRole('button', { name: 'Conversations', exact: true }).click()
+      await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 15000 })
+      await page.getByRole('button', { name: 'History', exact: true }).click()
+      await page.getByRole('heading', { name: 'Sessions' }).waitFor({ timeout: 5000 })
       await page.getByRole('button', { name: /Review desktop status panel/i }).first().click()
       await page.getByRole('article', { name: 'LocalPilot Vision answer' }).waitFor({ timeout: 5000 })
-      await page.waitForTimeout(300)
+      await page.waitForTimeout(350)
       await page.screenshot({ path: screenshots.history })
       console.log(`  screenshot ${screenshots.history}`)
       const stored = JSON.parse(readFileSync(join(userDataDir, 'aura-store.json'), 'utf8'))
@@ -421,15 +610,19 @@ async function main() {
       return { storedFile: 'aura-store.json', conversations: stored.conversations.length, messages: stored.messages.length }
     })
 
-    await check('Control Centre presents the latest result with structured request and output hierarchy', async () => {
-      await page.getByRole('button', { name: 'Control Centre', exact: true }).click()
-      await page.getByRole('article', { name: 'LocalPilot Vision answer' }).waitFor({ timeout: 5000 })
-      assert.equal(await page.getByText('Latest result').isVisible(), true)
-      assert.equal(await page.getByText('Instruction').first().isVisible(), true)
-      await page.waitForTimeout(250)
+    await check('Assistant result is open and cardless with follow-up revealed on demand', async () => {
+      await page.getByRole('button', { name: 'Assistant', exact: true }).click()
+      const answer = page.getByRole('article', { name: 'LocalPilot Vision answer' })
+      await answer.waitFor({ timeout: 5000 })
+      assert.equal(await page.getByRole('heading', { name: 'Review desktop status panel' }).isVisible(), true)
+      assert.equal(await page.getByText('Instruction', { exact: true }).isVisible(), true)
+      assert.equal(await page.getByRole('button', { name: /Follow up on this capture/i }).isVisible(), true)
+      assert.equal(await page.getByRole('textbox').count(), 0)
+      assert.equal(await page.getByRole('button', { name: /^(Understand|Read|Work)$/ }).count(), 0)
+      await page.waitForTimeout(300)
       await page.screenshot({ path: screenshots.result })
       console.log(`  screenshot ${screenshots.result}`)
-      return { resultView: 'structured' }
+      return { resultView: 'open-session', permanentComposer: false }
     })
 
     await check('Link phone opens the pairing flow', async () => {
@@ -442,11 +635,10 @@ async function main() {
       return { dialogClosedWithEscape: true }
     })
 
-    await check('New task returns to the Control Centre', async () => {
-      await page.getByRole('button', { name: /New task/i }).click()
-      await page.getByRole('heading', { name: 'Control Centre' }).waitFor({ timeout: 5000 })
-      await page.getByRole('heading', { name: /Your screen, understood locally/i }).waitFor({ timeout: 5000 })
-      return { view: 'control' }
+    await check('New capture returns to the Assistant home', async () => {
+      await page.getByRole('button', { name: /New capture/i }).click()
+      await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 5000 })
+      return { view: 'assistant-home' }
     })
 
     await check('Settings shows the local model and runtime diagnostics', async () => {
@@ -464,7 +656,7 @@ async function main() {
       return { dialogClosedWithEscape: true }
     })
 
-    await check('light theme switches to the monochrome paper palette and back', async () => {
+    await check('light theme switches to the monochrome paper palette and syncs the popup theme', async () => {
       await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
       let dialog = page.getByRole('dialog')
       await dialog.waitFor({ timeout: 5000 })
@@ -485,8 +677,17 @@ async function main() {
       assert.equal(lightPalette.text, '#0b0b0b')
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'detached', timeout: 5000 })
+      await page.waitForTimeout(300)
       await page.screenshot({ path: screenshots.light })
       console.log(`  screenshot ${screenshots.light}`)
+      const overlayTheme = await waitFor(
+        async () => {
+          const overlay = await page.evaluate(() => window.aura.quick.getOverlay())
+          return overlay.theme === 'light' ? overlay.theme : null
+        },
+        3000,
+        'popup theme synced to light'
+      )
       await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
       dialog = page.getByRole('dialog')
       await dialog.waitFor({ timeout: 5000 })
@@ -496,13 +697,42 @@ async function main() {
       assert.equal(restoredTheme, 'dark')
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'detached', timeout: 5000 })
-      return { lightPalette, restoredTheme }
+      await waitFor(
+        async () => (await page.evaluate(() => window.aura.quick.getOverlay())).theme === 'dark',
+        3000,
+        'popup theme restored to dark'
+      )
+      return { lightPalette, overlayTheme, restoredTheme }
+    })
+
+    await check('closing the main window hides to tray and brings the floating orb back', async () => {
+      await electronApp.evaluate(({ BrowserWindow }) => {
+        const main = BrowserWindow.getAllWindows().find((win) => !win.webContents.getURL().includes('surface='))
+        if (main) main.close()
+      })
+      const state = await waitFor(
+        async () => {
+          const next = await page.evaluate(() => window.aura.quick.getState())
+          return !next.mainWindowVisible && next.orbVisible ? next : null
+        },
+        5000,
+        'close-to-tray orb visible'
+      )
+      const stillAlive = await electronApp.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().some((win) => !win.webContents.getURL().includes('surface='))
+      )
+      assert.equal(stillAlive, true)
+      assert.equal(state.orbVisible, true)
+      assert.equal(state.popupVisible, false)
+      return { keptInTray: true, orbVisible: state.orbVisible }
     })
 
     await check('renderer reported no uncaught errors or console errors', async () => {
+      for (const candidate of electronApp.windows()) trackPage(candidate)
+      await sleep(250)
       assert.deepEqual(pageErrors, [])
       assert.deepEqual(consoleErrors, [])
-      return { pageErrors: 0, consoleErrors: 0 }
+      return { pageErrors: 0, consoleErrors: 0, windows: electronApp.windows().length }
     })
 
     const report = {
@@ -529,6 +759,11 @@ async function main() {
   } catch (error) {
     if (page && !page.isClosed()) {
       await page.screenshot({ path: join(OUT_DIR, 'desktop-smoke-failure.png') }).catch(() => undefined)
+    }
+    for (const candidate of electronApp?.windows() ?? []) {
+      if (candidate.url().includes('surface=')) {
+        await candidate.screenshot({ path: join(OUT_DIR, `desktop-smoke-failure-${candidate.url().includes('orb') ? 'orb' : 'popup'}.png`) }).catch(() => undefined)
+      }
     }
     const report = {
       generatedAt: new Date().toISOString(),

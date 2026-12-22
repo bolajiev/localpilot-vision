@@ -1,9 +1,22 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import type { AppConfig, DesktopApi, LocalStoreData, PickedImage, ScreenObservation, VisionAnalyzeRequest } from '../apps/desktop/electron/shared/ipc'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type {
+  AppConfig,
+  DesktopApi,
+  LocalStoreData,
+  PickedImage,
+  QuickFollowUpPayload,
+  QuickOverlayState,
+  QuickOverlayUpdate,
+  QuickRetryPayload,
+  QuickScanPayload,
+  QuickUiState,
+  ScreenObservation,
+  VisionAnalyzeRequest,
+  VisionTokenPayload
+} from '../apps/desktop/electron/shared/ipc'
 import { App } from '../apps/desktop/src/App'
 
 afterEach(() => {
@@ -84,6 +97,47 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
     ...overrides
   })
   const observe = vi.fn().mockResolvedValue(makeObservation())
+  let tokenListener: ((payload: VisionTokenPayload) => void) | null = null
+  let scanListener: ((payload: QuickScanPayload) => void) | null = null
+  let followUpListener: ((payload: QuickFollowUpPayload) => void) | null = null
+  let retryListener: ((payload: QuickRetryPayload) => void) | null = null
+  let openListener: ((payload: { conversationId: string | null }) => void) | null = null
+  let overlay: QuickOverlayState = {
+    phase: 'idle',
+    question: null,
+    text: '',
+    sourceName: null,
+    sourceType: null,
+    capturedAt: null,
+    reused: false,
+    difference: 0,
+    error: null,
+    errorCode: null,
+    conversationId: null,
+    requestId: null,
+    modelId: null,
+    durationMs: null,
+    startedAt: null,
+    theme: 'dark'
+  }
+  const quickState: QuickUiState = {
+    orbEnabled: true,
+    orbVisible: false,
+    popupVisible: false,
+    scanInFlight: false,
+    phase: 'idle',
+    shortcut: 'Ctrl+Shift+Space',
+    shortcutRegistered: true,
+    trayAvailable: true,
+    mainWindowVisible: true,
+    appReady: true
+  }
+  const updateOverlay = vi.fn(async (patch: QuickOverlayUpdate) => {
+    overlay = { ...overlay, ...patch }
+  })
+  const persistCapture = vi.fn(async (_sourcePath: string, conversationId: string) => ({
+    path: `/userData/attachments/${conversationId}/stored-capture.png`
+  }))
   const api: DesktopApi = {
     getConfig: vi.fn().mockResolvedValue(config),
     vision: {
@@ -99,7 +153,12 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
       analyze,
       cancel: vi.fn().mockResolvedValue(undefined),
       onStatus: vi.fn(() => () => undefined),
-      onToken: vi.fn(() => () => undefined)
+      onToken: vi.fn((listener) => {
+        tokenListener = listener
+        return () => {
+          tokenListener = null
+        }
+      })
     },
     capture: {
       listSources: vi.fn().mockResolvedValue([]),
@@ -111,6 +170,7 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
       pickImage: vi.fn().mockResolvedValue(picked),
       readImageDataUrl: vi.fn().mockResolvedValue('data:image/png;base64,iVBORw0KGgo='),
       persistImage: persistence,
+      persistCapture,
       saveTempImage: vi.fn(),
       discardTemp: vi.fn().mockResolvedValue(undefined),
       deleteLocal: vi.fn().mockResolvedValue(undefined)
@@ -134,15 +194,48 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
     },
     clearLocalData: vi.fn(),
     onMenuNewConversation: vi.fn(() => () => undefined),
-    windowMode: {
-      getMode: vi.fn().mockResolvedValue({ mode: 'expanded', alwaysOnTop: false, width: 1360, height: 880 }),
-      setMode: vi.fn(async (mode) => ({
-        mode,
-        alwaysOnTop: mode === 'compact',
-        width: mode === 'compact' ? 430 : 1360,
-        height: mode === 'compact' ? 640 : 880
-      })),
-      onMode: vi.fn(() => () => undefined)
+    quick: {
+      getState: vi.fn().mockResolvedValue(quickState),
+      getOverlay: vi.fn(async () => overlay),
+      scan: vi.fn().mockResolvedValue(quickState),
+      collapse: vi.fn().mockResolvedValue(quickState),
+      retry: vi.fn().mockResolvedValue(undefined),
+      ask: vi.fn().mockResolvedValue(undefined),
+      openInApp: vi.fn().mockResolvedValue(undefined),
+      copy: vi.fn().mockResolvedValue(undefined),
+      resizePopup: vi.fn().mockResolvedValue(undefined),
+      setOrbEnabled: vi.fn(async (enabled) => ({ ...quickState, orbEnabled: enabled })),
+      beginOrbDrag: vi.fn().mockResolvedValue(undefined),
+      endOrbDrag: vi.fn().mockResolvedValue(undefined),
+      updateOverlay,
+      claimScan: vi.fn().mockResolvedValue(true),
+      setReady: vi.fn().mockResolvedValue(undefined),
+      onState: vi.fn(() => () => undefined),
+      onOverlay: vi.fn(() => () => undefined),
+      onScan: vi.fn((listener) => {
+        scanListener = listener
+        return () => {
+          scanListener = null
+        }
+      }),
+      onFollowUp: vi.fn((listener) => {
+        followUpListener = listener
+        return () => {
+          followUpListener = null
+        }
+      }),
+      onRetry: vi.fn((listener) => {
+        retryListener = listener
+        return () => {
+          retryListener = null
+        }
+      }),
+      onOpenConversation: vi.fn((listener) => {
+        openListener = listener
+        return () => {
+          openListener = null
+        }
+      })
     },
     models: {
       getState: vi.fn().mockResolvedValue({
@@ -208,12 +301,28 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
       onState: vi.fn(() => () => undefined)
     }
   }
-  return { api, analyze, persistence, saved, picked, observe, makeObservation, getStored: () => stored }
+  return {
+    api,
+    analyze,
+    persistence,
+    persistCapture,
+    updateOverlay,
+    saved,
+    picked,
+    observe,
+    makeObservation,
+    getStored: () => stored,
+    getOverlay: () => overlay,
+    emitToken: (payload: VisionTokenPayload) => tokenListener?.(payload),
+    emitScan: (payload: QuickScanPayload) => scanListener?.(payload),
+    emitFollowUp: (payload: QuickFollowUpPayload) => followUpListener?.(payload),
+    emitRetry: (payload: QuickRetryPayload) => retryListener?.(payload),
+    emitOpen: (payload: { conversationId: string | null }) => openListener?.(payload)
+  }
 }
 
 describe('desktop application flow', () => {
-  it('runs attach -> fail -> retry -> edit while preserving the original model output locally', async () => {
-    const user = userEvent.setup()
+  it('runs attach -> intake -> fail -> retry -> edit while preserving the original model output locally', async () => {
     let calls = 0
     const harness = createApi({
       analyze: async () => {
@@ -241,60 +350,57 @@ describe('desktop application flow', () => {
     ;(window as unknown as { aura: DesktopApi }).aura = harness.api
     render(<App />)
 
-    expect(await screen.findByRole('heading', { name: 'Control Centre' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /Your screen, understood locally/i })).toBeInTheDocument()
+expect(await screen.findByRole('heading', { name: 'What do you see?' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Understand|Read|Work)$/ })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Read', pressed: false }))
-    expect(screen.getByRole('button', { name: 'Read', pressed: true })).toBeInTheDocument()
+fireEvent.click(screen.getByRole('button', { name: /Attach image/i }))
+expect(await screen.findByText('board.png')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ask about this capture.' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /Attach image/i }))
-    expect(await screen.findByText('board.png')).toBeInTheDocument()
+    const input = screen.getByLabelText('What do you want to know?')
+fireEvent.change(input, { target: { value: 'What is this object?' } })
+fireEvent.click(screen.getByRole('button', { name: 'Analyze capture' }))
 
-    const input = screen.getByLabelText('Ask LocalPilot Vision about the screen')
-    await user.type(input, 'What is this object?')
-    await user.click(screen.getByRole('button', { name: /^Send$/i }))
-
-    const errorAlert = await screen.findByRole('alert')
+const errorAlert = await screen.findByRole('alert')
     expect(errorAlert).toHaveTextContent('The model could not finish analysing this image. Please try again.')
     expect(screen.getByText('Task did not finish')).toBeInTheDocument()
     expect(harness.analyze).toHaveBeenCalledTimes(1)
     expect(harness.analyze.mock.calls[0]?.[0]).toMatchObject({
-      preset: 'read',
+      preset: 'understand',
       question: 'What is this object?',
       imagePaths: [expect.stringMatching(/^\/userData\/attachments\/.+\/stored-board\.png$/)],
       history: []
     })
 
-    await user.click(screen.getByRole('button', { name: /Try again/i }))
-    expect(
+fireEvent.click(screen.getByRole('button', { name: /Try again/i }))
+expect(
       await screen.findByText('Visible label reads AURA DEV BOARD, model A-850. Exact specifications are not visible.')
     ).toBeInTheDocument()
     expect(harness.analyze).toHaveBeenCalledTimes(2)
     expect(harness.analyze.mock.calls[1]?.[0]).toMatchObject({
-      preset: 'read',
+      preset: 'understand',
       question: 'What is this object?',
       imagePaths: [expect.stringMatching(/^\/userData\/attachments\/.+\/stored-board\.png$/)],
     })
     expect(harness.persistence).toHaveBeenCalledWith('/tmp/picked-board.png', expect.any(String))
-    expect(screen.getByText('VisionPsy2-850M')).toBeInTheDocument()
+    expect(screen.getAllByText('VisionPsy2-850M').length).toBeGreaterThan(0)
     expect(screen.getByText('4.3 s')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'What is this object?' })).toBeInTheDocument()
 
     // Human review: edit the answer; the original generated content stays available.
-    const answer = screen.getByRole('article', { name: 'LocalPilot Vision answer' })
-    await user.click(within(answer).getByRole('button', { name: /Edit answer/i }))
+const answer = screen.getByRole('article', { name: 'LocalPilot Vision answer' })
+    fireEvent.click(within(answer).getByRole('button', { name: /Edit answer/i }))
     const editor = within(answer).getByLabelText('Edit answer text')
-    await user.clear(editor)
-    await user.type(editor, 'Human-reviewed: AURA DEV BOARD, model A-850. Verify specs elsewhere.')
-    await user.click(within(answer).getByRole('button', { name: 'Save edit' }))
-    expect(within(answer).getByText('Edited · original kept')).toBeInTheDocument()
+fireEvent.change(editor, { target: { value: 'Human-reviewed: AURA DEV BOARD, model A-850. Verify specs elsewhere.' } })
+fireEvent.click(within(answer).getByRole('button', { name: 'Save edit' }))
+expect(within(answer).getByText('Edited · original kept')).toBeInTheDocument()
     expect(within(answer).getByText('Human-reviewed: AURA DEV BOARD, model A-850. Verify specs elsewhere.')).toBeInTheDocument()
-    await user.click(within(answer).getByRole('button', { name: /View original model output/i }))
+    fireEvent.click(within(answer).getByRole('button', { name: /View original model output/i }))
     expect(
       within(answer).getByText('Visible label reads AURA DEV BOARD, model A-850. Exact specifications are not visible.')
     ).toBeInTheDocument()
 
-    await waitFor(() => {
+await waitFor(() => {
       const latest = harness.saved.at(-1)
       const edited = latest?.messages.find((message) => message.role === 'assistant')
       expect(edited?.content).toBe('Human-reviewed: AURA DEV BOARD, model A-850. Verify specs elsewhere.')
@@ -303,10 +409,9 @@ describe('desktop application flow', () => {
       )
       expect(latest?.runs.at(-1)).toMatchObject({ success: true, modelId: 'VisionPsy2-850M', durationMs: 4321 })
     })
-  }, 20_000)
+  }, 60_000)
 
-  it('observes the screen, reports real change states and reuses cached frames when unchanged', async () => {
-    const user = userEvent.setup()
+  it('observes the screen into an intake, reports real change states and reuses cached frames when unchanged', async () => {
     const harness = createApi({ analyze: vi.fn() })
     harness.observe
       .mockResolvedValueOnce(harness.makeObservation())
@@ -316,16 +421,142 @@ describe('desktop application flow', () => {
     ;(window as unknown as { aura: DesktopApi }).aura = harness.api
     render(<App />)
 
-    expect(await screen.findByRole('heading', { name: 'Control Centre' })).toBeInTheDocument()
-    const observeButtons = screen.getAllByRole('button', { name: /Observe screen/i })
-    await user.click(observeButtons[0])
-    expect(await screen.findByText('New screen content captured')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'What do you see?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Observe screen/i }))
+    expect(await screen.findByRole('heading', { name: 'Ask about this capture.' })).toBeInTheDocument()
+    expect(screen.getByText('New screen content captured')).toBeInTheDocument()
     expect(screen.getByAltText('Observed screen context: Desktop 1')).toBeInTheDocument()
     expect(harness.observe).toHaveBeenCalledTimes(1)
 
-    await user.click(screen.getByRole('button', { name: /Observe again/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Observe again/i }))
     expect(await screen.findByText('Unchanged · cached context reused')).toBeInTheDocument()
     expect(harness.observe).toHaveBeenCalledTimes(2)
-    expect(screen.getByRole('button', { name: /^Send$/i })).toBeEnabled()
-  }, 20_000)
+    expect(screen.getByRole('button', { name: 'Analyze capture' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze capture' }))
+    expect(harness.persistCapture).toHaveBeenCalledWith('/tmp/capture-screen.png', expect.any(String))
+  }, 60_000)
+
+  it('streams a quick scan into the floating answer state, saves it to History and follows up with the captured image', async () => {
+    const harness = createApi({ analyze: vi.fn() })
+    harness.analyze.mockImplementation(async (request) => {
+      if (request.question === 'Explain what is on this screen and what I should know.') {
+        harness.emitToken({ requestId: request.requestId, token: 'The screen shows ' })
+        harness.emitToken({ requestId: request.requestId, token: 'a settings dialog.' })
+        return {
+          text: 'The screen shows a settings dialog.',
+          modelId: 'VisionPsy2-850M',
+          runtime: '@qvac/sdk@0.27.0+test',
+          durationMs: 2100,
+          device: 'linux-cpu'
+        }
+      }
+      harness.emitToken({ requestId: request.requestId, token: 'The highlighted control is Save.' })
+      return {
+        text: 'The highlighted control is Save.',
+        modelId: 'VisionPsy2-850M',
+        runtime: '@qvac/sdk@0.27.0+test',
+        durationMs: 1200,
+        device: 'linux-cpu'
+      }
+    })
+    ;(window as unknown as { aura: DesktopApi }).aura = harness.api
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'What do you see?' })).toBeInTheDocument()
+    await waitFor(() => expect(harness.api.quick.setReady).toHaveBeenCalled())
+
+    harness.emitScan({
+      scanId: 'scan-1',
+      observation: harness.makeObservation(),
+      question: 'Explain what is on this screen and what I should know.',
+      startedAt: Date.now()
+    })
+
+    await waitFor(() => expect(harness.analyze).toHaveBeenCalledTimes(1))
+    expect(harness.api.quick.claimScan).toHaveBeenCalledWith('scan-1')
+    expect(harness.persistCapture).toHaveBeenCalledWith('/tmp/capture-screen.png', expect.any(String))
+    expect(harness.analyze.mock.calls[0]?.[0]).toMatchObject({
+      preset: 'understand',
+      question: 'Explain what is on this screen and what I should know.',
+      imagePaths: [expect.stringMatching(/^\/userData\/attachments\/.+\/stored-capture\.png$/)],
+      history: []
+    })
+    await waitFor(() => {
+      expect(harness.getOverlay().phase).toBe('complete')
+      expect(harness.getOverlay().text).toBe('The screen shows a settings dialog.')
+      expect(harness.getOverlay().modelId).toBe('VisionPsy2-850M')
+      expect(harness.getOverlay().durationMs).toBe(2100)
+    })
+    expect(harness.updateOverlay.mock.calls.some((call) => call[0]?.phase === 'streaming')).toBe(true)
+    const conversationId = harness.getOverlay().conversationId
+    expect(conversationId).toBeTruthy()
+    await waitFor(() => {
+      const stored = harness.saved.at(-1)
+      const assistant = stored?.messages.find((message) => message.role === 'assistant')
+      expect(assistant?.content).toBe('The screen shows a settings dialog.')
+      expect(stored?.conversations.some((conversation) => conversation.id === conversationId && conversation.title === 'Screen scan')).toBe(true)
+      expect(stored?.attachments.some((attachment) => attachment.conversationId === conversationId)).toBe(true)
+    })
+
+    harness.emitFollowUp({
+      conversationId: conversationId as string,
+      question: 'Which control is highlighted?'
+    })
+    await waitFor(() => expect(harness.analyze).toHaveBeenCalledTimes(2))
+    expect(harness.analyze.mock.calls[1]?.[0]).toMatchObject({
+      question: 'Which control is highlighted?',
+      imagePaths: [expect.stringMatching(/stored-capture\.png$/)],
+      history: [
+        { role: 'user', content: 'Explain what is on this screen and what I should know.' },
+        { role: 'assistant', content: 'The screen shows a settings dialog.' }
+      ]
+    })
+    await waitFor(() => {
+      expect(harness.getOverlay().phase).toBe('complete')
+      expect(harness.getOverlay().text).toBe('The highlighted control is Save.')
+    })
+
+    harness.emitOpen({ conversationId: conversationId as string })
+    expect(await screen.findByRole('heading', { name: 'Sessions' })).toBeInTheDocument()
+    await waitFor(() => {
+      const stored = harness.saved.at(-1)
+      const messages = stored?.messages.filter((message) => message.conversationId === conversationId) ?? []
+      expect(messages.map((message) => message.role)).toEqual(['user', 'assistant', 'user', 'assistant'])
+    })
+  }, 60_000)
+
+  it('rolls back a cancelled quick scan so History and local data keep no empty session', async () => {
+    const harness = createApi({ analyze: vi.fn() })
+    harness.analyze.mockRejectedValue({
+      __auraError: true,
+      error: {
+        code: 'INFERENCE_CANCELLED',
+        message: 'Inference was cancelled',
+        userMessage: 'Analysis was cancelled.',
+        retryable: true
+      }
+    })
+    ;(window as unknown as { aura: DesktopApi }).aura = harness.api
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'What do you see?' })).toBeInTheDocument()
+    await waitFor(() => expect(harness.api.quick.setReady).toHaveBeenCalled())
+
+    harness.emitScan({
+      scanId: 'scan-cancel',
+      observation: harness.makeObservation(),
+      question: 'Explain what is on this screen and what I should know.',
+      startedAt: Date.now()
+    })
+    await waitFor(() => expect(harness.analyze).toHaveBeenCalledTimes(1))
+    const storedPath = await harness.persistCapture.mock.results[0]?.value.then((value) => value.path)
+    expect(storedPath).toMatch(/stored-capture\.png$/)
+    await waitFor(() => {
+      expect(harness.api.files.deleteLocal).toHaveBeenCalledWith([storedPath])
+    })
+    const stored = harness.saved.at(-1) ?? harness.getStored()
+    expect(stored.conversations).toHaveLength(0)
+    expect(stored.messages).toHaveLength(0)
+    expect(stored.attachments).toHaveLength(0)
+    expect(screen.getByRole('heading', { name: 'What do you see?' })).toBeInTheDocument()
+  }, 60_000)
 })

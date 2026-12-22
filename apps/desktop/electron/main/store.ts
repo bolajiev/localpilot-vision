@@ -17,6 +17,7 @@ import {
   ModelRunSchema
 } from '@aura/schemas'
 import type { LocalStoreData } from '../shared/ipc'
+import { pruneEmptyConversations } from './store-clean'
 
 const LocalSettingsSchema = z.object({
   syncEnabled: z.boolean().catch(false).default(false),
@@ -92,6 +93,13 @@ export class LocalStore {
       const parsed = LocalStoreSchema.safeParse(raw)
       if (parsed.success) {
         this.defaultDeviceId = parsed.data.deviceId
+        // A session row with no message or image is only left over from an
+        // interrupted capture. Drop it so History and local data stay clean.
+        const cleaned = pruneEmptyConversations(parsed.data)
+        if (cleaned !== parsed.data) {
+          this.save(cleaned)
+          return cleaned
+        }
         return parsed.data
       }
       this.quarantineCorruptFile()

@@ -377,6 +377,8 @@ why, the trade-off, and the current verification status.
   `1360×880` + compact `430×680`; screenshots in `evaluation/outputs/desktop-*.png`
   and audit in `docs/DESKTOP_REDESIGN.md`. Native Windows rendering, IME,
   global-hotkey and packaged installer behavior remain unverified on Linux.
+  (The compact 430×680 window mode and boxed control-centre presentation were
+  later replaced by D25's floating orb/popup and open Assistant shell.)
 
 ## D21 — Capture-first mobile companion (no chat shell)
 
@@ -532,3 +534,41 @@ why, the trade-off, and the current verification status.
   motion values and StrictMode enabled. Published OTA on explicit user request
   (commit `0a83061`) to all four runtimes; manifest lookup HTTP 200 for all
   four. Device feel (native frame pacing/physics) remains pending hardware.
+
+## D25 — Desktop quick-scan orb, floating answer popup and open Assistant
+
+- **Choice:** replace the desktop compact 430×680 control-centre mode and
+  permanent chat composer with three surfaces: (1) a 64×64 frameless,
+  transparent, always-on-top, skip-taskbar orb window shown while another app
+  is foreground; (2) a 436px frameless always-on-top answer popup window that
+  shows real loading (VisionPsy2 status/progress), streamed tokens, complete
+  answer actions (Copy / Ask follow-up / Open in app) or real errors, and
+  collapses back to the orb on Esc/Stop; (3) the existing main window
+  restructured into an open, cardless Assistant / History / Activity workspace.
+  Or use the tray icon and global `Ctrl+Shift+Space`/`Cmd+Shift+Space`
+  shortcut; closing the main window hides to tray.
+- **Data path:** main process hides the orb/popup/main window for 180 ms before
+  `capture:observe()` so UI is not in the screenshot, then sends the real
+  observation to the hidden-but-alive main renderer. The renderer keeps sole
+  ownership of local store writes, creates a `Screen scan` session, calls a new
+  `files:persistCapture` IPC (copies the cached temp frame so the screen-diff
+  cache stays reusable), runs the existing local `VisionEngine` with streaming
+  tokens, mirrors loading/streaming/complete/error to the popup through a
+  scan-token claim/update IPC bridge, and supports follow-up analysis with the
+  captured image + history. Collapsing during work cancels inference and rolls
+  back the unfinished conversation/messages/attachment; empty conversations are
+  also pruned on store load.
+- **Why:** user direction after mobile: PC should have the same ambient
+  quick-scan gesture (orb + popup, no app switching and no boxy chat shell),
+  while keeping one local data/sync path and real state. The popup is the
+  desktop counterpart of the mobile result sheet; the open Assistant matches
+  mobile's editorial layout (no preset tags/composer/cards).
+- **Trade-off / limits:** requires ~3 Electron renderers (main + hidden orb +
+  popup). Windows-native transparency/tray/hotkey/focus behavior cannot be
+  verified on this Linux/Xvfb host; real 850M inference through the popup was
+  not run in smoke (injected capture failure avoids loading the model), but the
+  App quick-scan event → streaming overlay → History/follow-up flow and
+  rollback are covered in jsdom tests. Linux/Xvfb smoke passes **19/19**; full
+  suite passes **16 files / 126 tests**; docs in `docs/DESKTOP_REDESIGN.md`.
+- **Status:** implemented and verified by lint/typecheck/tests/build + Electron
+  Xvfb smoke/screenshots (`evaluation/outputs/desktop-{control,result,history,orb,popup,settings,light}.png`).

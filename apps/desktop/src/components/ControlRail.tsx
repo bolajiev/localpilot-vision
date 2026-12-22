@@ -1,12 +1,12 @@
 import type { VisionStatusPayload } from '../../electron/shared/ipc'
 import type { SaveState } from '../hooks/useLocalStore'
-import type { AppView, WindowMode } from '../types'
+import type { AppView } from '../types'
 import { Icon } from './Icons'
 
 interface ControlRailProps {
   view: AppView
   onSelectView: (view: AppView) => void
-  onNewTask: () => void
+  onNewCapture: () => void
   onLinkPhone: () => void
   onOpenInbox: () => void
   onOpenSettings: () => void
@@ -20,7 +20,6 @@ interface ControlRailProps {
     enabled: boolean
     lastError: string | null
   }
-  windowMode: WindowMode
 }
 
 function modelStatusText(status: VisionStatusPayload | null, ready: boolean): string {
@@ -28,13 +27,13 @@ function modelStatusText(status: VisionStatusPayload | null, ready: boolean): st
   if (status?.phase === 'inferring') return 'Analysing locally'
   if (status?.phase === 'error' && status.errorCode) return 'Needs attention'
   if (ready) return `${status?.modelId ?? 'VisionPsy2-850M'} ready`
-  return 'Loaded on first request'
+  return 'Loads on first use'
 }
 
 export function ControlRail({
   view,
   onSelectView,
-  onNewTask,
+  onNewCapture,
   onLinkPhone,
   onOpenInbox,
   onOpenSettings,
@@ -42,129 +41,114 @@ export function ControlRail({
   visionStatus,
   visionReady,
   saveState,
-  sync,
-  windowMode
+  sync
 }: ControlRailProps) {
   const linkReady = sync.configured && sync.signedIn
-  const linkText = linkReady
+  const linkShort = linkReady
     ? sync.enabled
-      ? 'Phone link ready · text sync on'
-      : 'Phone link ready · sync paused'
+      ? 'Linked · text sync on'
+      : 'Linked · sync paused'
     : sync.configured
-      ? 'Sign in on this PC to link your phone.'
-      : 'Connect sync once, then link in one scan.'
+      ? 'Sign in to link'
+      : 'Set up linking'
   const modelTone =
     visionStatus?.phase === 'error'
-      ? 'status-dot-error'
+      ? 'lp-dot-error'
       : visionReady || visionStatus?.phase === 'inferring'
-        ? 'status-dot-on'
+        ? 'lp-dot-on'
         : visionStatus?.phase === 'loading'
-          ? 'status-dot-pulse'
-          : 'status-dot-idle'
+          ? 'lp-dot-pulse'
+          : ''
+
+  const navItems: Array<{ view: AppView; label: string; icon: 'aura' | 'history' | 'activity' }> = [
+    { view: 'control', label: 'Assistant', icon: 'aura' },
+    { view: 'history', label: 'History', icon: 'history' },
+    { view: 'activity', label: 'Activity', icon: 'activity' }
+  ]
 
   return (
-    <aside className="control-rail" aria-label="LocalPilot Vision navigation">
-      <div className="rail-brand">
-        <span className="rail-brand-mark" aria-hidden="true">
-          <Icon name="scan" size={20} />
+    <aside className="lp-rail" aria-label="LocalPilot Vision navigation">
+      <button type="button" className="lp-rail-brand" onClick={onNewCapture} title="LocalPilot Vision home">
+        <span className="lp-rail-mark" aria-hidden="true">
+          <Icon name="scan" size={18} />
         </span>
-        <div className="rail-brand-text">
+        <span className="lp-rail-brand-copy">
           <strong>LocalPilot</strong>
-          <span>Vision desktop</span>
-        </div>
-      </div>
-
-      <button type="button" className="btn btn-primary rail-new-task" onClick={onNewTask}>
-        <Icon name="plus" size={16} />
-        <span>New task</span>
-        <kbd className="kbd">Ctrl N</kbd>
+          <small>Vision desktop</small>
+        </span>
       </button>
 
-      <nav className="rail-nav" aria-label="Primary workspace">
-        <button
-          type="button"
-          className={`rail-nav-btn${view === 'control' ? ' rail-nav-active' : ''}`}
-          aria-current={view === 'control' ? 'page' : undefined}
-          onClick={() => onSelectView('control')}
-        >
-          <Icon name="layout" size={17} />
-          <span>Control Centre</span>
-        </button>
-        <button
-          type="button"
-          className={`rail-nav-btn${view === 'activity' ? ' rail-nav-active' : ''}`}
-          aria-current={view === 'activity' ? 'page' : undefined}
-          onClick={() => onSelectView('activity')}
-        >
-          <Icon name="activity" size={17} />
-          <span>Activity</span>
-        </button>
-        <button
-          type="button"
-          className={`rail-nav-btn${view === 'history' ? ' rail-nav-active' : ''}`}
-          aria-current={view === 'history' ? 'page' : undefined}
-          onClick={() => onSelectView('history')}
-        >
-          <Icon name="history" size={17} />
-          <span>Conversations</span>
-        </button>
+      <button type="button" className="lp-rail-new" onClick={onNewCapture}>
+        <Icon name="plus" size={15} />
+        <span>New capture</span>
+        <kbd>Ctrl N</kbd>
+      </button>
+
+      <nav className="lp-rail-nav" aria-label="Primary workspace">
+        {navItems.map((item) => {
+          const active = view === item.view
+          return (
+            <button
+              key={item.view}
+              type="button"
+              className={`lp-rail-nav-btn${active ? ' lp-rail-nav-active' : ''}`}
+              aria-current={active ? 'page' : undefined}
+              onClick={() => onSelectView(item.view)}
+            >
+              <Icon name={item.icon} size={17} />
+              <span>{item.label}</span>
+            </button>
+          )
+        })}
       </nav>
 
-      <div className="rail-link-card">
-        <div className="rail-card-head">
-          <Icon name="link" size={15} />
-          <span>Companion link</span>
-        </div>
-        <p>{linkText}</p>
-        <button type="button" className="btn btn-secondary btn-small" onClick={onLinkPhone}>
-          <Icon name="qr" size={14} />
-          {linkReady ? 'Link phone' : 'Set up linking'}
+      <div className="lp-rail-spacer" />
+
+      <nav className="lp-rail-utility" aria-label="Devices and settings">
+        <button type="button" className="lp-rail-row" onClick={onLinkPhone} title="Link your phone or open devices">
+          <Icon name="link" size={16} />
+          <span className="lp-rail-row-copy">
+            <strong>Phone link</strong>
+            <small>{linkShort}</small>
+          </span>
         </button>
-      </div>
-
-      <div className="rail-spacer" />
-
-      <nav className="rail-utility" aria-label="Devices and settings">
-        <button type="button" className="rail-utility-btn" onClick={onOpenInbox}>
+        <button type="button" className="lp-rail-row" onClick={onOpenInbox}>
           <Icon name="inbox" size={16} />
-          <span>Handoff inbox</span>
+          <span className="lp-rail-row-copy">
+            <strong>Handoff inbox</strong>
+          </span>
           {handoffCount > 0 ? (
-            <span className="count-badge" aria-label={`${handoffCount} waiting`}>
+            <span className="lp-count" aria-label={`${handoffCount} waiting`}>
               {handoffCount}
             </span>
           ) : null}
         </button>
-        <button type="button" className="rail-utility-btn" onClick={onOpenSettings}>
+        <button type="button" className="lp-rail-row" onClick={onOpenSettings}>
           <Icon name="settings" size={16} />
-          <span>Settings</span>
-          {saveState === 'saving' ? <span className="save-dot" title="Saving locally" /> : null}
+          <span className="lp-rail-row-copy">
+            <strong>Settings</strong>
+          </span>
+          {saveState === 'saving' ? <span className="lp-save-dot" title="Saving locally" /> : null}
           {saveState === 'error' ? (
-            <span className="save-dot save-dot-error" title="Local save failed" />
+            <span className="lp-save-dot lp-save-dot-error" title="Local save failed" />
           ) : null}
         </button>
       </nav>
 
-      <div className="rail-status">
-        <button
-          type="button"
-          className="rail-status-line"
-          onClick={onOpenSettings}
-          title="Open local model settings"
-        >
-          <span className={`status-dot ${modelTone}`} aria-hidden="true" />
-          <span className="rail-status-text">
+      <div className="lp-rail-foot">
+        <div className="lp-rail-model">
+          <span className={`lp-dot ${modelTone}`} aria-hidden="true" />
+          <span className="lp-rail-row-copy">
             <strong>Local model</strong>
             <small>{modelStatusText(visionStatus, visionReady)}</small>
           </span>
-        </button>
-        <p className="rail-save-line" aria-live="polite">
+        </div>
+        <p className="lp-rail-save" aria-live="polite">
           {saveState === 'error'
             ? 'Local save failed'
             : saveState === 'saving'
               ? 'Saving locally…'
-              : windowMode === 'compact'
-                ? 'Compact mode · Ctrl+Shift+Space'
-                : 'Saved on this computer'}
+              : 'Saved on this computer'}
         </p>
       </div>
     </aside>

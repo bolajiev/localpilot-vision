@@ -2,7 +2,15 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import '@aura/ui-tokens/theme.css'
 import './styles.css'
+import './shell.css'
 import { App } from './App'
+import { OrbSurface } from './components/OrbSurface'
+import { QuickPopup } from './components/QuickPopup'
+
+const params = new URLSearchParams(window.location.search)
+const surfaceParam = params.get('surface')
+const surface = surfaceParam === 'orb' || surfaceParam === 'popup' ? surfaceParam : 'main'
+document.documentElement.dataset.surface = surface
 
 const container = document.getElementById('root')
 if (!container) {
@@ -11,6 +19,6 @@ if (!container) {
 
 createRoot(container).render(
   <React.StrictMode>
-    <App />
+    {surface === 'orb' ? <OrbSurface /> : surface === 'popup' ? <QuickPopup /> : <App />}
   </React.StrictMode>
 )

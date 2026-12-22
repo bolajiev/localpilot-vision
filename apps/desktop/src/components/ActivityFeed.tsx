@@ -2,6 +2,7 @@ import type { ModelRun } from '@aura/schemas'
 import { formatClock, formatDuration } from '../lib/format'
 import type { ActivityEvent, ActivityKind } from '../types'
 import { Icon, type IconName } from './Icons'
+import { Reveal } from './motion'
 
 const KIND_ICONS: Record<ActivityKind, IconName> = {
   capture: 'scan',
@@ -18,34 +19,30 @@ function clockFor(ms: number): string {
 
 function ActivityList({
   events,
-  limit,
   detailed = false
 }: {
   events: ActivityEvent[]
-  limit?: number
   detailed?: boolean
 }) {
-  const visible = limit ? events.slice(0, limit) : events
-  if (visible.length === 0) {
+  if (events.length === 0) {
     return (
-      <div className="activity-empty">
-        <Icon name="activity" size={18} />
-        <span>No activity yet. Observe the screen or send an instruction to start.</span>
-      </div>
+      <p className="lp-activity-empty">
+        No activity yet. Observe or scan the screen and the real steps will appear here.
+      </p>
     )
   }
   return (
-    <ol className={`activity-list${detailed ? ' activity-list-detailed' : ''}`}>
-      {visible.map((event) => (
-        <li key={event.id} className={`activity-row activity-${event.tone}`}>
-          <span className="activity-icon" aria-hidden="true">
-            <Icon name={KIND_ICONS[event.kind]} size={14} />
+    <ol className={`lp-activity-list${detailed ? ' lp-activity-list-detailed' : ''}`}>
+      {events.map((event) => (
+        <li key={event.id} className={`lp-activity-row lp-activity-${event.tone}`}>
+          <span className="lp-activity-icon" aria-hidden="true">
+            <Icon name={KIND_ICONS[event.kind]} size={15} />
           </span>
-          <span className="activity-copy">
+          <span className="lp-activity-copy">
             <strong>{event.title}</strong>
             {event.detail ? <span>{event.detail}</span> : null}
           </span>
-          <time className="activity-time" dateTime={new Date(event.at).toISOString()}>
+          <time className="lp-activity-time" dateTime={new Date(event.at).toISOString()}>
             {clockFor(event.at)}
           </time>
         </li>
@@ -54,92 +51,60 @@ function ActivityList({
   )
 }
 
-export function ActivityFeed({
-  events,
-  limit = 6,
-  onViewAll
-}: {
-  events: ActivityEvent[]
-  limit?: number
-  onViewAll?: () => void
-}) {
-  return (
-    <section className="context-panel activity-panel" aria-label="Recent activity">
-      <header className="panel-head">
-        <div>
-          <span className="panel-kicker">Session</span>
-          <h2>Recent activity</h2>
-        </div>
-        {onViewAll ? (
-          <button type="button" className="btn btn-ghost btn-tiny" onClick={onViewAll}>
-            View all
-          </button>
-        ) : null}
-      </header>
-      <ActivityList events={events} limit={limit} />
-    </section>
-  )
-}
-
-export function ActivityView({
-  events,
-  runs
-}: {
-  events: ActivityEvent[]
-  runs: ModelRun[]
-}) {
+export function ActivityView({ events, runs }: { events: ActivityEvent[]; runs: ModelRun[] }) {
   const recentRuns = [...runs].reverse().slice(0, 30)
   return (
-    <div className="activity-view">
-      <section className="workspace-panel">
-        <header className="panel-head">
-          <div>
-            <span className="panel-kicker">Live session</span>
-            <h2>Assistant activity</h2>
-          </div>
-          <span className="panel-meta">{events.length} event{events.length === 1 ? '' : 's'}</span>
+    <div className="lp-activity">
+      <Reveal>
+        <header className="lp-page-head">
+          <span className="lp-kicker">Activity</span>
+          <h1>What happened locally</h1>
+          <p>Real session events and saved model runs from this computer.</p>
         </header>
-        <ActivityList events={events} detailed />
-      </section>
 
-      <section className="workspace-panel">
-        <header className="panel-head">
-          <div>
-            <span className="panel-kicker">Local runtime</span>
-            <h2>Model executions</h2>
+        <section className="lp-activity-section" aria-label="Assistant activity">
+          <div className="lp-section-head">
+            <span className="lp-kicker">Live session</span>
+            <span className="lp-section-count">
+              {events.length} event{events.length === 1 ? '' : 's'}
+            </span>
           </div>
-          <span className="panel-meta">{recentRuns.length} recent</span>
-        </header>
-        {recentRuns.length === 0 ? (
-          <div className="activity-empty">
-            <Icon name="activity" size={18} />
-            <span>No saved model runs yet. Completed and failed analyses are recorded here.</span>
+          <ActivityList events={events} detailed />
+        </section>
+
+        <section className="lp-activity-section" aria-label="Model executions">
+          <div className="lp-section-head">
+            <span className="lp-kicker">Local runtime</span>
+            <span className="lp-section-count">{recentRuns.length} recent</span>
           </div>
-        ) : (
-          <div className="run-list">
-            {recentRuns.map((run) => (
-              <article key={run.id} className={`run-row${run.success ? '' : ' run-row-error'}`}>
-                <span className={`run-state ${run.success ? 'run-state-ok' : 'run-state-error'}`}>
-                  <Icon name={run.success ? 'check' : 'alert'} size={14} />
-                </span>
-                <div className="run-main">
-                  <div className="run-title-row">
-                    <strong>{run.success ? 'Analysis completed' : 'Analysis failed'}</strong>
-                    <span className="mono-chip">{run.modelId}</span>
-                    {run.errorCode ? <span className="mono-chip">{run.errorCode}</span> : null}
-                  </div>
-                  <span className="run-meta">
-                    {run.devicePlatform} · {run.deviceModel} · {formatDuration(run.durationMs)}
+          {recentRuns.length === 0 ? (
+            <p className="lp-activity-empty">
+              No saved model runs yet. Completed and failed analyses are recorded here.
+            </p>
+          ) : (
+            <div className="lp-run-list">
+              {recentRuns.map((run) => (
+                <article key={run.id} className={`lp-run-row${run.success ? '' : ' lp-run-row-error'}`}>
+                  <span className={`lp-run-state${run.success ? ' lp-run-ok' : ' lp-run-error'}`}>
+                    <Icon name={run.success ? 'check' : 'alert'} size={15} />
                   </span>
-                </div>
-                <time className="activity-time" dateTime={run.createdAt}>
-                  {formatClock(run.createdAt)}
-                </time>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+                  <div className="lp-run-copy">
+                    <div className="lp-run-title">
+                      <strong>{run.success ? 'Analysis completed' : 'Analysis failed'}</strong>
+                      <span>{run.modelId}</span>
+                      {run.errorCode ? <span>{run.errorCode}</span> : null}
+                    </div>
+                    <span className="lp-run-meta">
+                      {run.durationMs !== null ? formatDuration(run.durationMs) : '—'} · {run.deviceModel} ·{' '}
+                      {formatClock(run.createdAt)}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </Reveal>
     </div>
   )
 }

@@ -11,10 +11,10 @@ claim tests or device checks that did not run.
 | --- | --- | --- |
 | `npm run lint` | **pass** (0 errors, 0 warnings) | ESLint 9 + typescript-eslint across repo |
 | `npm run typecheck` | **pass** | All packages + desktop + mobile `tsc --noEmit` |
-| `npm run test` | **pass — 15 files, 119/119 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb/motion and desktop control-centre/screen-diff suites |
+| `npm run test` | **pass — 16 files, 126/126 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb/motion, desktop quick orb/popup suite, open-assistant flows and screen-diff suite |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
-| `npm run smoke:desktop` | **pass — 16/16 checks** | Electron 39.8.10 built app under Xvfb; control centre, screen-observation cache, compact window mode, history, result, link modal, settings, themes; report + screenshots |
+| `npm run smoke:desktop` | **pass — 19/19 checks** | Electron 39.8.10 built app under Xvfb; quick-scan Assistant, screen-observation cache, floating orb window + shortcut/tray, real orb click → popup error state → Escape collapse, cancelled scan cleanup, history, open result, link modal, settings, themes, close-to-tray; report + screenshots |
 | `npm run evaluate` | **pass (exit 0)** | Real QVAC VisionPsy2-850M CPU inference, 3 cases, 12 m 12 s |
 | `npm run evaluate -- --dry-run` | **pass** | Prints resolved model paths/settings/prompts, no inference |
 | `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | Latest 0.4.0 export: 1150 modules, 19 MB Hermes bundle + 390 KB `Ionicons.ttf`; earlier exports also passed |
@@ -45,7 +45,7 @@ A protocol for these is in §7.
 
 ## 2. Automated tests (`npm test`)
 
-119 tests across 15 files, all passing. Tests never call a real model (except the
+126 tests across 16 files, all passing. Tests never call a real model (except the
 evaluation runner) or a real Supabase project; network and native boundaries are
 faked at module/service boundaries, and the real boundaries are verified
 separately by the evaluation runner, SQL static checks, Gradle compilation, and
@@ -65,9 +65,10 @@ Electron smoke.
 | `tests/mobile-screen-orb.test.ts` | 9 | Android Screen orb/on-screen result invariants: manifest declares overlay + foreground media-projection service; service starts foreground before `getMediaProjection`, registers callback before `createVirtualDisplay`, hides orb before capture, shows the in-place result sheet without launching the Activity; `ResultOverlayView` has real loading/error/complete states, drag-down dismissal, Copy/Open actions, native clipboard and accessibility; module has overlay update/open-session bridge and explicit overlay/notification/capture consent; JS loads native module optionally, streams loading/streaming/complete/error to the sheet, falls back to opening the app on 0.3.0; no Recent results, preset tags or boxed `<Group>` in Assistant/Session/History; 0.4.0/versionCode 4 + four runtimes. |
 | `tests/mobile-motion.test.ts` | 4 | Motion/flow regression checks: major press scale feedback, animated active tab indicator, screen transition + reveal tests, capture stays on Assistant until an image arrives (no blank session flash), canceled/empty session cleanup in hook/storage, reduced-motion handling. |
 | `tests/mobile-ux.test.ts` | 4 | Everyday-user mobile chat/speed budget: concise inference config (`contextSize ≤ 4096`, `imageMaxTokens ≤ 512`, `predict ≤ 160`, <60-word prompt instruction), tiny follow-up history and none for a new photo, photo-only send defaults with plain labels, and no technical model/mode jargon in primary chat screens. |
-| `tests/desktop-app.test.tsx` | 2 | Full jsdom `App` flow with mock `window.aura`: Control Centre → switch to Read preset → attach image → send → simulated failure shows error/run recorded failed → Try again → complete answer with model/duration metadata → human edit preserving original → persisted store retains edit + original + successful run. New test covers real screen observation states (`New screen content captured` → `Unchanged · cached context reused`), cached image reuse and photo-only send enablement. |
+| `tests/desktop-app.test.tsx` | 4 | Full jsdom `App` flows with mock `window.aura`: open Assistant attach image → intake → simulated failure/retry → complete answer with model/duration metadata → human edit preserving original → store retains edit/original/successful run; observe screen states (`New screen content captured` → `Unchanged · cached context reused`) and `persistCapture`; quick-scan event → claim/persist copy → streaming overlay → complete → `Screen scan` saved to History → follow-up with captured image + bounded history → `Open in app` navigates History; cancelled quick scan rolls back conversation/attachment and deletes the local copy. |
 | `tests/screen-diff.test.ts` | 3 | Pure screen-change signature tests: 16×16 BGRA luminance signature length, identical-frame zero difference, large visual change flagged, small pixel noise ignored, malformed/mismatched signatures and bitmap validation. |
-| `tests/desktop-control-centre.test.tsx` | 3 | React Testing Library checks for real task stages: observing screen/capture copy, model loading vs inference/streaming with Stop, error recovery (`Needs attention` / Try again) and completed structured result (`Result ready`, `LocalPilot Vision answer`). |
+| `tests/desktop-control-centre.test.tsx` | 3 | Open Assistant home (hero quick-scan circle, real orb/phone/model rows, no preset buttons), observing state + capture intake/cache reuse, and active session states: model loading/progress + Stop, streaming text, error retry, completed open answer with on-demand follow-up. |
+| `tests/desktop-quick.test.tsx` | 5 | Floating orb tap vs drag state handlers; answer popup real model-loading/progress, streaming, complete Copy/follow-up/Open-in-app actions, Escape/Stop collapse, and error retry (capture re-scan vs saved-session retry); `pruneEmptyConversations` drops interrupted empty sessions while keeping used ones. |
 
 `@testing-library/react-native` is not installed; mobile logic is covered through
 shared packages, mobile TypeScript checking/export, static native invariants and
@@ -82,38 +83,44 @@ itself under `xvfb-run -a -s "-screen 0 1440x960x24"`. It launches
 On root it passes `--no-sandbox` only for Chromium's Chromium-sandbox limitation
 (renderer retains `sandbox: true`).
 
-Result: **16/16 checks passed** (`evaluation/outputs/desktop-smoke.json`):
+Result: **19/19 checks passed** (`evaluation/outputs/desktop-smoke.json`):
 
-1. Renderer loads the **LocalPilot Vision Control Centre** (`title LocalPilot Vision`, Screen awareness and Local runtime panels visible).
-2. Renderer is isolated from Node (`require`, `process`, `Buffer`, `ipcRenderer` undefined) and exposes the narrow preload namespaces (`capture`, `clearLocalData`, `files`, `getConfig`, `models`, `onMenuNewConversation`, `safe`, `session`, `store`, `updates`, `vision`, `windowMode`).
+1. Renderer loads the **LocalPilot Vision quick-scan Assistant** (`What do you see?` heading, title `LocalPilot Vision`, Quick scan / Screen orb / Phone link / Local model visible, no preset buttons, `appReady` handshake).
+2. Renderer is isolated from Node (`require`, `process`, `Buffer`, `ipcRenderer` undefined) and exposes the narrow preload namespaces (`capture`, `clearLocalData`, `files`, `getConfig`, `models`, `onMenuNewConversation`, `quick`, `safe`, `session`, `store`, `updates`, `vision`).
 3. Config resolves local VisionPsy2-850M with `@qvac/sdk@0.27.0` CPU runtime and `.models` paths.
-4. Session tokens stay in memory when OS secure storage is unavailable (no `session.bin`).
-5. Model cache state is exposed over IPC and desktop auto-update stays disabled in unpackaged dev builds.
+4. Model cache state is exposed over IPC and desktop auto-update stays disabled in unpackaged dev builds.
+5. Session tokens stay in memory when OS secure storage is unavailable (no `session.bin`).
 6. IPC rejects unauthorized file reads and analysis requests with `INVALID_IMAGE`, distinct user/internal messages, and does not load the model.
 7. Explicit `saveNote` writes markdown under app data mode 0600; multiline suggested command rejected.
 8. **Real screen observation / change cache:** `capture.observe()` returned a real capture (`changed: true`), then a second observation of the unchanged screen returned `reused: true` with the same cached temp path and `difference ≤ 3%`.
-9. **Compact assistant mode:** `windowMode.setMode('compact')` resized the real Electron window (`430×680`, always-on-top), renderer switched to `.app-shell-compact`, and `setMode('expanded')` restored `≥1000px` non-topmost workspace.
-10. **Local store + secondary History:** a persisted conversation/message pair reloads into the Conversations view, renders the full transcript article, and is stored in `aura-store.json`.
-11. **Structured result:** Control Centre shows `Latest result`, `Instruction` recap and the `LocalPilot Vision answer` article with actions.
-12. **Link phone:** opens the Devices & pairing dialog; Escape closes it.
-13. **New task** returns to Control Centre empty state.
-14. Settings → Local AI shows `VisionPsy2-850M`, `Local GGUF files`, runtime `@qvac/sdk@0.27.0`, and model cache diagnostics; Escape closes dialog.
-15. Light theme switches monochrome paper palette back and forth (`#f6f6f3` / `#0d0d0d` / `#0b0b0b`).
-16. Zero uncaught page errors and zero console errors.
+9. **Floating orb window:** hiding the main window shows the 64×64 orb window (`surface=orb`, always-on-top, `Ctrl+Shift+Space` registered, tray available).
+10. **Orb → popup → Escape:** clicking the real orb with an injected capture failure opens the 436px always-on-top popup (`surface=popup`) with real `Could not finish` error text; Escape collapses it, the orb returns, and no session/message is saved.
+11. **Successful quick capture cancelled before inference:** `quick.scan()` then `quick.collapse()` hides popup, restores orb, leaves the model unloaded and saves zero conversations/messages/attachments.
+12. **Local store + History:** a persisted conversation/message pair reloads, History lists the session, and opening it renders the LocalPilot Vision answer article and stores in `aura-store.json`.
+13. **Open result:** Assistant shows the session title, `Instruction`, answer actions and on-demand `Follow up on this capture` with zero permanent textboxes and zero preset tag buttons.
+14. **Link phone:** opens the Devices & pairing dialog; Escape closes it.
+15. **New capture** returns to the Assistant home (`What do you see?`).
+16. Settings → Local AI shows `VisionPsy2-850M`, `Local GGUF files`, runtime `@qvac/sdk@0.27.0`, and model cache diagnostics; Escape closes dialog.
+17. Light/dark theme switches the monochrome paper palette (`#f6f6f3` / `#0d0d0d` / `#0b0b0b`) and mirrors `theme` to the popup overlay state.
+18. Closing the main window hides it to the tray and shows the floating orb again while the app stays alive.
+19. Zero uncaught page errors and zero console errors across all three windows.
 
 Environment captured: Electron 39.8.10, Chromium 142.0.7444.265, Electron Node
 22.22.1, Xvfb display `:99`.
 
 Screenshots (real app under Xvfb): `evaluation/outputs/desktop-control.png`
-(control centre), `desktop-result.png` (structured result),
-`desktop-history.png` (secondary transcript), `desktop-compact.png` (compact
-floating window `430×680`), `desktop-settings.png` (model diagnostics),
-`desktop-light.png` (light paper theme).
+(open Assistant home), `desktop-result.png` (open session result),
+`desktop-history.png` (History + selected session), `desktop-orb.png`
+(floating 64×64 orb), `desktop-popup.png` (floating popup real error state),
+`desktop-settings.png` (model diagnostics), `desktop-light.png` (light paper
+theme).
 
 Notes: the smoke does not load or run the model (that would add minutes and is
-covered by the evaluation runner). Native file picker/capture dialogs are not
-driven in Xvfb; their validation/allowlist and UI flows are covered by unit
-tests, IPC checks, and the full `desktop-app.test.tsx` flow with a mock preload.
+covered by the evaluation runner). Popup loading/streaming/complete actions and
+the full quick-scan + follow-up store flow are covered in jsdom tests
+(`tests/desktop-quick.test.tsx`, `tests/desktop-app.test.tsx`). Native file
+picker/capture dialogs are not driven in Xvfb; their validation/allowlist and UI
+flows are covered by unit tests and IPC checks.
 
 ### Mobile UI audit verification (RN Web preview harness)
 
@@ -296,6 +303,19 @@ The Expo token supplied by the user (account `lintonsui`) was used through
   inference budget (`ctxSize` 4096, `imageMaxTokens` 512, `predict` 160,
   follow-up history 2 messages / 1200 chars, none for a new photo). `npm run
   verify` passed: 13 files / 106 tests. New screenshots: `docs/ui-audit/simplified/`.
+- **2026-12-22 — Desktop quick-scan orb, floating answer popup + open cardless Assistant:**
+  replaced the compact 430×680 assistant and boxed control-centre dashboard with
+  separate frameless orb/popup windows (tray + `Ctrl+Shift+Space`, hide-before-
+  capture, 180 ms compositor delay, real loading/streaming/complete/error states,
+  Copy / inline follow-up / Open in app, Escape/Stop rollback), `persistCapture`
+  copy semantics for the screen-diff cache, close-to-tray, and an open editorial
+  Assistant/History/Activity shell (no preset tags/composer/cards; CSS motion with
+  reduced-motion support). `npm run verify` passed (16 files / 126 tests, build
+  pass); `npm run smoke:desktop` passed **19/19** checks under Xvfb with new
+  screenshots `evaluation/outputs/desktop-{control,result,history,orb,popup,settings,light}.png`.
+  Real Windows tray/transparency/hotkey/pointer behavior remains pending a Windows
+  host; real-model inference through the popup was not run in smoke (same engine
+  path covered by evaluation).
 - **2026-12-20 — LocalPilot Vision desktop control centre (commit `89e2a10`):**
   Electron shell replaced with control rail + task stage rail + screen context
   cache + structured result + activity feed + History view; added real

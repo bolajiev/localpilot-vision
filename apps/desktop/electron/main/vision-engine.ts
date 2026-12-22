@@ -101,6 +101,10 @@ export class VisionEngine {
     }
   }
 
+  isBusy(): boolean {
+    return this.activeAbort !== null
+  }
+
   getStatus(): { status: VisionStatusPayload | null; ready: boolean } {
     return {
       status: this.lastStatus ? this.toPayload(this.lastStatus) : null,

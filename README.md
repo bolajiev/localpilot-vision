@@ -71,17 +71,22 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
   persistent notification. This requires the `0.4.0` APK (new native result
   overlay); `0.3.0` falls back to opening the app, and older binaries show an
   honest unavailable notice. See [docs/SCREEN_ORB.md](docs/SCREEN_ORB.md).
-- **Desktop control centre** — the Electron app is no longer laid out as a chat
-  window. It now has a control rail (Control Centre, Activity, Conversations,
-  linked phone, Handoff inbox, Settings), an active-task stage rail
-  (`Observe → Understand → Result`), real screen context with a 16×16 perceptual
-  change cache that reuses cached captures when the screen is unchanged, a
-  structured result view with full answer/request hierarchy, local-runtime
-  status, session activity timeline, and a real compact always-on-top window
-  (`Ctrl+Shift+Space`). The phone companion uses the same LocalPilot Vision
-  identity, streamlined link flow and an integrated bottom tab bar with one
-  container border/radius. See
-  [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md).
+- **Desktop quick-scan orb + open Assistant** — the Electron app now matches
+  the phone's quick-scan idea on the PC. A tiny draggable, always-on-top
+  **floating orb** sits over other apps (with a tray menu and global
+  `Ctrl+Shift+Space` shortcut). Tap it and the answer pops up beside it in a
+  **floating result card** over the current app: real `Reading this screen` /
+  model-loading state, streamed local VisionPsy2 answer, **Copy**, inline
+  **Ask follow-up**, **Open in app**, real errors/retry, and Esc/Stop collapse
+  back to the orb. Scans are saved to History as `Screen scan` sessions; closing
+  the main window keeps the app in the tray. The main window is now an open,
+  cardless workspace: slim navigation rail, `What do you see?` home with one
+  large Quick scan circle and quiet screen-orb/phone/local-model rows, a
+  preview-first capture intake without a permanent composer, an editorial
+  session/result view, an open History list and a hairline Activity feed. No
+  visible `Understand / Read / Work` tags or boxed chat dashboard; the 16×16
+  screen-diff cache, persistent model cache, sync/handoff and safe actions are
+  preserved. See [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md).
 - **Polished, everyday-user UI** — black-and-white design system shared by
   desktop and mobile: a single mobile token file (type ramp, 4-pt spacing,
   radii, layout, motion, elevation), Ionicons throughout, grouped lists instead
@@ -250,10 +255,13 @@ npm run build -w @aura/desktop
 npm run start -w @aura/desktop
 ```
 
-The model loads lazily on the first question or from **Load model now** /
-Settings → Local AI. First answers on the tested CPU-only VPS took roughly
-3.5–4.2 minutes (see [evaluation/RESULTS.md](evaluation/RESULTS.md)); the UI
-streams tokens and supports Cancel.
+The model loads lazily on the first question or from **Load now** / Settings →
+Local AI. First answers on the tested CPU-only VPS took roughly 3.5–4.2 minutes
+(see [evaluation/RESULTS.md](evaluation/RESULTS.md)); the UI streams tokens and
+supports Stop. Quick scan: tap the floating orb, use the tray **Quick scan**
+item, or press `Ctrl+Shift+Space` (`Cmd+Shift+Space` on macOS); Esc or Stop
+collapses the answer popup back to the orb. Closing the main window hides it to
+the tray.
 
 Packaging (not executed in this environment):
 
@@ -345,9 +353,12 @@ npm run smoke:desktop                   # requires: npm run build; uses xvfb-run
 
 `smoke:desktop` launches the built Electron app, checks renderer isolation,
 preload API surface, local model config, session non-persistence without OS
-keychain, IPC error envelopes/allowlists, safe note action, conversation
-creation/preset persistence, Settings diagnostics, monochrome dark/light theme
-switching, and writes screenshots + `evaluation/outputs/desktop-smoke.json`.
+keychain, IPC error envelopes/allowlists, safe note action, real screen
+capture/cache reuse, the floating orb window + shortcut/tray state, the real
+orb-click → floating popup → Escape-collapse flow, cancelled-quick-scan cleanup,
+store/History/result views, Link phone, Settings diagnostics, dark/light theme
+sync to the popup, close-to-tray orb return, and writes screenshots +
+`evaluation/outputs/desktop-smoke.json`.
 
 ## Evaluation summary
 
@@ -374,8 +385,8 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Real local VisionPsy2-850M inference | **Verified on Linux x64 CPU** | `evaluation/outputs/qvac-eval.json`, `RESULTS.md` |
 | Shared schemas, core logic, safety/consent, sync merge/outbox, QVAC provider adapter, Supabase SQL/RLS invariants, desktop UI and app flows | **Verified by automated tests** | `npm run test` (Vitest) |
 | Desktop production build | **Verified (Vite + esbuild)** | `npm run build` |
-| Desktop control-centre redesign (screen-change cache, compact mode, activity, structured result, linking) | **Verified on Linux under Xvfb — 16/16 smoke checks** | `docs/DESKTOP_REDESIGN.md`, `evaluation/outputs/desktop-{control,result,history,compact,settings,light}.png`, `tests/desktop-control-centre.test.tsx`, `tests/screen-diff.test.ts` |
-| Desktop Electron launch, renderer/IPC/store/diagnostics smoke | **Verified on Linux under Xvfb — 16/16 checks** | `evaluation/outputs/desktop-smoke.json`, dark + light screenshots |
+| Desktop quick-scan orb, floating answer popup + open cardless Assistant/History/Activity | **Verified on Linux under Xvfb — 19/19 smoke checks; tests 16 files / 126 tests** | `docs/DESKTOP_REDESIGN.md`, `evaluation/outputs/desktop-{control,result,history,orb,popup,settings,light}.png`, `tests/desktop-quick.test.tsx`, `tests/desktop-app.test.tsx`, `tests/desktop-control-centre.test.tsx`, `tests/screen-diff.test.ts` |
+| Desktop Electron launch, renderer/IPC/store/diagnostics/quick-scan smoke | **Verified on Linux under Xvfb — 19/19 checks** | `evaluation/outputs/desktop-smoke.json`, dark + light screenshots; Windows-native tray/transparency/hotkey pending hardware |
 | Model cache manager (one-time download, SHA-256, reuse across updates) | **Verified by unit tests** | `tests/model-manager.test.ts` |
 | Desktop auto-update feed (packaged feed download/install) | **Not verified here** — needs hosted feed/code-signing/Windows host | mechanism + docs in `docs/UPDATES.md`; dev smoke verifies disabled state |
 | Mobile TypeScript typecheck | **Verified** | `npm run typecheck -w @aura/mobile` |
@@ -396,7 +407,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 - [docs/HACKATHON.md](docs/HACKATHON.md) — VisionPsy Hackathon track alignment, judging map, demo script, submission checklist
 - [docs/SCREEN_ORB.md](docs/SCREEN_ORB.md) — Android floating Screen orb + MediaProjection capture, permissions, rendered setup/result screens and phone checklist
 - [docs/MOBILE_COMPANION.md](docs/MOBILE_COMPANION.md) — capture-first mobile companion redesign, structured session cards, follow-up sheet and RN Web renders
-- [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md) — LocalPilot Vision desktop control-centre redesign, screen-awareness cache, compact mode, linking, verification
+- [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md) — LocalPilot Vision desktop quick-scan orb, floating answer popup, open cardless Assistant, screen-awareness cache and verification
 - [docs/UI_AUDIT.md](docs/UI_AUDIT.md) — mobile UI/UX audit, monochrome design system, before/after screenshots, motion and accessibility
 - [docs/UPDATES.md](docs/UPDATES.md) — Expo/EAS builds, mobile OTA, PC auto-update, and persistent model cache
 - [RESULTS.md](RESULTS.md) — short hackathon results summary; full report in [evaluation/RESULTS.md](evaluation/RESULTS.md)
