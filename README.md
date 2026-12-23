@@ -71,22 +71,28 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
   persistent notification. This requires the `0.4.0` APK (new native result
   overlay); `0.3.0` falls back to opening the app, and older binaries show an
   honest unavailable notice. See [docs/SCREEN_ORB.md](docs/SCREEN_ORB.md).
-- **Desktop quick-scan orb + open Assistant** — the Electron app now matches
-  the phone's quick-scan idea on the PC. A tiny draggable, always-on-top
-  **floating orb** sits over other apps (with a tray menu and global
-  `Ctrl+Shift+Space` shortcut). Tap it and the answer pops up beside it in a
-  **floating result card** over the current app: real `Reading this screen` /
-  model-loading state, streamed local VisionPsy2 answer, **Copy**, inline
-  **Ask follow-up**, **Open in app**, real errors/retry, and Esc/Stop collapse
-  back to the orb. Scans are saved to History as `Screen scan` sessions; closing
-  the main window keeps the app in the tray. The main window is now an open,
-  cardless workspace: slim navigation rail, `What do you see?` home with one
-  large Quick scan circle and quiet screen-orb/phone/local-model rows, a
-  preview-first capture intake without a permanent composer, an editorial
-  session/result view, an open History list and a hairline Activity feed. No
-  visible `Understand / Read / Work` tags or boxed chat dashboard; the 16×16
-  screen-diff cache, persistent model cache, sync/handoff and safe actions are
-  preserved. See [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md).
+- **Desktop quick-scan orb + non-focus-stealing screen chat** — the Electron
+  app now matches the phone's quick-scan idea on the PC. A tiny draggable,
+  always-on-top **floating orb** sits over other apps (with a tray menu and
+  global `Ctrl+Shift+Space` shortcut). Tap it and a small **screen chat** opens
+  beside it over the current app: real `Reading this screen` / model-loading
+  state, streamed local VisionPsy2 answer, **Copy**, **Open in app**, real
+  errors/retry, and Esc/Stop collapse back to the orb. It is a multi-turn chat
+  that opens with `showInactive` and never steals keyboard focus while you keep
+  working in other apps; the composer stays ready to send follow-ups (and lets
+  you draft the next question while the current answer streams), prior turns
+  stay visible, the header drags the panel with remembered position, a captured
+  thumbnail shows the source, and **Scan screen again** starts a fresh capture.
+  Scans are saved to History as `Screen scan` sessions; closing the main window
+  keeps the app in the tray. The main window is now an open, cardless workspace:
+  slim navigation rail, `What do you see?` home with one large Quick scan
+  circle and quiet screen-orb/phone/local-model rows, a preview-first capture
+  intake without a permanent composer, an editorial session/result view, an
+  open History list and a hairline Activity feed. No visible `Understand / Read
+  / Work` tags or boxed chat dashboard; the 16×16 screen-diff cache, persistent
+  model cache, sync/handoff and safe actions are preserved. Desktop OTA uses an
+  `electron-updater` HTTPS feed + signed installer (not live yet — see
+  [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md) §3).
 - **Polished, everyday-user UI** — black-and-white design system shared by
   desktop and mobile: a single mobile token file (type ramp, 4-pt spacing,
   radii, layout, motion, elevation), Ionicons throughout, grouped lists instead
@@ -259,9 +265,10 @@ The model loads lazily on the first question or from **Load now** / Settings →
 Local AI. First answers on the tested CPU-only VPS took roughly 3.5–4.2 minutes
 (see [evaluation/RESULTS.md](evaluation/RESULTS.md)); the UI streams tokens and
 supports Stop. Quick scan: tap the floating orb, use the tray **Quick scan**
-item, or press `Ctrl+Shift+Space` (`Cmd+Shift+Space` on macOS); Esc or Stop
-collapses the answer popup back to the orb. Closing the main window hides it to
-the tray.
+item, or press `Ctrl+Shift+Space` (`Cmd+Shift+Space` on macOS). The small screen
+chat opens without taking focus so you can keep working in other apps; type
+follow-ups in its composer, drag it by the header, or press Esc/Stop to collapse
+back to the orb. Closing the main window hides it to the tray.
 
 Packaging (not executed in this environment):
 
@@ -269,6 +276,11 @@ Packaging (not executed in this environment):
 npm run dist:linux -w @aura/desktop     # AppImage
 npm run dist:win -w @aura/desktop       # NSIS installer (run on Windows/CI)
 ```
+
+Desktop auto-update (OTA) requires a packaged installer plus a real HTTPS feed
+(`latest.yml` + installer) and Windows code-signing; the placeholder feed is
+not live yet. Steps are in [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md)
+§3. Mobile OTA remains EAS Update on the `preview` branch.
 
 ### Mobile (Expo / React Native)
 
@@ -385,7 +397,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Real local VisionPsy2-850M inference | **Verified on Linux x64 CPU** | `evaluation/outputs/qvac-eval.json`, `RESULTS.md` |
 | Shared schemas, core logic, safety/consent, sync merge/outbox, QVAC provider adapter, Supabase SQL/RLS invariants, desktop UI and app flows | **Verified by automated tests** | `npm run test` (Vitest) |
 | Desktop production build | **Verified (Vite + esbuild)** | `npm run build` |
-| Desktop quick-scan orb, floating answer popup + open cardless Assistant/History/Activity | **Verified on Linux under Xvfb — 19/19 smoke checks; tests 16 files / 126 tests** | `docs/DESKTOP_REDESIGN.md`, `evaluation/outputs/desktop-{control,result,history,orb,popup,settings,light}.png`, `tests/desktop-quick.test.tsx`, `tests/desktop-app.test.tsx`, `tests/desktop-control-centre.test.tsx`, `tests/screen-diff.test.ts` |
+| Desktop quick-scan orb, non-focus-stealing screen chat + open cardless Assistant/History/Activity | **Verified on Linux under Xvfb — 19/19 smoke checks; tests 16 files / 128 tests** | `docs/DESKTOP_REDESIGN.md`, `evaluation/outputs/desktop-{control,result,history,orb,popup,settings,light}.png`, `tests/desktop-quick.test.tsx`, `tests/desktop-app.test.tsx`, `tests/desktop-control-centre.test.tsx`, `tests/screen-diff.test.ts` |
 | Desktop Electron launch, renderer/IPC/store/diagnostics/quick-scan smoke | **Verified on Linux under Xvfb — 19/19 checks** | `evaluation/outputs/desktop-smoke.json`, dark + light screenshots; Windows-native tray/transparency/hotkey pending hardware |
 | Model cache manager (one-time download, SHA-256, reuse across updates) | **Verified by unit tests** | `tests/model-manager.test.ts` |
 | Desktop auto-update feed (packaged feed download/install) | **Not verified here** — needs hosted feed/code-signing/Windows host | mechanism + docs in `docs/UPDATES.md`; dev smoke verifies disabled state |
@@ -407,7 +419,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 - [docs/HACKATHON.md](docs/HACKATHON.md) — VisionPsy Hackathon track alignment, judging map, demo script, submission checklist
 - [docs/SCREEN_ORB.md](docs/SCREEN_ORB.md) — Android floating Screen orb + MediaProjection capture, permissions, rendered setup/result screens and phone checklist
 - [docs/MOBILE_COMPANION.md](docs/MOBILE_COMPANION.md) — capture-first mobile companion redesign, structured session cards, follow-up sheet and RN Web renders
-- [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md) — LocalPilot Vision desktop quick-scan orb, floating answer popup, open cardless Assistant, screen-awareness cache and verification
+- [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md) — LocalPilot Vision desktop quick-scan orb, non-focus-stealing multi-turn screen chat, open cardless Assistant, screen-awareness cache, OTA release path and verification
 - [docs/UI_AUDIT.md](docs/UI_AUDIT.md) — mobile UI/UX audit, monochrome design system, before/after screenshots, motion and accessibility
 - [docs/UPDATES.md](docs/UPDATES.md) — Expo/EAS builds, mobile OTA, PC auto-update, and persistent model cache
 - [RESULTS.md](RESULTS.md) — short hackathon results summary; full report in [evaluation/RESULTS.md](evaluation/RESULTS.md)

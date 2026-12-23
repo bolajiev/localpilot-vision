@@ -11,7 +11,7 @@ claim tests or device checks that did not run.
 | --- | --- | --- |
 | `npm run lint` | **pass** (0 errors, 0 warnings) | ESLint 9 + typescript-eslint across repo |
 | `npm run typecheck` | **pass** | All packages + desktop + mobile `tsc --noEmit` |
-| `npm run test` | **pass — 16 files, 126/126 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb/motion, desktop quick orb/popup suite, open-assistant flows and screen-diff suite |
+| `npm run test` | **pass — 16 files, 128/128 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb/motion, desktop quick orb/popup suite, open-assistant flows and screen-diff suite |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
 | `npm run smoke:desktop` | **pass — 19/19 checks** | Electron 39.8.10 built app under Xvfb; quick-scan Assistant, screen-observation cache, floating orb window + shortcut/tray, real orb click → popup error state → Escape collapse, cancelled scan cleanup, history, open result, link modal, settings, themes, close-to-tray; report + screenshots |
@@ -45,7 +45,7 @@ A protocol for these is in §7.
 
 ## 2. Automated tests (`npm test`)
 
-126 tests across 16 files, all passing. Tests never call a real model (except the
+128 tests across 16 files, all passing. Tests never call a real model (except the
 evaluation runner) or a real Supabase project; network and native boundaries are
 faked at module/service boundaries, and the real boundaries are verified
 separately by the evaluation runner, SQL static checks, Gradle compilation, and
@@ -68,7 +68,7 @@ Electron smoke.
 | `tests/desktop-app.test.tsx` | 4 | Full jsdom `App` flows with mock `window.aura`: open Assistant attach image → intake → simulated failure/retry → complete answer with model/duration metadata → human edit preserving original → store retains edit/original/successful run; observe screen states (`New screen content captured` → `Unchanged · cached context reused`) and `persistCapture`; quick-scan event → claim/persist copy → streaming overlay → complete → `Screen scan` saved to History → follow-up with captured image + bounded history → `Open in app` navigates History; cancelled quick scan rolls back conversation/attachment and deletes the local copy. |
 | `tests/screen-diff.test.ts` | 3 | Pure screen-change signature tests: 16×16 BGRA luminance signature length, identical-frame zero difference, large visual change flagged, small pixel noise ignored, malformed/mismatched signatures and bitmap validation. |
 | `tests/desktop-control-centre.test.tsx` | 3 | Open Assistant home (hero quick-scan circle, real orb/phone/model rows, no preset buttons), observing state + capture intake/cache reuse, and active session states: model loading/progress + Stop, streaming text, error retry, completed open answer with on-demand follow-up. |
-| `tests/desktop-quick.test.tsx` | 5 | Floating orb tap vs drag state handlers; answer popup real model-loading/progress, streaming, complete Copy/follow-up/Open-in-app actions, Escape/Stop collapse, and error retry (capture re-scan vs saved-session retry); `pruneEmptyConversations` drops interrupted empty sessions while keeping used ones. |
+| `tests/desktop-quick.test.tsx` | 7 | Floating orb tap vs drag state handlers; screen chat real loading/progress/streaming/Stop/Escape; multi-turn thread, captured thumbnail, Copy, drafting while busy, follow-up and Open in app; real error retry/open/close; header drag + rescan; pure `applyQuickOverlayUpdate` turn reducer (scan/follow-up/error/retry); `pruneEmptyConversations` drops interrupted empty sessions while keeping used ones. |
 
 `@testing-library/react-native` is not installed; mobile logic is covered through
 shared packages, mobile TypeScript checking/export, static native invariants and
@@ -94,8 +94,8 @@ Result: **19/19 checks passed** (`evaluation/outputs/desktop-smoke.json`):
 7. Explicit `saveNote` writes markdown under app data mode 0600; multiline suggested command rejected.
 8. **Real screen observation / change cache:** `capture.observe()` returned a real capture (`changed: true`), then a second observation of the unchanged screen returned `reused: true` with the same cached temp path and `difference ≤ 3%`.
 9. **Floating orb window:** hiding the main window shows the 64×64 orb window (`surface=orb`, always-on-top, `Ctrl+Shift+Space` registered, tray available).
-10. **Orb → popup → Escape:** clicking the real orb with an injected capture failure opens the 436px always-on-top popup (`surface=popup`) with real `Could not finish` error text; Escape collapses it, the orb returns, and no session/message is saved.
-11. **Successful quick capture cancelled before inference:** `quick.scan()` then `quick.collapse()` hides popup, restores orb, leaves the model unloaded and saves zero conversations/messages/attachments.
+10. **Orb → screen chat → Escape:** clicking the real orb with an injected capture failure opens the 436px always-on-top screen chat (`surface=popup`) with real `Could not finish` error text; it does not take focus (`BrowserWindow.getFocusedWindow()` is not the chat); Escape collapses it, the orb returns, and no session/message is saved.
+11. **Quick capture cancelled during hidden capture:** `quick.scan()` then `quick.collapse()` during the hidden delay aborts before popup/capture, restores the orb, leaves the model unloaded and saves zero conversations/messages/attachments.
 12. **Local store + History:** a persisted conversation/message pair reloads, History lists the session, and opening it renders the LocalPilot Vision answer article and stores in `aura-store.json`.
 13. **Open result:** Assistant shows the session title, `Instruction`, answer actions and on-demand `Follow up on this capture` with zero permanent textboxes and zero preset tag buttons.
 14. **Link phone:** opens the Devices & pairing dialog; Escape closes it.
@@ -117,8 +117,8 @@ theme).
 
 Notes: the smoke does not load or run the model (that would add minutes and is
 covered by the evaluation runner). Popup loading/streaming/complete actions and
-the full quick-scan + follow-up store flow are covered in jsdom tests
-(`tests/desktop-quick.test.tsx`, `tests/desktop-app.test.tsx`). Native file
+the multi-turn quick screen chat + follow-up store flow are covered in jsdom
+tests (`tests/desktop-quick.test.tsx`, `tests/desktop-app.test.tsx`). Native file
 picker/capture dialogs are not driven in Xvfb; their validation/allowlist and UI
 flows are covered by unit tests and IPC checks.
 
@@ -303,6 +303,22 @@ The Expo token supplied by the user (account `lintonsui`) was used through
   inference budget (`ctxSize` 4096, `imageMaxTokens` 512, `predict` 160,
   follow-up history 2 messages / 1200 chars, none for a new photo). `npm run
   verify` passed: 13 files / 106 tests. New screenshots: `docs/ui-audit/simplified/`.
+- **2026-12-23 — Desktop screen chat: multi-turn, non-focus-stealing + remembered drag:**
+  replaced the one-shot popup interaction with a compact multi-turn screen chat
+  (`QuickPopup`, `quick-overlay.ts` reducer): `showInactive`/`acceptFirstMouse`
+  so opening/streaming never steals keyboard focus, an always-ready composer
+  (can draft while busy; Stop cancels/closes), thread history, header drag with
+  persisted position, captured-frame thumbnail context, Scan screen again, and
+  per-turn real loading/streaming/complete/error states. Added a 40 ms scan
+  handoff guard, cancellation during hidden capture, and a main-process
+  `quickScanId` gate on `vision:analyze` so immediate collapse never starts
+  model loading. Documented
+  the desktop OTA/release path (electron-updater HTTPS feed + signed NSIS
+  installer; not live yet). `npm run verify` passed (16 files / 128 tests);
+  `npm run smoke:desktop` passed **19/19** under Xvfb including chat-not-focused
+  and real orb click → error chat → Escape collapse. Multi-turn/streaming/error/
+  light chat layouts inspected in the built Electron popup. Windows focus/drag/
+  hosted OTA still require Windows host + feed.
 - **2026-12-22 — Desktop quick-scan orb, floating answer popup + open cardless Assistant:**
   replaced the compact 430×680 assistant and boxed control-centre dashboard with
   separate frameless orb/popup windows (tray + `Ctrl+Shift+Space`, hide-before-

@@ -2,8 +2,10 @@ import { BrowserWindow, screen } from 'electron'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type {
+  QuickContextPayload,
   QuickFollowUpPayload,
   QuickOverlayState,
+  QuickOverlayTurn,
   QuickOverlayUpdate,
   QuickPhase,
   QuickRetryPayload,
@@ -11,10 +13,17 @@ import type {
   QuickUiState,
   ScreenObservation
 } from '../shared/ipc'
+import { DEFAULT_QUICK_SCAN_QUESTION } from '../shared/ipc'
 import { observeScreen } from './capture'
+import {
+  applyQuickOverlayUpdate,
+  cloneQuickOverlay,
+  createQuickOverlay,
+  loadingQuickTurn
+} from './quick-overlay'
 import { copyTextAction } from './safe-actions'
 
-export const QUICK_SCAN_QUESTION = 'Explain what is on this screen and what I should know.'
+export const QUICK_SCAN_QUESTION = DEFAULT_QUICK_SCAN_QUESTION
 export const QUICK_SHORTCUT = 'CommandOrControl+Shift+Space'
 
 const ORB_SIZE = 64
@@ -22,12 +31,15 @@ const POPUP_WIDTH = 436
 const POPUP_MIN_HEIGHT = 180
 const POPUP_MAX_HEIGHT = 720
 const CAPTURE_HIDE_DELAY_MS = 180
+const SCAN_HANDOFF_DELAY_MS = 40
 const ORB_EDGE_MARGIN = 24
 
-interface OrbPreferences {
+interface QuickPreferences {
   enabled: boolean
   x: number | null
   y: number | null
+  popupX: number | null
+  popupY: number | null
 }
 
 interface QuickAssistantOptions {
@@ -41,31 +53,11 @@ interface QuickAssistantOptions {
   showMainWindow: () => void
   onState: (state: QuickUiState) => void
   onOverlay: (state: QuickOverlayState) => void
+  onContext: (payload: QuickContextPayload) => void
   onScanCaptured: (payload: QuickScanPayload) => void
   onFollowUp: (payload: QuickFollowUpPayload) => void
   onRetry: (payload: QuickRetryPayload) => void
   onOpenConversation: (payload: { conversationId: string | null }) => void
-}
-
-function defaultOverlay(theme: 'dark' | 'light'): QuickOverlayState {
-  return {
-    phase: 'idle',
-    question: null,
-    text: '',
-    sourceName: null,
-    sourceType: null,
-    capturedAt: null,
-    reused: false,
-    difference: 0,
-    error: null,
-    errorCode: null,
-    conversationId: null,
-    requestId: null,
-    modelId: null,
-    durationMs: null,
-    startedAt: null,
-    theme
-  }
 }
 
 function sleep(ms: number): Promise<void> {
@@ -80,15 +72,16 @@ function boundedString(value: unknown, max: number): string {
   return typeof value === 'string' ? value.slice(0, max) : ''
 }
 
-function isQuickPhase(value: unknown): value is QuickPhase {
-  return (
-    value === 'idle' ||
-    value === 'capturing' ||
-    value === 'loading' ||
-    value === 'streaming' ||
-    value === 'complete' ||
-    value === 'error'
-  )
+function nullableNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+interface DragState {
+  target: 'orb' | 'popup'
+  startBounds: { x: number; y: number }
+  startCursor: { x: number; y: number }
+  width: number
+  height: number
 }
 
 export class QuickAssistant {
@@ -96,16 +89,18 @@ export class QuickAssistant {
   private popupWindow: BrowserWindow | null = null
   private orbReady: Promise<void> = Promise.resolve()
   private popupReady: Promise<void> = Promise.resolve()
-  private prefs: OrbPreferences = { enabled: true, x: null, y: null }
+  private prefs: QuickPreferences = { enabled: true, x: null, y: null, popupX: null, popupY: null }
   private orbVisible = false
   private popupVisible = false
   private appReady = false
   private captureInFlight = false
+  private captureCancelled = false
   private scanToken: string | null = null
-  private overlay: QuickOverlayState = defaultOverlay('dark')
+  private scanHandoffTimer: NodeJS.Timeout | null = null
+  private overlay: QuickOverlayState = createQuickOverlay('dark')
+  private contextThumbnail: string | null = null
   private dragTimer: NodeJS.Timeout | null = null
-  private dragStartBounds: { x: number; y: number } | null = null
-  private dragStartCursor: { x: number; y: number } | null = null
+  private dragState: DragState | null = null
   private popupHeight = 340
   private restoreMainOnClose = false
   private disposed = false
@@ -117,14 +112,16 @@ export class QuickAssistant {
   private loadPreferences(): void {
     try {
       if (!existsSync(this.options.prefsFile)) return
-      const raw = JSON.parse(readFileSync(this.options.prefsFile, 'utf8')) as Partial<OrbPreferences>
+      const raw = JSON.parse(readFileSync(this.options.prefsFile, 'utf8')) as Partial<QuickPreferences>
       this.prefs = {
         enabled: raw.enabled !== false,
-        x: typeof raw.x === 'number' && Number.isFinite(raw.x) ? raw.x : null,
-        y: typeof raw.y === 'number' && Number.isFinite(raw.y) ? raw.y : null
+        x: nullableNumber(raw.x),
+        y: nullableNumber(raw.y),
+        popupX: nullableNumber(raw.popupX),
+        popupY: nullableNumber(raw.popupY)
       }
     } catch {
-      this.prefs = { enabled: true, x: null, y: null }
+      this.prefs = { enabled: true, x: null, y: null, popupX: null, popupY: null }
     }
   }
 
@@ -135,7 +132,7 @@ export class QuickAssistant {
       writeFileSync(tmp, JSON.stringify(this.prefs, null, 2), { mode: 0o600 })
       renameSync(tmp, this.options.prefsFile)
     } catch {
-      // Remembering the orb position is best-effort; the default position still works.
+      // Remembering orb/chat positions is best-effort; defaults still work.
     }
   }
 
@@ -150,6 +147,7 @@ export class QuickAssistant {
         backgroundColor: '#00000000',
         resizable: false,
         movable: true,
+        acceptFirstMouse: true,
         minimizable: false,
         maximizable: false,
         fullscreenable: false,
@@ -193,7 +191,8 @@ export class QuickAssistant {
         transparent: true,
         backgroundColor: '#00000000',
         resizable: false,
-        movable: false,
+        movable: true,
+        acceptFirstMouse: true,
         minimizable: false,
         maximizable: false,
         fullscreenable: false,
@@ -219,6 +218,7 @@ export class QuickAssistant {
           this.popupVisible = false
         }
       })
+      popup.on('hide', () => this.endPopupDrag())
       this.popupWindow = popup
       this.popupReady = new Promise<void>((resolve) => {
         popup.webContents.once('did-finish-load', () => resolve())
@@ -239,10 +239,8 @@ export class QuickAssistant {
 
   dispose(): void {
     this.disposed = true
-    if (this.dragTimer) {
-      clearInterval(this.dragTimer)
-      this.dragTimer = null
-    }
+    this.endDrag()
+    this.clearScanHandoff()
     if (this.popupWindow && !this.popupWindow.isDestroyed()) this.popupWindow.destroy()
     if (this.orbWindow && !this.orbWindow.isDestroyed()) this.orbWindow.destroy()
     this.popupWindow = null
@@ -281,7 +279,24 @@ export class QuickAssistant {
   }
 
   getOverlay(): QuickOverlayState {
-    return { ...this.overlay }
+    return cloneQuickOverlay(this.overlay)
+  }
+
+  getContext(): QuickContextPayload {
+    return { thumbnail: this.contextThumbnail }
+  }
+
+  private clearScanHandoff(): void {
+    if (this.scanHandoffTimer) {
+      clearTimeout(this.scanHandoffTimer)
+      this.scanHandoffTimer = null
+    }
+  }
+
+  private setContext(thumbnail: string | null): void {
+    if (this.contextThumbnail === thumbnail) return
+    this.contextThumbnail = thumbnail
+    if (!this.disposed) this.options.onContext({ thumbnail })
   }
 
   private emitState(): void {
@@ -383,67 +398,113 @@ export class QuickAssistant {
     orb.setBounds({ x, y, width: ORB_SIZE, height: ORB_SIZE })
   }
 
-  beginOrbDrag(): void {
-    const orb = this.orbWindow
-    if (!orb || orb.isDestroyed()) return
-    this.endOrbDrag()
-    const bounds = orb.getBounds()
-    this.dragStartBounds = { x: bounds.x, y: bounds.y }
+  private beginDrag(target: 'orb' | 'popup'): void {
+    this.endDrag()
+    const win = target === 'orb' ? this.orbWindow : this.popupWindow
+    if (!win || win.isDestroyed()) return
+    const bounds = win.getBounds()
     const cursor = screen.getCursorScreenPoint()
-    this.dragStartCursor = { x: cursor.x, y: cursor.y }
+    this.dragState = {
+      target,
+      startBounds: { x: bounds.x, y: bounds.y },
+      startCursor: { x: cursor.x, y: cursor.y },
+      width: bounds.width,
+      height: bounds.height
+    }
     this.dragTimer = setInterval(() => {
-      if (this.disposed || !this.orbWindow || this.orbWindow.isDestroyed()) return
-      if (!this.dragStartBounds || !this.dragStartCursor) return
+      if (this.disposed || !this.dragState) return
+      const drag = this.dragState
+      const winNow = drag.target === 'orb' ? this.orbWindow : this.popupWindow
+      if (!winNow || winNow.isDestroyed()) return
       const point = screen.getCursorScreenPoint()
-      const nextX = this.dragStartBounds.x + (point.x - this.dragStartCursor.x)
-      const nextY = this.dragStartBounds.y + (point.y - this.dragStartCursor.y)
+      const nextX = drag.startBounds.x + (point.x - drag.startCursor.x)
+      const nextY = drag.startBounds.y + (point.y - drag.startCursor.y)
       const display = screen.getDisplayMatching({
         x: nextX,
         y: nextY,
-        width: ORB_SIZE,
-        height: ORB_SIZE
+        width: drag.width,
+        height: drag.height
       })
       const area = display.workArea
-      this.orbWindow.setBounds({
-        x: clamp(nextX, area.x, area.x + area.width - ORB_SIZE),
-        y: clamp(nextY, area.y, area.y + area.height - ORB_SIZE),
-        width: ORB_SIZE,
-        height: ORB_SIZE
+      winNow.setBounds({
+        x: clamp(nextX, area.x, area.x + area.width - drag.width),
+        y: clamp(nextY, area.y, area.y + area.height - drag.height),
+        width: drag.width,
+        height: drag.height
       })
     }, 16)
   }
 
-  endOrbDrag(): void {
+  private endDrag(target?: 'orb' | 'popup'): void {
+    if (target && this.dragState && this.dragState.target !== target) return
+    const drag = this.dragState
     if (this.dragTimer) {
       clearInterval(this.dragTimer)
       this.dragTimer = null
     }
-    if (this.dragStartBounds) {
-      const orb = this.orbWindow
-      if (orb && !orb.isDestroyed()) {
-        const bounds = orb.getBounds()
-        this.prefs.x = bounds.x
-        this.prefs.y = bounds.y
-        this.savePreferences()
-      }
+    this.dragState = null
+    if (!drag) return
+    const win = drag.target === 'orb' ? this.orbWindow : this.popupWindow
+    if (!win || win.isDestroyed()) return
+    const bounds = win.getBounds()
+    if (drag.target === 'orb') {
+      this.prefs.x = bounds.x
+      this.prefs.y = bounds.y
+    } else {
+      this.prefs.popupX = bounds.x
+      this.prefs.popupY = bounds.y
     }
-    this.dragStartBounds = null
-    this.dragStartCursor = null
+    this.savePreferences()
+  }
+
+  beginOrbDrag(): void {
+    this.beginDrag('orb')
+  }
+
+  endOrbDrag(): void {
+    this.endDrag('orb')
+  }
+
+  beginPopupDrag(): void {
+    if (!this.popupVisible) return
+    this.beginDrag('popup')
+  }
+
+  endPopupDrag(): void {
+    this.endDrag('popup')
   }
 
   private positionPopup(): void {
     const popup = this.popupWindow
     if (!popup || popup.isDestroyed()) return
+    const savedPosition =
+      this.prefs.popupX !== null && this.prefs.popupY !== null
+        ? { x: this.prefs.popupX, y: this.prefs.popupY }
+        : null
     const anchorPos = this.orbPosition()
+    const probe = savedPosition ?? anchorPos
+    const display = screen.getDisplayMatching({
+      x: probe.x,
+      y: probe.y,
+      width: savedPosition ? POPUP_WIDTH : ORB_SIZE,
+      height: savedPosition ? this.popupHeight : ORB_SIZE
+    })
+    const area = display.workArea
+    const height = clamp(this.popupHeight, POPUP_MIN_HEIGHT, Math.min(POPUP_MAX_HEIGHT, area.height - 16))
+
+    if (savedPosition) {
+      const x = clamp(savedPosition.x, area.x + 8, area.x + area.width - POPUP_WIDTH - 8)
+      const y = clamp(savedPosition.y, area.y + 8, area.y + area.height - height - 8)
+      popup.setBounds({ x, y, width: POPUP_WIDTH, height })
+      return
+    }
+
     const anchor = {
       x: anchorPos.x,
       y: anchorPos.y,
       width: ORB_SIZE,
       height: ORB_SIZE
     }
-    const display = screen.getDisplayMatching(anchor)
-    const area = display.workArea
-    const height = clamp(this.popupHeight, POPUP_MIN_HEIGHT, Math.min(POPUP_MAX_HEIGHT, area.height - 16))
     const anchoredRight = anchor.x + anchor.width / 2 > area.x + area.width / 2
     const rawX = anchoredRight ? anchor.x - POPUP_WIDTH - 12 : anchor.x + anchor.width + 12
     const rawY = anchor.y + anchor.height - height
@@ -465,7 +526,9 @@ export class QuickAssistant {
     if (!popup || popup.isDestroyed()) return
     this.popupVisible = true
     this.positionPopup()
-    popup.show()
+    // Show without activation: the answer/stream arrives without taking keyboard
+    // focus away from the app the user is working in. Clicking interacts as normal.
+    popup.showInactive()
     popup.setAlwaysOnTop(true, 'floating')
     this.refreshOrbVisibility()
     this.emitOverlay()
@@ -473,14 +536,37 @@ export class QuickAssistant {
   }
 
   private hidePopupWindow(): void {
+    this.endPopupDrag()
     const popup = this.popupWindow
     if (popup && !popup.isDestroyed() && popup.isVisible()) popup.hide()
     this.popupVisible = false
   }
 
-  private showPopupError(message: string, errorCode: string | null = null): void {
+  private finishCancelledCapture(): QuickUiState {
+    this.captureInFlight = false
+    this.captureCancelled = false
+    this.scanToken = null
+    this.clearScanHandoff()
+    this.overlay = createQuickOverlay(this.overlay.theme)
+    this.setContext(null)
+    const shouldRestoreMain = this.restoreMainOnClose
+    this.restoreMainOnClose = false
+    if (shouldRestoreMain) {
+      this.emitOverlay()
+      this.options.showMainWindow()
+    } else {
+      this.refreshOrbVisibility()
+      this.emitOverlay()
+      this.emitState()
+    }
+    return this.getState()
+  }
+
+  private async showPopupError(message: string, errorCode: string | null = null): Promise<void> {
+    this.clearScanHandoff()
+    this.setContext(null)
     this.overlay = {
-      ...defaultOverlay(this.overlay.theme),
+      ...createQuickOverlay(this.overlay.theme),
       phase: 'error',
       error: message,
       errorCode,
@@ -488,7 +574,7 @@ export class QuickAssistant {
     }
     this.scanToken = null
     this.captureInFlight = false
-    void this.showPopup()
+    await this.showPopup()
   }
 
   async triggerScan(): Promise<QuickUiState> {
@@ -502,16 +588,19 @@ export class QuickAssistant {
         main && !main.isDestroyed() && main.isVisible() && !main.isMinimized() && main.isFocused()
       )
       if (!mainForeground) {
-        this.showPopupError('Still finishing the last scan. Try again in a moment.')
+        await this.showPopupError('Still finishing the last scan. Try again in a moment.')
       }
       return this.getState()
     }
     if (!this.appReady) {
-      this.showPopupError('LocalPilot Vision is still opening. Try again in a moment.')
+      await this.showPopupError('LocalPilot Vision is still opening. Try again in a moment.')
       return this.getState()
     }
 
     this.captureInFlight = true
+    this.captureCancelled = false
+    this.clearScanHandoff()
+    this.setContext(null)
     this.hidePopupWindow()
     this.scanToken = null
     if (this.orbWindow && !this.orbWindow.isDestroyed() && this.orbVisible) {
@@ -527,27 +616,32 @@ export class QuickAssistant {
 
     await sleep(CAPTURE_HIDE_DELAY_MS)
     if (this.disposed) return this.getState()
+    if (this.captureCancelled) return this.finishCancelledCapture()
 
     let observation: ScreenObservation
     try {
       observation = await observeScreen(undefined, { force: false })
     } catch (error) {
+      if (this.captureCancelled) return this.finishCancelledCapture()
+      if (this.disposed) return this.getState()
       const message =
         error && typeof error === 'object' && 'userMessage' in error
           ? String((error as { userMessage?: unknown }).userMessage)
           : error instanceof Error
             ? error.message
             : 'That screen could not be captured. Try again.'
-      this.showPopupError(message || 'That screen could not be captured. Try again.')
+      await this.showPopupError(message || 'That screen could not be captured. Try again.')
       return this.getState()
     }
+    if (this.captureCancelled) return this.finishCancelledCapture()
 
     this.captureInFlight = false
     const scanId = crypto.randomUUID()
     const startedAt = Date.now()
     this.scanToken = scanId
+    this.setContext(observation.capture.dataUrl)
     this.overlay = {
-      ...defaultOverlay(this.overlay.theme),
+      ...createQuickOverlay(this.overlay.theme),
       phase: 'loading',
       question: QUICK_SCAN_QUESTION,
       sourceName: observation.sourceName,
@@ -555,15 +649,23 @@ export class QuickAssistant {
       capturedAt: observation.capture.capturedAt,
       reused: observation.reused,
       difference: observation.difference,
-      startedAt
+      startedAt,
+      turns: [loadingQuickTurn(QUICK_SCAN_QUESTION)]
     }
     await this.showPopup()
-    this.options.onScanCaptured({
-      scanId,
-      observation,
-      question: QUICK_SCAN_QUESTION,
-      startedAt
-    })
+    this.clearScanHandoff()
+    // Let the caller's quick:scan response settle first so an immediate
+    // collapse can cancel before any local session or inference is created.
+    this.scanHandoffTimer = setTimeout(() => {
+      this.scanHandoffTimer = null
+      if (this.disposed || this.scanToken !== scanId || !this.popupVisible) return
+      this.options.onScanCaptured({
+        scanId,
+        observation,
+        question: QUICK_SCAN_QUESTION,
+        startedAt
+      })
+    }, SCAN_HANDOFF_DELAY_MS)
     return this.getState()
   }
 
@@ -571,49 +673,52 @@ export class QuickAssistant {
     return this.popupVisible && Boolean(scanId) && this.scanToken === scanId
   }
 
+  isScanActive(scanId: string): boolean {
+    return this.popupVisible && Boolean(scanId) && this.scanToken === scanId
+  }
+
   updateOverlay(patch: QuickOverlayUpdate): void {
     if (!patch || typeof patch !== 'object') return
-    if (patch.theme === 'dark' || patch.theme === 'light') this.overlay.theme = patch.theme
-    if (!this.popupVisible) return
-    const next: QuickOverlayState = { ...this.overlay }
-    if (isQuickPhase(patch.phase)) next.phase = patch.phase
-    if ('question' in patch) next.question = typeof patch.question === 'string' ? patch.question.slice(0, 4000) : null
-    if ('text' in patch) next.text = boundedString(patch.text, 120_000)
-    if ('error' in patch) next.error = typeof patch.error === 'string' && patch.error ? patch.error.slice(0, 2000) : null
-    if ('errorCode' in patch) next.errorCode = typeof patch.errorCode === 'string' ? patch.errorCode.slice(0, 80) : null
-    if ('conversationId' in patch) {
-      next.conversationId = typeof patch.conversationId === 'string' ? patch.conversationId.slice(0, 120) : null
+    if (!this.popupVisible) {
+      if (patch.theme === 'dark' || patch.theme === 'light') {
+        this.overlay = { ...this.overlay, theme: patch.theme }
+      }
+      return
     }
-    if ('requestId' in patch) next.requestId = typeof patch.requestId === 'string' ? patch.requestId.slice(0, 120) : null
-    if ('modelId' in patch) next.modelId = typeof patch.modelId === 'string' ? patch.modelId.slice(0, 120) : null
-    if ('durationMs' in patch) {
-      next.durationMs =
-        typeof patch.durationMs === 'number' && Number.isFinite(patch.durationMs) && patch.durationMs >= 0
-          ? Math.round(patch.durationMs)
-          : null
-    }
-    if ('startedAt' in patch) {
-      next.startedAt =
-        typeof patch.startedAt === 'number' && Number.isFinite(patch.startedAt) ? patch.startedAt : null
-    }
-    const phaseChanged = next.phase !== this.overlay.phase
+    const previousPhase = this.overlay.phase
+    const next = applyQuickOverlayUpdate(this.overlay, patch)
     this.overlay = next
     if (next.phase === 'complete' || next.phase === 'error' || next.phase === 'idle') this.scanToken = null
     this.emitOverlay()
-    if (phaseChanged) this.emitState()
+    if (next.phase !== previousPhase) this.emitState()
   }
 
   async collapse(): Promise<QuickUiState> {
+    if (this.captureInFlight) {
+      this.captureCancelled = true
+      this.scanToken = null
+      this.clearScanHandoff()
+      this.endPopupDrag()
+      this.hidePopupWindow()
+      this.overlay = createQuickOverlay(this.overlay.theme)
+      this.setContext(null)
+      this.emitOverlay()
+      this.emitState()
+      return this.getState()
+    }
     const hadPopup = this.popupVisible
     const wasRunning =
       this.popupVisible &&
       (this.overlay.phase === 'capturing' || this.overlay.phase === 'loading' || this.overlay.phase === 'streaming')
     const hadScan = this.scanToken !== null
     this.scanToken = null
+    this.clearScanHandoff()
+    this.endPopupDrag()
     this.hidePopupWindow()
     if (wasRunning || hadScan) this.options.cancelEngine()
     if (this.popupVisible) return this.getState()
-    this.overlay = defaultOverlay(this.overlay.theme)
+    this.overlay = createQuickOverlay(this.overlay.theme)
+    this.setContext(null)
     const shouldRestoreMain = hadPopup && this.restoreMainOnClose
     this.restoreMainOnClose = false
     if (shouldRestoreMain) {
@@ -631,16 +736,22 @@ export class QuickAssistant {
     if (!this.popupVisible) return
     if (this.overlay.phase === 'loading' || this.overlay.phase === 'streaming') return
     const conversationId = this.overlay.conversationId
-    this.overlay = {
-      ...this.overlay,
-      phase: 'loading',
-      text: '',
-      error: null,
-      errorCode: null,
-      modelId: null,
-      durationMs: null,
-      startedAt: Date.now()
-    }
+    if (!conversationId || this.overlay.turns.length === 0) return
+    const next = cloneQuickOverlay(this.overlay)
+    const last = next.turns[next.turns.length - 1] as QuickOverlayTurn
+    last.phase = 'loading'
+    last.answer = ''
+    last.error = null
+    last.errorCode = null
+    next.phase = 'loading'
+    next.question = last.question
+    next.text = ''
+    next.error = null
+    next.errorCode = null
+    next.modelId = null
+    next.durationMs = null
+    next.startedAt = Date.now()
+    this.overlay = next
     this.emitOverlay()
     this.emitState()
     this.options.onRetry({ conversationId })
@@ -653,18 +764,18 @@ export class QuickAssistant {
     const conversationId = this.overlay.conversationId
     if (!question || question.length > 4000 || !conversationId) return
     const startedAt = Date.now()
-    this.overlay = {
-      ...this.overlay,
-      phase: 'loading',
-      text: '',
-      question,
-      error: null,
-      errorCode: null,
-      requestId: null,
-      modelId: null,
-      durationMs: null,
-      startedAt
-    }
+    const next = cloneQuickOverlay(this.overlay)
+    next.turns.push(loadingQuickTurn(question))
+    next.phase = 'loading'
+    next.text = ''
+    next.question = question
+    next.error = null
+    next.errorCode = null
+    next.requestId = null
+    next.modelId = null
+    next.durationMs = null
+    next.startedAt = startedAt
+    this.overlay = next
     this.emitOverlay()
     this.emitState()
     this.options.onFollowUp({ conversationId, question })
@@ -673,12 +784,15 @@ export class QuickAssistant {
   openInApp(): void {
     const conversationId = this.overlay.conversationId
     this.restoreMainOnClose = false
+    this.clearScanHandoff()
+    this.endPopupDrag()
     if (this.popupVisible) {
       const wasRunning = this.overlay.phase === 'loading' || this.overlay.phase === 'streaming'
       this.scanToken = null
       this.hidePopupWindow()
       if (wasRunning) this.options.cancelEngine()
-      this.overlay = defaultOverlay(this.overlay.theme)
+      this.overlay = createQuickOverlay(this.overlay.theme)
+      this.setContext(null)
       this.emitOverlay()
     }
     this.options.showMainWindow()
@@ -694,12 +808,6 @@ export class QuickAssistant {
 
   async setPopupHeightFromRenderer(height: unknown): Promise<void> {
     if (typeof height === 'number' && Number.isFinite(height)) this.resizePopup(height)
-  }
-
-  focusPopupIfVisible(): void {
-    if (!this.popupVisible) return
-    const popup = this.popupWindow
-    if (popup && !popup.isDestroyed()) popup.focus()
   }
 
   getPopupWindow(): BrowserWindow | null {

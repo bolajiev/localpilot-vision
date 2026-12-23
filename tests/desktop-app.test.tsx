@@ -118,7 +118,8 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
     modelId: null,
     durationMs: null,
     startedAt: null,
-    theme: 'dark'
+    theme: 'dark',
+    turns: []
   }
   const quickState: QuickUiState = {
     orbEnabled: true,
@@ -197,6 +198,7 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
     quick: {
       getState: vi.fn().mockResolvedValue(quickState),
       getOverlay: vi.fn(async () => overlay),
+      getContext: vi.fn(async () => ({ thumbnail: null })),
       scan: vi.fn().mockResolvedValue(quickState),
       collapse: vi.fn().mockResolvedValue(quickState),
       retry: vi.fn().mockResolvedValue(undefined),
@@ -207,11 +209,14 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
       setOrbEnabled: vi.fn(async (enabled) => ({ ...quickState, orbEnabled: enabled })),
       beginOrbDrag: vi.fn().mockResolvedValue(undefined),
       endOrbDrag: vi.fn().mockResolvedValue(undefined),
+      beginPopupDrag: vi.fn().mockResolvedValue(undefined),
+      endPopupDrag: vi.fn().mockResolvedValue(undefined),
       updateOverlay,
       claimScan: vi.fn().mockResolvedValue(true),
       setReady: vi.fn().mockResolvedValue(undefined),
       onState: vi.fn(() => () => undefined),
       onOverlay: vi.fn(() => () => undefined),
+      onContext: vi.fn(() => () => undefined),
       onScan: vi.fn((listener) => {
         scanListener = listener
         return () => {
@@ -439,6 +444,9 @@ await waitFor(() => {
   it('streams a quick scan into the floating answer state, saves it to History and follows up with the captured image', async () => {
     const harness = createApi({ analyze: vi.fn() })
     harness.analyze.mockImplementation(async (request) => {
+      // Keep the assistant message timestamp after its user message, as real
+      // local inference always does even in this fast mocked run.
+      await new Promise((resolve) => setTimeout(resolve, 5))
       if (request.question === 'Explain what is on this screen and what I should know.') {
         harness.emitToken({ requestId: request.requestId, token: 'The screen shows ' })
         harness.emitToken({ requestId: request.requestId, token: 'a settings dialog.' })
@@ -476,6 +484,7 @@ await waitFor(() => {
     expect(harness.api.quick.claimScan).toHaveBeenCalledWith('scan-1')
     expect(harness.persistCapture).toHaveBeenCalledWith('/tmp/capture-screen.png', expect.any(String))
     expect(harness.analyze.mock.calls[0]?.[0]).toMatchObject({
+      quickScanId: 'scan-1',
       preset: 'understand',
       question: 'Explain what is on this screen and what I should know.',
       imagePaths: [expect.stringMatching(/^\/userData\/attachments\/.+\/stored-capture\.png$/)],

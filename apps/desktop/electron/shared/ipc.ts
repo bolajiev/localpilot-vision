@@ -47,6 +47,8 @@ export interface VisionStatusView {
 
 export interface VisionAnalyzeRequest {
   requestId: string
+  /** Present for a floating quick scan so main can reject a cancelled scan before model load. */
+  quickScanId?: string
   preset: CapabilityPreset
   question: string
   imagePaths: string[]
@@ -108,7 +110,24 @@ export interface ScreenObservation {
   capture: CaptureResult
 }
 
+export const DEFAULT_QUICK_SCAN_QUESTION = 'Explain what is on this screen and what I should know.'
+
 export type QuickPhase = 'idle' | 'capturing' | 'loading' | 'streaming' | 'complete' | 'error'
+
+export type QuickTurnPhase = 'loading' | 'streaming' | 'complete' | 'error'
+
+export interface QuickOverlayTurn {
+  question: string
+  answer: string
+  phase: QuickTurnPhase
+  error: string | null
+  errorCode: string | null
+}
+
+/** Small captured-screen preview for the floating chat header. */
+export interface QuickContextPayload {
+  thumbnail: string | null
+}
 
 /** Real window state for the floating quick-scan orb and answer popup. */
 export interface QuickUiState {
@@ -142,6 +161,8 @@ export interface QuickOverlayState {
   durationMs: number | null
   startedAt: number | null
   theme: 'dark' | 'light'
+  /** Full short conversation shown in the floating screen chat. */
+  turns: QuickOverlayTurn[]
 }
 
 export interface QuickOverlayUpdate {
@@ -326,6 +347,7 @@ export interface DesktopApi {
   quick: {
     getState(): Promise<QuickUiState>
     getOverlay(): Promise<QuickOverlayState>
+    getContext(): Promise<QuickContextPayload>
     scan(): Promise<QuickUiState>
     collapse(): Promise<QuickUiState>
     retry(): Promise<void>
@@ -336,11 +358,14 @@ export interface DesktopApi {
     setOrbEnabled(enabled: boolean): Promise<QuickUiState>
     beginOrbDrag(): Promise<void>
     endOrbDrag(): Promise<void>
+    beginPopupDrag(): Promise<void>
+    endPopupDrag(): Promise<void>
     updateOverlay(patch: QuickOverlayUpdate): Promise<void>
     claimScan(scanId: string): Promise<boolean>
     setReady(): Promise<void>
     onState(listener: (state: QuickUiState) => void): () => void
     onOverlay(listener: (state: QuickOverlayState) => void): () => void
+    onContext(listener: (payload: QuickContextPayload) => void): () => void
     onScan(listener: (payload: QuickScanPayload) => void): () => void
     onFollowUp(listener: (payload: QuickFollowUpPayload) => void): () => void
     onRetry(listener: (payload: QuickRetryPayload) => void): () => void

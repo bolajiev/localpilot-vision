@@ -1,12 +1,13 @@
-# LocalPilot Vision — Desktop Quick-Scan Orb & Open Assistant
+# LocalPilot Vision — Desktop Quick-Scan Orb, Screen Chat & Open Assistant
 
 Scope: the Electron desktop app (`apps/desktop`). This pass moves the PC from
 a boxed control-centre dashboard to the same product model as mobile: a
-floating quick-scan orb, an answer popup over the current app, and an open,
-cardless desktop workspace. Existing local inference, capture cache, sync,
-handoff, model cache, safe-action, settings and History storage logic are kept.
+floating quick-scan orb, a small multi-turn **screen chat** over the current
+app, and an open, cardless desktop workspace. Existing local inference, capture
+cache, sync, handoff, model cache, safe-action, settings and History storage
+logic are kept.
 
-## 1. Floating quick scan (Phase 1)
+## 1. Floating quick scan + non-focus-stealing screen chat
 
 - **Tray + global shortcut:** the app keeps a tray icon (Quick scan, Show
   LocalPilot Vision, Floating scan orb checkbox, Quit) and registers
@@ -15,56 +16,88 @@ handoff, model cache, safe-action, settings and History storage logic are kept.
   (`shortcutRegistered`, `trayAvailable`); the orb/tray still work if the
   shortcut is taken by another app.
 - **Floating orb window:** a separate 64×64 frameless, transparent,
-  always-on-top, skip-taskbar `BrowserWindow` (`?surface=orb`). It appears while
-  another app is foreground and hides while the main LocalPilot Vision window is
-  focused. Dragging moves the window through pointer-driven main-process cursor
-  tracking (clamped to the display work area) and the position is persisted in
-  `<userData>/orb-prefs.json`. A tap without movement starts a scan.
-- **Capture without self-capture:** on scan the orb, popup and visible main
+  always-on-top, skip-taskbar `BrowserWindow` (`?surface=orb`) with
+  `acceptFirstMouse`. It appears while another app is foreground and hides
+  while the main LocalPilot Vision window is focused. Dragging moves the window
+  through pointer-driven main-process cursor tracking (clamped to the display
+  work area) and the position persists in `<userData>/orb-prefs.json`. A tap
+  without movement starts a scan.
+- **Capture without self-capture:** on scan the orb, chat and visible main
   window are hidden, the app waits 180 ms for the compositor, then calls the
   existing `capture:observe()` (`force: false`) pipeline. A 16×16 luminance
   signature/change cache reuses the cached temp frame for an unchanged screen;
-  the popup header shows the real source and whether the cached frame was reused.
-- **Floating answer popup:** a separate frame-less, transparent, always-on-top,
-  skip-taskbar window (`?surface=popup`, width 436, auto-height clamped to
-  720, anchored beside the orb and clamped to the display work area). It renders
-  one open surface with a header, source, question and no nested cards:
-  - **Loading:** `Reading this screen`, the real VisionPsy2 model loading
-    message/progress bar (from `vision:status`), Stop, Esc/close.
-  - **Streaming:** real local tokens streamed into the popup as they arrive;
-    Stop cancels inference and collapses back to the orb.
-  - **Complete:** full readable answer, quiet **Copy** (native clipboard via the
-    safe copy action), **Ask follow-up** (inline field that reveals a single
-    input on demand; sends the question with the captured image and session
-    history), and **Open in app** (opens History at that saved session). A quiet
-    footer shows `On this computer`, model id and real duration.
-  - **Error:** real error text, **Try again** (retries analysis for a saved
-    session, or re-captures when the capture itself failed), **Open in app**
-    when a session exists, and Close. No invented states or fake timelines.
+  the chat header shows the real source, whether the cached frame was reused,
+  and a small thumbnail of the captured frame (sent separately from streaming
+  state so token updates stay tiny).
+- **Small screen chat (`?surface=popup`):** a separate frameless, transparent,
+  always-on-top, skip-taskbar window, width 436, auto-height clamped to 720,
+  anchored beside the orb and clamped to the display work area:
+  - **Does not steal keyboard focus while you work:** opening, updating and
+    streaming use `showInactive()` and never call `focus()`. The answer appears
+    and streams while the user keeps typing in the app underneath. Clicking the
+    panel focuses it normally for interaction; clicking back to another app
+    returns focus there. `acceptFirstMouse` lets the first click interact on
+    macOS. Escape collapses only when the chat has focus.
+  - **Multi-turn thread, not a one-shot card:** the panel shows the captured
+    screen source, user question(s) and assistant answer(s) in an open
+    hairline-threaded format. The turn state is held in a pure reducer
+    (`electron/main/quick-overlay.ts`, `applyQuickOverlayUpdate`) driven by real
+    model phases: loading → streaming → complete / error; retry resets only the
+    failed turn; a follow-up appends a new turn; the top-level convenience
+    fields stay synced with the latest turn. Older turns stay visible and the
+    thread auto-scrolls only while the user is at the bottom.
+  - **Always-ready follow-up composer:** once the first session is created, a
+    compact input sits at the bottom of the chat. While the model is running it
+    shows **Stop** and the input remains editable to draft the next question;
+    when the answer completes, **Send / Enter** sends the follow-up with the
+    captured image plus bounded conversation history. Empty input disables
+    Send; Shift+Enter adds a newline.
+  - **Real states per turn:** loading shows `Reading this screen`, the real
+    VisionPsy2 loading message/progress bar (from `vision:status`) and spinner;
+    streaming shows live local tokens with a caret and `Writing locally`;
+    completion shows the full answer in 19px reading type; errors show the real
+    message with **Try again** and **Open in app**.
+  - **Quiet actions:** footer shows `On this computer · model · duration` with
+    **Copy** (native clipboard via the safe copy action, briefly `Copied`) and
+    **Open in app** (opens History at the saved session). Header has **Scan
+    screen again** (new capture/session; hidden while busy) and Close. A real
+    capture failure is a standalone `Could not finish` state with Try again and
+    Close and no fake session.
+  - **Draggable, remembered panel:** dragging the header uses pointer-driven
+    main-process cursor tracking; the position is saved in `orb-prefs.json` and
+    restored on the next scan, clamped to the display work area. **Stop** or
+    **Close/Esc** cancels any active inference and collapses back to the orb.
+  - **No focus stealing + cancellation gates:** the main renderer receives the
+    captured observation after a short 40 ms handoff window; collapsing during
+    the hidden capture delay/capture aborts before any popup or capture is
+    created, collapsing before the handoff cancels it, and the initial analysis
+    IPC carries `quickScanId` which main rejects if that scan is no longer
+    active. So an immediate Escape/Stop never creates a session or starts model
+    loading.
 - **Real quick-scan data path:** the main renderer remains the local-store brain
   even while the main window is hidden. Main process sends the captured
-  observation to it; it calls a new `files:persistCapture` IPC that **copies**
-  the cached temp capture into `attachments/<conversationId>/` so the change
-  cache frame stays intact (the old path moved/deleted the temp capture). It
-  creates a single `Screen scan` conversation (`understand` preset), attaches
-  the image, runs the existing local `VisionEngine` with token streaming, saves
-  the assistant message and run, and applies existing sync rules. Follow-ups add
-  a new user message and re-send the captured image plus bounded conversation
-  history.
-- **Escape / Stop collapse:** `quick.collapse()` clears the active scan token,
-  hides the popup and shows the orb again. If the scan was still loading or
-  streaming, it calls `VisionEngine.cancel()`; the renderer rolls back the
-  unfinished scan (removes the conversation/messages/attachment and deletes the
-  copied local attachment, or removes the unfinished follow-up user message) so
-  cancelled scans do not leave junk in History/local data. A scan cancelled
-  before the renderer claims it creates nothing at all.
+  observation to it; it calls `files:persistCapture` which **copies** the cached
+  temp capture into `attachments/<conversationId>/` so the change cache frame
+  stays intact. It creates a `Screen scan` conversation (`understand` preset),
+  attaches the image, runs the existing local `VisionEngine` with token
+  streaming, saves assistant messages/runs and applies existing sync rules.
+  Follow-ups add user messages and resend the captured image plus bounded
+  conversation history; all turns live in the same History session.
+- **Cancellation cleanup:** `quick.collapse()` clears the scan token, hides the
+  chat and shows the orb again. If work was loading/streaming it calls
+  `VisionEngine.cancel()`; the renderer removes the unfinished initial scan
+  conversation/messages/attachment and deletes the copied local attachment, or
+  removes the unfinished follow-up user message, so cancelled work does not
+  leave junk in History/local data.
 - **Close to tray:** closing the main window hides it instead of quitting
   (unless the app is actually quitting); the app stays in the tray with the orb
-  available. The engine is disposed gracefully on quit.
-- **Theme sync:** the selected light/dark theme is mirrored to the popup overlay
-  state, so the floating result follows the app's palette.
+  available. Closing a scan started from the main window restores that window;
+  closing one started from the orb leaves the orb. The engine is disposed
+  gracefully on quit.
+- **Theme sync:** the selected light/dark theme is mirrored to the chat state so
+  the floating panel follows the app palette.
 
-## 2. Open, cardless desktop workspace (Phase 2)
+## 2. Open, cardless desktop workspace
 
 - **Removed the old dashboard/chat shell:** no compact 430×680 assistant, no
   permanent chat composer, no visible `Understand / Read / Work` preset buttons,
@@ -102,59 +135,102 @@ handoff, model cache, safe-action, settings and History storage logic are kept.
   orb ring motion, all disabled or shortened under `prefers-reduced-motion`.
   No timer-driven fake stages.
 
-## 3. Verification (Linux headless + Xvfb)
+## 3. Desktop releases & OTA (how PC updates ship)
+
+Mobile uses Expo Updates (EAS), but Electron desktop updates use
+`electron-updater` in packaged builds: the installed app fetches an HTTPS update
+feed (`latest.yml` / `latest-linux.yml` + installer/blockmap), verifies the
+downloaded installer and restarts. Dev builds correctly report updates disabled.
+
+Current status: **desktop OTA is not live yet.** `apps/desktop/package.json`
+still has the placeholder generic URL `https://updates.example.invalid/aura`,
+no signed Windows installer or hosted `latest.yml` exists, and no packaged build
+has been produced in this Linux environment. The new desktop code is built
+locally (`apps/desktop/dist`, `dist-electron`) but not delivered to an installed
+PC.
+
+To make desktop OTA real:
+
+1. **Build on the target OS:** on Windows x64 run
+   `npm run dist:win -w @aura/desktop` (NSIS installer + `latest.yml`), sign the
+   executable/installer with a Windows code-signing certificate, and bump the
+   semver `apps/desktop/package.json` version per release. Linux builds use
+   `dist:linux` (AppImage + `latest-linux.yml`); macOS would need its own signed
+   build. Models stay out of the installer (550 MB) and remain cached in
+   `<userData>/models` across updates.
+2. **Host the feed over HTTPS:** upload the installer, blockmap and `latest.yml`
+   to a stable HTTPS location (S3/R2/Cloudflare, a static host, or GitHub
+   Releases with a generic-feed URL). Replace the placeholder in
+   `build.publish` or point clients at it with `AURA_UPDATE_URL`.
+3. **Publish + verify:** the running packaged app checks on launch
+   (`AURA_AUTO_UPDATE_CHECK=0` disables that), Settings → General/Diagnostics
+   shows check/download/restart status, and a new release replaces the app while
+   keeping local store + model cache intact. This is separate from EAS: mobile
+   runtimes `0.1.0`–`0.4.0` still receive mobile JS OTA; desktop users get a
+   packaged release feed.
+4. **Do not fake it:** without the hosted signed feed the desktop update UI
+   stays disabled/honest, as it does today.
+
+## 4. Verification (Linux headless + Xvfb)
 
 - `npm run lint` — pass.
 - `npm run typecheck` — all workspaces pass.
-- `npm run test` — **16 files / 126 tests** pass, including new
-  `tests/desktop-quick.test.tsx` (5 tests: orb tap vs drag, popup
-  loading/progress/streaming/complete/Copy/follow-up/Open in app/errors,
-  store prune helper), updated `tests/desktop-control-centre.test.tsx` (3 tests:
-  home/rows, observing + intake/cache states, session loading/streaming/error/
-  result) and `tests/desktop-app.test.tsx` (4 tests: attach→fail→retry→edit,
-  observe→intake cache reuse, quick scan via event → streaming overlay →
-  History + follow-up with captured image, cancelled quick scan rollback).
+- `npm run test` — **16 files / 128 tests** pass, including
+  `tests/desktop-quick.test.tsx` (7 tests: orb tap vs drag; screen chat
+  loading/progress/streaming/Stop/Escape; multi-turn thread, thumbnail, Copy,
+  follow-up while busy, Open in app; real error retry/open/close; header drag +
+  rescan; pure overlay thread reducer for scan/follow-up/error/retry; store
+  prune), updated `tests/desktop-control-centre.test.tsx` (3 tests) and
+  `tests/desktop-app.test.tsx` (4 tests including quick-scan event flow,
+  follow-up with captured image, and cancelled-scan rollback).
 - `npm run build` — Vite renderer + esbuild main/preload pass.
 - `npm run smoke:desktop` — **19/19 checks pass** under Xvfb with Electron
   39.8.10:
   1. quick-scan Assistant shell loads (`What do you see?`, no preset buttons);
-  2. renderer isolation + narrow preload surface (new `quick` namespace);
+  2. renderer isolation + narrow preload surface (quick namespace incl.
+     `getContext`/`beginPopupDrag`);
   3. local VisionPsy2-850M config; model cache state + dev auto-update disabled;
   4. session token non-persistence without OS keychain; IPC allowlist/error
      envelope checks without loading the model; safe note/multiline command;
   5. real screen observation and cached-frame reuse;
   6. orb window appears when the main window hides, is 64×64, always-on-top,
      shortcut registered and tray available;
-  7. clicking the real orb triggers a capture attempt; the floating popup
-     window appears over the app with a real capture error, is always-on-top
-     and 436px wide; Escape collapses back to the orb with zero junk sessions;
-  8. a successful quick capture cancelled before inference leaves zero sessions
-     and the model unloaded;
+  7. clicking the real orb triggers a capture attempt; the floating chat window
+     appears with real capture error state, is always-on-top, 436px wide, and
+     did **not** take focus (`BrowserWindow.getFocusedWindow()` is not the
+     chat); Escape collapses back to the orb with zero junk sessions;
+  8. a quick capture cancelled during the hidden capture delay settles cleanly
+     back to the orb with zero sessions and the model unloaded;
   9. main window restore, seeded local store reload, History list + open session;
   10. open Assistant result view with no permanent composer/preset tags;
   11. Link phone modal; New capture returns home;
-  12. Settings local model diagnostics; light/dark theme switch synced to popup
+  12. Settings local model diagnostics; light/dark theme switch synced to chat
       overlay theme;
   13. closing the main window keeps the app in the tray with the orb visible;
   14. zero console/page errors across all three windows.
 - Screenshots written by the smoke: `evaluation/outputs/desktop-control.png`
   (home), `desktop-result.png` (open session), `desktop-history.png`
   (History + session), `desktop-orb.png` (floating orb), `desktop-popup.png`
-  (floating popup error state), `desktop-settings.png`, `desktop-light.png`.
-- Real popup loading/streaming/complete actions are covered by React tests in
-  `tests/desktop-quick.test.tsx` + `tests/desktop-app.test.tsx`; the smoke uses
-  an injected capture failure to avoid loading the multi-minute local model.
+  (floating screen chat error state), `desktop-settings.png`,
+  `desktop-light.png`.
+- Multi-turn chat loading/streaming/complete/follow-up/error/light layouts were
+  inspected in the real built Electron popup window via renderer overlay
+  updates; automated coverage is in jsdom tests (`desktop-quick`, `desktop-app`)
+  and the smoke uses an injected capture failure to avoid loading the model.
 
 ### Not verified here
 
 - Windows-native tray menus, transparent/frameless window rendering,
   always-on-top level, real global hotkey delivery while another app is focused,
-  IME/fonts and installer packaging require a Windows host; only Linux/Xvfb
-  Electron behavior was verified.
-- Dragging the orb was tested through pointer/drag state handlers and main
-  process API, not with a real X pointer/Windows cursor across monitors.
-- Real on-device model inference through the quick popup was not run with the
-  850M model in smoke (it takes minutes); the same `VisionEngine` path is used
-  and covered by existing evaluation + mocked App flow tests.
+  `showInactive`/`acceptFirstMouse` focus behavior, IME/fonts and installer
+  packaging require a Windows host; only Linux/Xvfb Electron behavior was
+  verified.
+- Pointer-driven dragging of the orb/chat was tested through handlers + main
+  process APIs, not with a real X pointer/Windows cursor across monitors.
+- Real 850M inference through the quick screen chat was not run in smoke (it
+  takes minutes); the same `VisionEngine` path is used and covered by existing
+  evaluation + mocked App flow tests.
+- Desktop auto-update/OTA is not live: no signed installer, hosted feed or
+  Windows host in this environment.
 - Live Supabase pairing/sync/handoff remains unverified (no credentials/second
   device); mobile unchanged in this pass (no APK/OTA rebuild requested).

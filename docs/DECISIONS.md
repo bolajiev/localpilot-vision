@@ -572,3 +572,45 @@ why, the trade-off, and the current verification status.
   suite passes **16 files / 126 tests**; docs in `docs/DESKTOP_REDESIGN.md`.
 - **Status:** implemented and verified by lint/typecheck/tests/build + Electron
   Xvfb smoke/screenshots (`evaluation/outputs/desktop-{control,result,history,orb,popup,settings,light}.png`).
+
+## D26 — Desktop floating screen chat (non-focus-stealing, multi-turn) + desktop OTA path
+
+- **Choice:** evolve the floating answer popup into a small **screen chat**
+  (`?surface=popup`) shown with `showInactive()` and `acceptFirstMouse` (never
+  calling `focus()` on show/update) so opening/streaming does not steal keyboard
+  focus from the app the user is working in. It keeps a compact multi-turn
+  thread in main-process state via a pure reducer
+  (`electron/main/quick-overlay.ts` — loading → streaming → complete/error per
+  turn, follow-up appends, retry resets only the failed turn), with a
+  one-line follow-up composer at the bottom that remains available after the
+  first session exists and stays editable for drafting while the model runs
+  (Stop while busy, Send when complete). The panel is dragged by its header
+  using main-process cursor tracking with position persisted in
+  `orb-prefs.json`, shows a captured-frame thumbnail via a separate
+  `quick:context` event (not repeated in token updates), and has header
+  **Scan screen again** / Close controls. Stop/Close/Esc cancels active work and
+  collapses to the orb; cancellation during the hidden capture delay/capture
+  aborts the capture, cancellation before the 40 ms renderer handoff cancels it,
+  and the initial `vision:analyze` carries `quickScanId` which main rejects if
+  the scan is no longer active — no immediate cancel starts model loading or
+  creates a session.
+- **Why:** user asked for the PC to match the mobile overlay button and go
+  further: a small chat over other apps where they can watch the answer stream
+  and still interact with other apps on the PC. Taking focus or blocking the
+  desktop would defeat that; one-shot inline follow-up boxes would turn a
+  conversation into a dead end. The chat stays open, draggable and quiet, while
+  the full app remains the cardless History/Settings surface.
+- **Desktop OTA:** unlike mobile's Expo/EAS Update, desktop uses
+  `electron-updater` against an HTTPS feed (`latest.yml` + packaged installer).
+  No feed is live: `apps/desktop/package.json` still points at
+  `https://updates.example.invalid/aura`, and no signed Windows installer or
+  packaged release exists here. To ship PC updates: build/sign NSIS on Windows
+  (or AppImage on Linux), host latest.yml/installer on HTTPS, set
+  `build.publish`/`AURA_UPDATE_URL`; models remain in `<userData>/models` and
+  survive updates. Documented in `docs/DESKTOP_REDESIGN.md` §3; not faked.
+- **Verification:** `npm run verify` passes (16 files / 128 tests, lint,
+  typecheck, build); `npm run smoke:desktop` passes **19/19** under Xvfb with the
+  chat opening unfocused (`getFocusedWindow()` is not the chat) and Esc
+  collapse. Multi-turn loading/streaming/complete/error/light layouts were
+  inspected in the built Electron popup. Real Windows focus/drag/transparency
+  and hosted desktop auto-update remain pending hardware/infrastructure.

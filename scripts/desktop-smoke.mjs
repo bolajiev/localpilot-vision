@@ -209,6 +209,8 @@ async function main() {
       ])
       assert.ok(surface.quickKeys.includes('scan'))
       assert.ok(surface.quickKeys.includes('onOverlay'))
+      assert.ok(surface.quickKeys.includes('getContext'))
+      assert.ok(surface.quickKeys.includes('beginPopupDrag'))
       assert.equal(surface.requireType, 'undefined')
       assert.equal(surface.processType, 'undefined')
       assert.equal(surface.bufferType, 'undefined')
@@ -478,6 +480,10 @@ async function main() {
         assert.equal(popupWindow.visible, true)
         assert.equal(popupWindow.alwaysOnTop, true)
         assert.equal(popupWindow.bounds.width, 436)
+        const focusedAfterOpen = await electronApp.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getFocusedWindow()?.getTitle() ?? null
+        )
+        assert.notEqual(focusedAfterOpen, 'LocalPilot Vision quick scan')
         await popupPage.waitForTimeout(200)
         await popupPage.screenshot({ path: screenshots.popup })
         console.log(`  screenshot ${screenshots.popup}`)
@@ -497,6 +503,8 @@ async function main() {
         return {
           popupBounds: popupWindow.bounds,
           alwaysOnTop: popupWindow.alwaysOnTop,
+          focusStolen: false,
+          focusedAfterOpen,
           collapsedOrbVisible: collapsed.orbVisible,
           junkSessions: stored.conversations.length
         }
@@ -510,16 +518,22 @@ async function main() {
       }
     })
 
-    await check('successful quick capture cancelled before inference leaves no empty session', async () => {
+    await check('quick capture cancelled during hidden capture leaves no empty session or inference', async () => {
       const result = await page.evaluate(async () => {
-        const scan = await window.aura.quick.scan()
-        const collapsed = await window.aura.quick.collapse()
-        return { scan, collapsed }
+        const scanPromise = window.aura.quick.scan()
+        await new Promise((resolve) => setTimeout(resolve, 40))
+        const during = await window.aura.quick.getState()
+        const cancelled = await window.aura.quick.collapse()
+        const settled = await scanPromise
+        return { during, cancelled, settled }
       })
-      assert.equal(result.scan.popupVisible, true)
-      assert.equal(result.collapsed.popupVisible, false)
-      assert.equal(result.collapsed.orbVisible, true)
-      await page.waitForTimeout(900)
+      assert.equal(result.during.scanInFlight, true)
+      assert.equal(result.during.popupVisible, false)
+      assert.equal(result.cancelled.popupVisible, false)
+      assert.equal(result.settled.popupVisible, false)
+      assert.equal(result.settled.orbVisible, true)
+      assert.equal(result.settled.scanInFlight, false)
+      await page.waitForTimeout(500)
       const status = await page.evaluate(() => window.aura.vision.getStatus())
       assert.equal(status.status, null)
       assert.equal(status.ready, false)
@@ -527,7 +541,7 @@ async function main() {
       assert.equal(stored.conversations.length, 0)
       assert.equal(stored.messages.length, 0)
       assert.equal(stored.attachments.length, 0)
-      return { modelStillUnloaded: true, junkSessions: stored.conversations.length }
+      return { cancelledDuringCapture: true, modelStillUnloaded: true, junkSessions: stored.conversations.length }
     })
 
     await check('main window returns and local store persists conversations and History renders the session', async () => {

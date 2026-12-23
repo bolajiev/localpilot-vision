@@ -4,6 +4,7 @@ import { AuraError, isAuraError } from '@aura/core'
 import type {
   IpcErrorEnvelope,
   LocalStoreData,
+  QuickContextPayload,
   QuickOverlayState,
   QuickOverlayUpdate,
   QuickUiState,
@@ -43,6 +44,7 @@ interface IpcDependencies {
   quick: {
     getState: () => QuickUiState
     getOverlay: () => QuickOverlayState
+    getContext: () => QuickContextPayload
     triggerScan: () => Promise<QuickUiState>
     collapse: () => Promise<QuickUiState>
     retry: () => void
@@ -53,8 +55,11 @@ interface IpcDependencies {
     setOrbEnabled: (enabled: boolean) => QuickUiState
     beginOrbDrag: () => void
     endOrbDrag: () => void
+    beginPopupDrag: () => void
+    endPopupDrag: () => void
     updateOverlay: (patch: QuickOverlayUpdate) => void
     claimScan: (scanId: string) => boolean
+    isScanActive: (scanId: string) => boolean
     setAppReady: (ready: boolean) => void
   }
 }
@@ -117,7 +122,15 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
 
   register('vision:get-status', () => vision.getStatus())
   register('vision:prepare', () => vision.prepare())
-  register('vision:analyze', (request) => vision.analyze(request))
+  register('vision:analyze', (request) => {
+    if (request && typeof request === 'object') {
+      const scanId = (request as { quickScanId?: unknown }).quickScanId
+      if (typeof scanId === 'string' && scanId.length > 0 && !quick.isScanActive(scanId)) {
+        throw new AuraError('INFERENCE_CANCELLED', 'Screen scan was cancelled', 'Analysis was cancelled.')
+      }
+    }
+    return vision.analyze(request)
+  })
   register('vision:cancel', () => {
     vision.cancel()
   })
@@ -138,6 +151,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
 
   register('quick:get-state', () => quick.getState())
   register('quick:get-overlay', () => quick.getOverlay())
+  register('quick:get-context', () => quick.getContext())
   register('quick:scan', () => quick.triggerScan())
   register('quick:collapse', () => quick.collapse())
   register('quick:retry', () => {
@@ -169,6 +183,12 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   })
   register('quick:orb-drag-end', () => {
     quick.endOrbDrag()
+  })
+  register('quick:popup-drag-start', () => {
+    quick.beginPopupDrag()
+  })
+  register('quick:popup-drag-end', () => {
+    quick.endPopupDrag()
   })
   register('quick:update-overlay', (patch) => {
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {

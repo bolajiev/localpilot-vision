@@ -58,6 +58,7 @@ const DEFAULT_CONTROL_QUESTION = 'Explain what is on this screen and what I shou
 
 interface AnalysisInput {
   requestId?: string
+  quickScanId?: string
   conversationId: string
   userMessageId: string
   question: string
@@ -605,6 +606,7 @@ export function App() {
       try {
         const result = await window.aura.vision.analyze({
           requestId,
+          ...(input.quickScanId ? { quickScanId: input.quickScanId } : {}),
           preset: input.preset,
           question: input.question,
           imagePaths: input.imagePaths,
@@ -906,6 +908,7 @@ export function App() {
       const requestId = uiId()
       const input: AnalysisInput = {
         requestId,
+        quickScanId: payload.scanId,
         conversationId,
         userMessageId: userMessage.id,
         question,
@@ -1089,7 +1092,7 @@ export function App() {
         return
       }
       const requestId = uiId()
-      const input: AnalysisInput = { ...saved.input, requestId }
+      const input: AnalysisInput = { ...saved.input, requestId, quickScanId: undefined }
       quickInputRef.current = { ...saved, input }
       quickRunRef.current = {
         kind: 'retry',

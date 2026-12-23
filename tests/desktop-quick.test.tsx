@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event'
 import type {
   DesktopApi,
+  QuickContextPayload,
   QuickOverlayState,
   QuickUiState,
   VisionStatusPayload
@@ -12,6 +13,7 @@ import type {
 import { OrbSurface } from '../apps/desktop/src/components/OrbSurface'
 import { QuickPopup } from '../apps/desktop/src/components/QuickPopup'
 import { pruneEmptyConversations } from '../apps/desktop/electron/main/store-clean'
+import { applyQuickOverlayUpdate, createQuickOverlay } from '../apps/desktop/electron/main/quick-overlay'
 import type { LocalStoreData } from '../apps/desktop/electron/shared/ipc'
 import type { Conversation, Message } from '@aura/schemas'
 
@@ -55,13 +57,16 @@ function fullOverlay(overrides: Partial<QuickOverlayState> = {}): QuickOverlaySt
     durationMs: null,
     startedAt: Date.now(),
     theme: 'dark',
+    turns: [],
     ...overrides
   }
 }
 
 function installPopupApi(initialOverlay: QuickOverlayState, initialVision: VisionStatusPayload | null = null) {
   let overlayListener: ((state: QuickOverlayState) => void) | null = null
+  let contextListener: ((context: QuickContextPayload) => void) | null = null
   let visionListener: ((status: VisionStatusPayload) => void) | null = null
+  let context: QuickContextPayload = { thumbnail: null }
   const updateOverlay = vi.fn(async () => undefined)
   const collapse = vi.fn(async () => quickState)
   const copy = vi.fn(async () => undefined)
@@ -70,10 +75,13 @@ function installPopupApi(initialOverlay: QuickOverlayState, initialVision: Visio
   const scan = vi.fn(async () => quickState)
   const openInApp = vi.fn(async () => undefined)
   const resizePopup = vi.fn(async () => undefined)
+  const beginPopupDrag = vi.fn(async () => undefined)
+  const endPopupDrag = vi.fn(async () => undefined)
   const api = {
     quick: {
       getState: vi.fn(async () => quickState),
       getOverlay: vi.fn(async () => initialOverlay),
+      getContext: vi.fn(async () => context),
       scan,
       collapse,
       retry,
@@ -84,6 +92,8 @@ function installPopupApi(initialOverlay: QuickOverlayState, initialVision: Visio
       setOrbEnabled: vi.fn(async () => quickState),
       beginOrbDrag: vi.fn(async () => undefined),
       endOrbDrag: vi.fn(async () => undefined),
+      beginPopupDrag,
+      endPopupDrag,
       updateOverlay,
       claimScan: vi.fn(async () => true),
       setReady: vi.fn(async () => undefined),
@@ -92,6 +102,12 @@ function installPopupApi(initialOverlay: QuickOverlayState, initialVision: Visio
         overlayListener = listener
         return () => {
           overlayListener = null
+        }
+      }),
+      onContext: vi.fn((listener: (payload: QuickContextPayload) => void) => {
+        contextListener = listener
+        return () => {
+          contextListener = null
         }
       }),
       onScan: vi.fn(() => () => undefined),
@@ -123,7 +139,14 @@ function installPopupApi(initialOverlay: QuickOverlayState, initialVision: Visio
     scan,
     openInApp,
     updateOverlay,
+    resizePopup,
+    beginPopupDrag,
+    endPopupDrag,
     emitOverlay: (next: QuickOverlayState) => overlayListener?.(next),
+    emitContext: (next: QuickContextPayload) => {
+      context = next
+      contextListener?.(next)
+    },
     emitVision: (next: VisionStatusPayload) => visionListener?.(next)
   }
 }
@@ -146,6 +169,8 @@ if (!pointerProto.setPointerCapture) {
   pointerProto.hasPointerCapture = vi.fn(() => false)
 }
 
+const defaultQuestion = 'Explain what is on this screen and what I should know.'
+
 describe('floating quick-scan orb', () => {
   it('starts a scan on tap and only moves the orb when dragged', async () => {
     const api = installOrbApi()
@@ -167,26 +192,42 @@ describe('floating quick-scan orb', () => {
   })
 })
 
-describe('on-screen quick-scan answer popup', () => {
-  it('shows real loading and model progress, streams text and collapses on Escape or Stop', async () => {
-    const harness = installPopupApi(fullOverlay(), {
-      phase: 'loading',
-      message: 'Loading VisionPsy2-850M locally…',
-      local: true,
-      modelId: 'VisionPsy2-850M',
-      runtime: '@qvac/sdk@0.27.0',
-      device: 'linux-cpu',
-      progress: 42
-    })
+describe('floating screen chat', () => {
+  it('shows real loading/progress, streamed text and collapses from Stop or Escape', async () => {
+    const user = userEvent.setup({ delay: null })
+    const harness = installPopupApi(
+      fullOverlay({
+        phase: 'loading',
+        conversationId: 'conv-1',
+        turns: [
+          {
+            question: defaultQuestion,
+            answer: '',
+            phase: 'loading',
+            error: null,
+            errorCode: null
+          }
+        ]
+      }),
+      {
+        phase: 'loading',
+        message: 'Loading VisionPsy2-850M locally…',
+        local: true,
+        modelId: 'VisionPsy2-850M',
+        runtime: '@qvac/sdk@0.27.0',
+        device: 'linux-cpu',
+        progress: 42
+      }
+    )
     render(<QuickPopup />)
     expect(await screen.findByText('Entire screen')).toBeInTheDocument()
+    expect(screen.getByText(defaultQuestion)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Reading this screen' })).toBeInTheDocument()
     expect(await screen.findByText('Loading VisionPsy2-850M locally…')).toBeInTheDocument()
     expect(screen.getByLabelText('Local model loading progress')).toBeInTheDocument()
     expect(screen.getByText('42%')).toBeInTheDocument()
 
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Stop' }))
+    await user.click(screen.getByRole('button', { name: /Stop and close screen chat/i }))
     expect(harness.collapse).toHaveBeenCalledTimes(1)
 
     fireEvent.keyDown(window, { key: 'Escape' })
@@ -200,79 +241,172 @@ describe('on-screen quick-scan answer popup', () => {
       runtime: '@qvac/sdk@0.27.0',
       device: 'linux-cpu'
     })
-    harness.emitOverlay(fullOverlay({ phase: 'streaming', text: 'The dialog reports a ' }))
+    harness.emitOverlay(
+      fullOverlay({
+        phase: 'streaming',
+        conversationId: 'conv-1',
+        text: 'The dialog reports a ',
+        turns: [
+          {
+            question: defaultQuestion,
+            answer: 'The dialog reports a ',
+            phase: 'streaming',
+            error: null,
+            errorCode: null
+          }
+        ]
+      })
+    )
     expect(await screen.findByText('The dialog reports a')).toBeInTheDocument()
-    expect(screen.getByText('Writing the answer locally')).toBeInTheDocument()
+    expect(screen.getByText('Writing locally')).toBeInTheDocument()
   })
 
-  it('completes with Copy, inline follow-up and Open in app actions', async () => {
-    const user = userEvent.setup()
+  it('keeps a multi-turn thread, lets you draft while busy, and copies/follows up/opens in app', async () => {
+    const user = userEvent.setup({ delay: null })
+    const firstAnswer = 'The dialog reports a network timeout with Retry and Cancel.'
     const harness = installPopupApi(
       fullOverlay({
         phase: 'complete',
-        text: 'The dialog reports a network timeout with Retry and Cancel.',
+        text: firstAnswer,
         conversationId: 'conv-1',
         modelId: 'VisionPsy2-850M',
-        durationMs: 4200
+        durationMs: 4200,
+        reused: true,
+        theme: 'light',
+        turns: [
+          {
+            question: defaultQuestion,
+            answer: firstAnswer,
+            phase: 'complete',
+            error: null,
+            errorCode: null
+          }
+        ]
       })
     )
     render(<QuickPopup />)
-    expect(
-      await screen.findByText('The dialog reports a network timeout with Retry and Cancel.')
-    ).toBeInTheDocument()
-    expect(screen.getByText('VisionPsy2-850M')).toBeInTheDocument()
-    expect(screen.getByText('4.2 s')).toBeInTheDocument()
+    expect(await screen.findByText(firstAnswer)).toBeInTheDocument()
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(screen.getByText('Entire screen · cached frame reused')).toBeInTheDocument()
+    expect(screen.getByText(/VisionPsy2-850M/)).toBeInTheDocument()
+    expect(screen.getByText(/4\.2 s/)).toBeInTheDocument()
+
+    harness.emitContext({ thumbnail: 'data:image/png;base64,thumb' })
+    await waitFor(() => expect(document.querySelector('.quick-popup-mark img')).toBeInTheDocument())
 
     await user.click(screen.getByRole('button', { name: 'Copy' }))
-    expect(harness.copy).toHaveBeenCalledWith('The dialog reports a network timeout with Retry and Cancel.')
+    expect(harness.copy).toHaveBeenCalledWith(firstAnswer)
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Ask follow-up' }))
-    const input = screen.getByLabelText('Ask a follow-up about this screen')
-    await user.type(input, 'What should I click?')
-    await user.click(screen.getByRole('button', { name: 'Send' }))
+    const composer = screen.getByLabelText('Ask a follow-up about this screen')
+    await user.type(composer, 'What should I click?')
+    await user.click(screen.getByRole('button', { name: 'Send follow-up' }))
     await waitFor(() => expect(harness.ask).toHaveBeenCalledWith('What should I click?'))
+    expect(composer).toHaveValue('')
 
-    harness.emitOverlay(
-      fullOverlay({
-        phase: 'complete',
-        text: 'Choose Retry.',
-        question: 'What should I click?',
-        conversationId: 'conv-1',
-        modelId: 'VisionPsy2-850M',
-        durationMs: 900
-      })
-    )
+    const secondLoading = fullOverlay({
+      phase: 'loading',
+      question: 'What should I click?',
+      conversationId: 'conv-1',
+      turns: [
+        {
+          question: defaultQuestion,
+          answer: firstAnswer,
+          phase: 'complete',
+          error: null,
+          errorCode: null
+        },
+        {
+          question: 'What should I click?',
+          answer: '',
+          phase: 'loading',
+          error: null,
+          errorCode: null
+        }
+      ]
+    })
+    harness.emitOverlay(secondLoading)
+    expect(await screen.findByText('What should I click?')).toBeInTheDocument()
+    expect(screen.getByText(firstAnswer)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Reading this screen' })).toBeInTheDocument()
+    const slowInput = screen.getByLabelText('Ask a follow-up about this screen')
+    expect(slowInput).toBeEnabled()
+    await user.type(slowInput, 'And then?')
+    expect(slowInput).toHaveValue('And then?')
+    expect(screen.getByRole('button', { name: /Stop and close screen chat/i })).toBeInTheDocument()
+
+    const secondComplete = fullOverlay({
+      phase: 'complete',
+      question: 'What should I click?',
+      text: 'Choose Retry.',
+      conversationId: 'conv-1',
+      modelId: 'VisionPsy2-850M',
+      durationMs: 900,
+      turns: [
+        {
+          question: defaultQuestion,
+          answer: firstAnswer,
+          phase: 'complete',
+          error: null,
+          errorCode: null
+        },
+        {
+          question: 'What should I click?',
+          answer: 'Choose Retry.',
+          phase: 'complete',
+          error: null,
+          errorCode: null
+        }
+      ]
+    })
+    harness.emitOverlay(secondComplete)
     expect(await screen.findByText('Choose Retry.')).toBeInTheDocument()
+    expect(screen.getByText(firstAnswer)).toBeInTheDocument()
+    expect(screen.getByLabelText('Ask a follow-up about this screen')).toHaveValue('And then?')
+    expect(screen.getByRole('button', { name: 'Send follow-up' })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Open in app' }))
     expect(harness.openInApp).toHaveBeenCalledTimes(1)
   })
 
-  it('shows real errors and retries either the capture or the saved session', async () => {
-    const user = userEvent.setup()
+  it('turns real failures into actionable retry/open states without closing the thread', async () => {
+    const user = userEvent.setup({ delay: null })
     const captureError = installPopupApi(
       fullOverlay({
         phase: 'error',
+        sourceName: null,
+        sourceType: null,
         error: 'That screen could not be captured. Try again.',
         errorCode: null,
-        conversationId: null
+        turns: []
       })
     )
-    const { unmount } = render(<QuickPopup />)
+    const first = render(<QuickPopup />)
     expect(await screen.findByRole('heading', { name: 'Could not finish' })).toBeInTheDocument()
     expect(screen.getByText('That screen could not be captured. Try again.')).toBeInTheDocument()
+    expect(screen.getByText('Capture unavailable')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Open in app' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(captureError.scan).toHaveBeenCalledTimes(1)
     expect(captureError.retry).not.toHaveBeenCalled()
-    unmount()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(captureError.collapse).toHaveBeenCalledTimes(1)
+    first.unmount()
 
     const analysisError = installPopupApi(
       fullOverlay({
         phase: 'error',
+        conversationId: 'conv-1',
         error: 'The local model could not finish.',
         errorCode: 'INFERENCE_FAILED',
-        conversationId: 'conv-1'
+        turns: [
+          {
+            question: defaultQuestion,
+            answer: '',
+            phase: 'error',
+            error: 'The local model could not finish.',
+            errorCode: 'INFERENCE_FAILED'
+          }
+        ]
       })
     )
     render(<QuickPopup />)
@@ -282,6 +416,111 @@ describe('on-screen quick-scan answer popup', () => {
     expect(analysisError.scan).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Open in app' }))
     expect(analysisError.openInApp).toHaveBeenCalledTimes(1)
+  })
+
+  it('drags the floating chat by its header and rescans from the header when idle', async () => {
+    const user = userEvent.setup({ delay: null })
+    const completeOverlay = fullOverlay({
+      phase: 'complete',
+      text: 'The screen shows a settings page.',
+      conversationId: 'conv-1',
+      turns: [
+        {
+          question: defaultQuestion,
+          answer: 'The screen shows a settings page.',
+          phase: 'complete',
+          error: null,
+          errorCode: null
+        }
+      ]
+    })
+    const harness = installPopupApi(completeOverlay)
+    render(<QuickPopup />)
+    expect(await screen.findByText('The screen shows a settings page.')).toBeInTheDocument()
+    const handle = document.querySelector('.quick-drag-handle') as HTMLElement
+    fireEvent.pointerDown(handle, { pointerId: 7, pointerType: 'mouse', button: 0, screenX: 50, screenY: 50 })
+    expect(harness.beginPopupDrag).toHaveBeenCalledTimes(1)
+    fireEvent.pointerUp(handle, { pointerId: 7, pointerType: 'mouse', button: 0, screenX: 70, screenY: 80 })
+    expect(harness.endPopupDrag).toHaveBeenCalledTimes(1)
+
+    await user.click(screen.getByRole('button', { name: 'Scan screen again' }))
+    expect(harness.scan).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('quick overlay thread reducer', () => {
+  it('maps real loading, streaming, completion, follow-up, error and retry updates to turns', () => {
+    let overlay = createQuickOverlay('dark')
+    overlay = applyQuickOverlayUpdate(overlay, {
+      phase: 'loading',
+      question: defaultQuestion,
+      conversationId: 'conv-1',
+      text: ''
+    })
+    expect(overlay.turns).toHaveLength(1)
+    expect(overlay.turns[0]).toMatchObject({ question: defaultQuestion, phase: 'loading', answer: '' })
+
+    // Duplicate loading updates (renderer handshake) update the same turn.
+    overlay = applyQuickOverlayUpdate(overlay, {
+      phase: 'loading',
+      question: defaultQuestion,
+      conversationId: 'conv-1',
+      requestId: 'req-1',
+      text: ''
+    })
+    expect(overlay.turns).toHaveLength(1)
+    overlay = applyQuickOverlayUpdate(overlay, { phase: 'streaming', text: 'First ' })
+    overlay = applyQuickOverlayUpdate(overlay, { phase: 'streaming', text: 'First answer.' })
+    expect(overlay.turns[0]).toMatchObject({ phase: 'streaming', answer: 'First answer.' })
+    expect(overlay.text).toBe('First answer.')
+    overlay = applyQuickOverlayUpdate(overlay, {
+      phase: 'complete',
+      text: 'First answer.',
+      modelId: 'VisionPsy2-850M',
+      durationMs: 2100
+    })
+    expect(overlay.phase).toBe('complete')
+    expect(overlay.turns[0]).toMatchObject({ phase: 'complete', answer: 'First answer.' })
+
+    // A new question after completion starts a new turn.
+    overlay = applyQuickOverlayUpdate(overlay, {
+      phase: 'loading',
+      question: 'What should I click?',
+      conversationId: 'conv-1',
+      text: ''
+    })
+    expect(overlay.turns).toHaveLength(2)
+    expect(overlay.turns[1]).toMatchObject({ question: 'What should I click?', phase: 'loading' })
+    overlay = applyQuickOverlayUpdate(overlay, { phase: 'streaming', text: 'Choose ' })
+    overlay = applyQuickOverlayUpdate(overlay, {
+      phase: 'error',
+      error: 'The model could not finish.',
+      errorCode: 'INFERENCE_FAILED'
+    })
+    expect(overlay.turns[0].phase).toBe('complete')
+    expect(overlay.turns[1]).toMatchObject({
+      phase: 'error',
+      error: 'The model could not finish.',
+      errorCode: 'INFERENCE_FAILED'
+    })
+
+    // Retrying the same question resets only the failed turn.
+    overlay = applyQuickOverlayUpdate(overlay, {
+      phase: 'loading',
+      question: 'What should I click?',
+      text: ''
+    })
+    expect(overlay.turns).toHaveLength(2)
+    expect(overlay.turns[1]).toMatchObject({
+      phase: 'loading',
+      answer: '',
+      error: null,
+      errorCode: null
+    })
+    overlay = applyQuickOverlayUpdate(overlay, { phase: 'complete', text: 'Choose Retry.' })
+    expect(overlay.turns).toHaveLength(2)
+    expect(overlay.turns[1]).toMatchObject({ phase: 'complete', answer: 'Choose Retry.' })
+    expect(overlay.text).toBe('Choose Retry.')
   })
 })
 

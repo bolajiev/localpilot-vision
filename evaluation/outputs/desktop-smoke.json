@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-22T01:42:59.524Z",
-  "startedAt": "2026-12-22T01:42:17.858Z",
+  "generatedAt": "2026-12-23T00:01:02.405Z",
+  "startedAt": "2026-12-23T00:00:22.725Z",
   "ok": true,
   "mode": "electron-playwright (xvfb or display)",
   "environment": {
@@ -44,12 +44,16 @@
         "quickKeys": [
           "ask",
           "beginOrbDrag",
+          "beginPopupDrag",
           "claimScan",
           "collapse",
           "copy",
           "endOrbDrag",
+          "endPopupDrag",
+          "getContext",
           "getOverlay",
           "getState",
+          "onContext",
           "onFollowUp",
           "onOpenConversation",
           "onOverlay",
@@ -122,7 +126,7 @@
       "name": "explicit safe actions write only a note inside app data and reject multiline commands",
       "ok": true,
       "detail": {
-        "notePath": "<userData>/notes/Smoke-Note-2026-12-22T01-42-29-052Z.md",
+        "notePath": "<userData>/notes/Smoke-Note-2026-12-23T00-00-33-561Z.md",
         "noteMode": "0600",
         "multilineCommandCode": "VALIDATION_FAILED"
       }
@@ -158,19 +162,22 @@
       "detail": {
         "popupBounds": {
           "x": 1384,
-          "y": 818,
+          "y": 835,
           "width": 436,
-          "height": 238
+          "height": 221
         },
         "alwaysOnTop": true,
+        "focusStolen": false,
+        "focusedAfterOpen": null,
         "collapsedOrbVisible": true,
         "junkSessions": 0
       }
     },
     {
-      "name": "successful quick capture cancelled before inference leaves no empty session",
+      "name": "quick capture cancelled during hidden capture leaves no empty session or inference",
       "ok": true,
       "detail": {
+        "cancelledDuringCapture": true,
         "modelStillUnloaded": true,
         "junkSessions": 0
       }

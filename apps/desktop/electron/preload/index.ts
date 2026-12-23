@@ -8,6 +8,7 @@ import type {
   IpcResult,
   LocalStoreData,
   PickedImage,
+  QuickContextPayload,
   QuickFollowUpPayload,
   QuickOverlayState,
   QuickOverlayUpdate,
@@ -88,6 +89,7 @@ const api: DesktopApi = {
   quick: {
     getState: () => invoke<QuickUiState>('quick:get-state'),
     getOverlay: () => invoke<QuickOverlayState>('quick:get-overlay'),
+    getContext: () => invoke<QuickContextPayload>('quick:get-context'),
     scan: () => invoke<QuickUiState>('quick:scan'),
     collapse: () => invoke<QuickUiState>('quick:collapse'),
     retry: () => invoke<void>('quick:retry'),
@@ -98,12 +100,16 @@ const api: DesktopApi = {
     setOrbEnabled: (enabled: boolean) => invoke<QuickUiState>('quick:set-orb-enabled', enabled),
     beginOrbDrag: () => invoke<void>('quick:orb-drag-start'),
     endOrbDrag: () => invoke<void>('quick:orb-drag-end'),
+    beginPopupDrag: () => invoke<void>('quick:popup-drag-start'),
+    endPopupDrag: () => invoke<void>('quick:popup-drag-end'),
     updateOverlay: (patch: QuickOverlayUpdate) => invoke<void>('quick:update-overlay', patch),
     claimScan: (scanId: string) => invoke<boolean>('quick:claim-scan', scanId),
     setReady: () => invoke<void>('quick:set-ready'),
     onState: (listener: (state: QuickUiState) => void) => subscribe<QuickUiState>('quick:state', listener),
     onOverlay: (listener: (state: QuickOverlayState) => void) =>
       subscribe<QuickOverlayState>('quick:overlay', listener),
+    onContext: (listener: (payload: QuickContextPayload) => void) =>
+      subscribe<QuickContextPayload>('quick:context', listener),
     onScan: (listener: (payload: QuickScanPayload) => void) =>
       subscribe<QuickScanPayload>('quick:scan-captured', listener),
     onFollowUp: (listener: (payload: QuickFollowUpPayload) => void) =>

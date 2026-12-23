@@ -322,6 +322,7 @@ async function start(): Promise<void> {
     onOverlay: (state) => {
       sendToPopup('quick:overlay', state)
     },
+    onContext: (payload) => sendToPopup('quick:context', payload),
     onScanCaptured: (payload) => sendToMain('quick:scan-captured', payload),
     onFollowUp: (payload) => sendToMain('quick:follow-up', payload),
     onRetry: (payload) => sendToMain('quick:retry-request', payload),
@@ -339,6 +340,7 @@ async function start(): Promise<void> {
     quick: {
       getState: () => assistant.getState(),
       getOverlay: () => assistant.getOverlay(),
+      getContext: () => assistant.getContext(),
       triggerScan: () => assistant.triggerScan(),
       collapse: () => assistant.collapse(),
       retry: () => assistant.retry(),
@@ -349,8 +351,11 @@ async function start(): Promise<void> {
       setOrbEnabled: (enabled) => assistant.setOrbEnabled(enabled),
       beginOrbDrag: () => assistant.beginOrbDrag(),
       endOrbDrag: () => assistant.endOrbDrag(),
+      beginPopupDrag: () => assistant.beginPopupDrag(),
+      endPopupDrag: () => assistant.endPopupDrag(),
       updateOverlay: (patch) => assistant.updateOverlay(patch),
       claimScan: (scanId) => assistant.claimScan(scanId),
+      isScanActive: (scanId) => assistant.isScanActive(scanId),
       setAppReady: (ready) => assistant.setAppReady(ready)
     }
   })

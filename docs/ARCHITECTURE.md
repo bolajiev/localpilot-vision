@@ -72,15 +72,16 @@ SDK handles, filesystem tokens, or Node APIs.
 | `session-store.ts` | Persists Supabase session tokens with Electron `safeStorage` only when a real OS backend exists; Linux `basic_text` is treated as insecure and tokens stay memory-only (`{persisted:false}`). Files are written mode 0600. |
 | `file-access.ts` | Allowlist set populated only by user picks/captures/persisted attachments; MIME sniffed from magic bytes (PNG/JPEG/WebP), 25 MB limit, filename sanitizing, temp capture cleanup; `persistCapture` copies a cached temp capture into attachments without consuming the cache frame; rejects arbitrary path reads/deletes. |
 | `capture.ts` | Explicit screen/window source listing and one-shot capture to temp storage; 16×16 luminance screen-diff cache reuses cached frames; `resetCaptureCache` on clear. |
-| `quick-assistant.ts` | Owns the frameless transparent orb (64×64) and answer popup (436px) windows, persisted orb position, drag tracking, hide-before-capture quick scan, scan-token claims, overlay state (loading/streaming/complete/error/theme), follow-up/retry/open-in-app events, Esc/Stop collapse, and real popup error state. |
+| `quick-assistant.ts` | Owns the frameless transparent orb (64×64) and screen chat (436px) windows, persisted orb/chat drag positions, `showInactive`/`acceptFirstMouse` non-focus-stealing chat display, hide-before-capture quick scan, 40 ms scan handoff guard, capture cancellation, scan-token claims + `quickScanId` inference gate, overlay state + captured-frame thumbnail context, follow-up/retry/rescan/open-in-app events, Esc/Stop collapse, and real error states. |
+| `quick-overlay.ts` | Pure quick-overlay/thread reducer: loading → streaming → complete/error per turn, follow-up appends a turn, retry resets only the failed turn, top-level fields stay synced; unit-tested without Electron. |
 | `store-clean.ts` | Pure prune helper that drops conversations with no messages/attachments before store save/load. |
 | `safe-actions.ts` | Only three actions: copy text, save a markdown note inside app data (sanitized title, mode 0600), copy a single-line suggested command (no execution). Policy-checked server-side as well as in the UI. |
 
 **Preload** (`electron/preload/index.ts`) exposes `getConfig`, `vision`,
 `capture`, `files` (including `persistCapture`), `safe`, `session`, `store`,
-`clearLocalData`, `onMenuNewConversation`, `quick` (orb/popup state, scan,
-collapse, follow-up/retry/open-in-app, clipboard, drag, overlay events,
-claim/ready handshake), `models` (cache state/download/cancel), and `updates`
+`clearLocalData`, `onMenuNewConversation`, `quick` (orb/chat state,
+scan, collapse, follow-up/retry/rescan/open-in-app, clipboard, orb + chat drag,
+overlay/context events, claim/ready handshake), `models` (cache state/download/cancel), and `updates`
 (OTA check/download/install). On an IPC error envelope it rejects with the plain
 frozen envelope rather than a custom Error, because Electron's `contextBridge`
 does not preserve custom Error properties; `getErrorInfo()` in the renderer
@@ -95,7 +96,9 @@ Components include accessible focus-trapped `Modal`/`ConfirmDialog` primitives,
 `SessionView` (cardless instruction/answer, streaming state, on-demand
 follow-up form), `MessageItem` (open answer typography, original/edit toggle,
 copy/save note/suggested command, attachment sharing/download), `HistoryView`,
-`ActivityFeed`, `OrbSurface`, `QuickPopup`, `CaptureModal`, `PairDeviceModal`,
+`ActivityFeed`, `OrbSurface`, `QuickPopup` (small screen chat: multi-turn
+thread, always-ready follow-up composer, header drag, captured thumbnail,
+rescan/Stop/Esc, Copy/Open in app), `CaptureModal`, `PairDeviceModal`,
 `HandoffDialog`, `HandoffInboxModal`, `AuthForm`, `SettingsModal`, `Toasts`
 and CSS-only motion helpers. The renderer entry selects `?surface=orb`,
 `?surface=popup` or the main `App` from the same bundle. Old `Sidebar`,
