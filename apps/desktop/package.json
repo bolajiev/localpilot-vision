@@ -70,7 +70,8 @@
         "AppImage"
       ],
       "category": "Utility",
-      "artifactName": "LocalPilot-Vision-${version}-linux-${arch}.${ext}"
+      "artifactName": "LocalPilot-Vision-${version}-linux-${arch}.${ext}",
+      "executableName": "localpilot-vision"
     },
     "nsis": {
       "oneClick": false,

@@ -7,6 +7,10 @@ on:
         description: Release tag to create or update
         required: true
         default: desktop-v0.1.0
+      linux_only:
+        description: Skip Windows build and only build Linux
+        type: boolean
+        default: false
   push:
     tags:
       - 'desktop-v*'
@@ -17,6 +21,7 @@ permissions:
 jobs:
   windows:
     name: Build Windows installer
+    if: ${{ !inputs.linux_only }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,6 +79,7 @@ jobs:
   release:
     name: Publish GitHub release
     needs: [windows, linux]
+    if: ${{ always() && !cancelled() && (needs.windows.result == 'success' || needs.linux.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
