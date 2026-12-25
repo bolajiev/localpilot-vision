@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "main": "dist-electron/main.mjs",
-  "description": "LocalPilot Vision desktop control centre (Electron + React)",
+  "description": "LocalPilot Vision desktop \u2014 quick-scan orb, screen chat and local visual assistant (Electron + React)",
   "license": "Apache-2.0",
   "scripts": {
     "dev": "node scripts/build-electron.mjs && concurrently -k -s first \"vite --port 5173 --strictPort\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
@@ -45,7 +45,7 @@
   },
   "build": {
     "appId": "io.aura.visualassistant",
-    "productName": "AURA",
+    "productName": "LocalPilot Vision",
     "directories": {
       "output": "release"
     },
@@ -63,17 +63,19 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "AURA-${version}-Setup.${ext}"
+      "artifactName": "LocalPilot-Vision-${version}-Setup.${ext}"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
-      "category": "Utility"
+      "category": "Utility",
+      "artifactName": "LocalPilot-Vision-${version}-linux-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "LocalPilot Vision"
     },
     "publish": [
       {

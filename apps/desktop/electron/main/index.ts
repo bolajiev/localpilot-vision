@@ -16,6 +16,12 @@ import { VisionEngine } from './vision-engine'
 const here = dirname(fileURLToPath(import.meta.url))
 const preloadPath = join(here, 'preload.cjs')
 
+// Keep internal data/model-cache paths stable under `aura` even though the
+// packaged visible product name is LocalPilot Vision.
+if (app.isPackaged) {
+  app.setPath('userData', join(app.getPath('appData'), 'aura'))
+}
+
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let trayAvailable = false
