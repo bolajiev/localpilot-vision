@@ -83,6 +83,8 @@
         "url": "https://updates.example.invalid/aura",
         "channel": "latest"
       }
-    ]
-  }
+    ],
+    "electronVersion": "39.8.10"
+  },
+  "author": "LocalPilot Vision"
 }
