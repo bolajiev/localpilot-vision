@@ -1,3 +1,4 @@
+import { copyFileSync, mkdirSync } from 'node:fs'
 import { build } from 'esbuild'
 
 const shared = {
@@ -28,3 +29,6 @@ await build({
   outfile: 'dist-electron/preload.cjs',
   format: 'cjs'
 })
+
+mkdirSync('dist-electron', { recursive: true })
+copyFileSync('electron/qvac-worker.mjs', 'dist-electron/qvac-worker.mjs')

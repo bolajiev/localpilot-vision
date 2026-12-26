@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-23T00:01:02.405Z",
-  "startedAt": "2026-12-23T00:00:22.725Z",
+  "generatedAt": "2026-12-26T23:02:48.517Z",
+  "startedAt": "2026-12-26T23:02:09.547Z",
   "ok": true,
   "mode": "electron-playwright (xvfb or display)",
   "environment": {
@@ -10,7 +10,7 @@
     "electron": "39.8.10",
     "chrome": "142.0.7444.265",
     "node": "22.22.1",
-    "appVersion": "0.1.0"
+    "appVersion": "0.1.1"
   },
   "checks": [
     {
@@ -126,7 +126,7 @@
       "name": "explicit safe actions write only a note inside app data and reject multiline commands",
       "ok": true,
       "detail": {
-        "notePath": "<userData>/notes/Smoke-Note-2026-12-23T00-00-33-561Z.md",
+        "notePath": "<userData>/notes/Smoke-Note-2026-12-26T23-02-22-521Z.md",
         "noteMode": "0600",
         "multilineCommandCode": "VALIDATION_FAILED"
       }

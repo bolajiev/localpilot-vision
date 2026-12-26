@@ -11,7 +11,7 @@ claim tests or device checks that did not run.
 | --- | --- | --- |
 | `npm run lint` | **pass** (0 errors, 0 warnings) | ESLint 9 + typescript-eslint across repo |
 | `npm run typecheck` | **pass** | All packages + desktop + mobile `tsc --noEmit` |
-| `npm run test` | **pass — 16 files, 128/128 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb/motion, desktop quick orb/popup suite, open-assistant flows and screen-diff suite |
+| `npm run test` | **pass — 17 files, 130/130 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb/motion, desktop quick orb/popup suite, open-assistant flows and screen-diff suite |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
 | `npm run smoke:desktop` | **pass — 19/19 checks** | Electron 39.8.10 built app under Xvfb; quick-scan Assistant, screen-observation cache, floating orb window + shortcut/tray, real orb click → popup error state → Escape collapse, cancelled scan cleanup, history, open result, link modal, settings, themes, close-to-tray; report + screenshots |
@@ -45,7 +45,7 @@ A protocol for these is in §7.
 
 ## 2. Automated tests (`npm test`)
 
-128 tests across 16 files, all passing. Tests never call a real model (except the
+130 tests across 17 files, all passing. Tests never call a real model (except the
 evaluation runner) or a real Supabase project; network and native boundaries are
 faked at module/service boundaries, and the real boundaries are verified
 separately by the evaluation runner, SQL static checks, Gradle compilation, and
@@ -69,6 +69,7 @@ Electron smoke.
 | `tests/screen-diff.test.ts` | 3 | Pure screen-change signature tests: 16×16 BGRA luminance signature length, identical-frame zero difference, large visual change flagged, small pixel noise ignored, malformed/mismatched signatures and bitmap validation. |
 | `tests/desktop-control-centre.test.tsx` | 3 | Open Assistant home (hero quick-scan circle, real orb/phone/model rows, no preset buttons), observing state + capture intake/cache reuse, and active session states: model loading/progress + Stop, streaming text, error retry, completed open answer with on-demand follow-up. |
 | `tests/desktop-quick.test.tsx` | 7 | Floating orb tap vs drag state handlers; screen chat real loading/progress/streaming/Stop/Escape; multi-turn thread, captured thumbnail, Copy, drafting while busy, follow-up and Open in app; real error retry/open/close; header drag + rescan; pure `applyQuickOverlayUpdate` turn reducer (scan/follow-up/error/retry); `pruneEmptyConversations` drops interrupted empty sessions while keeping used ones. |
+| `tests/desktop-packaging.test.ts` | 2 | Slim desktop packaging invariants: the Bare worker registers only the llama.cpp completion plugin; the staging script copies only the `@qvac/sdk` runtime closure, prunes unused engines/foreign prebuilds/maps, disables asar for spawnable sidecar binaries, uses `electronLanguages`, and the release workflow calls the slim Windows/Linux package scripts. |
 
 `@testing-library/react-native` is not installed; mobile logic is covered through
 shared packages, mobile TypeScript checking/export, static native invariants and
@@ -303,6 +304,7 @@ The Expo token supplied by the user (account `lintonsui`) was used through
   inference budget (`ctxSize` 4096, `imageMaxTokens` 512, `predict` 160,
   follow-up history 2 messages / 1200 chars, none for a new photo). `npm run
   verify` passed: 13 files / 106 tests. New screenshots: `docs/ui-audit/simplified/`.
+- **2026-12-27 — Slim desktop packages (0.1.1):** replaced electron-builder's workspace-wide collection with `scripts/package-desktop.mjs`: isolated staging copy of the desktop bundle + only the `@qvac/sdk` runtime closure; custom Bare `qvac-worker.mjs` registering only `llmPlugin`; pruning of unused QVAC engines, `bare-ffmpeg`, mobile/Expo dependencies, foreign-OS prebuilds, maps/types and extra Electron locales; `asar: false` so bare-sidecar can spawn real native binaries. Local Linux AppImage dropped from ~974 MB to ~335 MB and staged runtime loaded the real 850M model in 29.4 s inside the packaged Linux app. Windows/Linux CI release `desktop-v0.1.1` builds follow. `npm run verify` passes 17 files / 130 tests; smoke passes 19/19.
 - **2026-12-23 — Desktop screen chat: multi-turn, non-focus-stealing + remembered drag:**
   replaced the one-shot popup interaction with a compact multi-turn screen chat
   (`QuickPopup`, `quick-overlay.ts` reducer): `showInactive`/`acceptFirstMouse`

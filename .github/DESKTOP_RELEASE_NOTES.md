@@ -1,11 +1,13 @@
 # LocalPilot Vision Desktop
 
-Desktop PC build of LocalPilot Vision: floating quick-scan orb, small non-focus-stealing screen chat, and the open cardless Assistant / History / Activity workspace.
+Desktop PC build of LocalPilot Vision: floating quick-scan orb, small non-focus-stealing multi-turn screen chat, and the open cardless Assistant / History / Activity workspace.
+
+**Slim package:** this build bundles only the llama.cpp vision runtime the PC app uses. It excludes mobile/Expo dependencies, unused QVAC audio/image/OCR engines, non-target OS prebuilds, source maps/types and extra Electron locales, so the download is much smaller than the first preview.
 
 ## Download
 
-- **Windows x64:** `LocalPilot-Vision-0.1.0-Setup.exe` — unsigned preview installer. Windows SmartScreen may show "Windows protected your PC"; choose **More info → Run anyway** only if you trust this build.
-- **Linux x64:** `LocalPilot-Vision-0.1.0-linux-x86_64.AppImage` — `chmod +x` then run.
+- **Windows x64:** `LocalPilot-Vision-0.1.1-Setup.exe` — unsigned preview installer. Windows SmartScreen may show "Windows protected your PC"; choose **More info → Run anyway** only if you trust this build.
+- **Linux x64:** `LocalPilot-Vision-0.1.1-linux-x86_64.AppImage` — `chmod +x` then run.
 
 ## First run notes
 

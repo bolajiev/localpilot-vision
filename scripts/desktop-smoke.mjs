@@ -261,7 +261,7 @@ async function main() {
       assert.equal(runtime.updates.enabled, false)
       assert.equal(runtime.updates.configured, false)
       assert.equal(runtime.updates.status, 'disabled')
-      assert.equal(runtime.updates.currentVersion, '0.1.0')
+      assert.equal(runtime.updates.currentVersion, '0.1.1')
       return {
         modelReady: runtime.models.ready,
         modelSource: runtime.models.source,

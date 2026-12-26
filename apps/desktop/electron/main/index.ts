@@ -22,6 +22,16 @@ if (app.isPackaged) {
   app.setPath('userData', join(app.getPath('appData'), 'aura'))
 }
 
+// Use the slim local worker (llama.cpp completion plugin only) so the desktop
+// package does not need the unused audio/image/OCR native engines.
+{
+  // Works in dev (apps/desktop/dist-electron) and packaged asar:false builds
+  // (resources/app/dist-electron), where bare-sidecar/native binaries must be
+  // real files rather than paths inside an asar archive.
+  const workerEntry = join(app.getAppPath(), 'dist-electron', 'qvac-worker.mjs')
+  if (existsSync(workerEntry)) process.env.QVAC_WORKER_PATH = workerEntry
+}
+
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let trayAvailable = false

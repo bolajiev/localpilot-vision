@@ -15,10 +15,10 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
 ## Download the desktop app
 
 **GitHub repository:** <https://github.com/bolajiev/localpilot-vision>  
-**Desktop release `desktop-v0.1.0`:** <https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.0>
+**Desktop release `desktop-v0.1.1` (slim build):** <https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.1>
 
-- **Windows x64 installer (unsigned preview):** [LocalPilot-Vision-0.1.0-Setup.exe](https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.0/LocalPilot-Vision-0.1.0-Setup.exe) — 792 MB. Windows SmartScreen may warn because it is not code-signed; choose **More info → Run anyway** if you trust this build.
-- **Linux x64 AppImage:** [LocalPilot-Vision-0.1.0-linux-x86_64.AppImage](https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.0/LocalPilot-Vision-0.1.0-linux-x86_64.AppImage) — 1.02 GB; `chmod +x` and run.
+- **Windows x64 installer (unsigned preview):** [LocalPilot-Vision-0.1.1-Setup.exe](https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.1/LocalPilot-Vision-0.1.1-Setup.exe). Windows SmartScreen may warn because it is not code-signed; choose **More info → Run anyway** if you trust this build.
+- **Linux x64 AppImage:** [LocalPilot-Vision-0.1.1-linux-x86_64.AppImage](https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.1/LocalPilot-Vision-0.1.1-linux-x86_64.AppImage); `chmod +x` and run.
 
 The AI model is **not bundled**: on first run, download the pinned VisionPsy2-850M model (about 550 MB) from **Settings → Local AI** or the **Local model** row (or set `AURA_MODEL_PATH` / `AURA_MMPROJ_PATH`). It is cached under the local app data `models` folder and reused across updates. Full first-run notes are in [`.github/DESKTOP_RELEASE_NOTES.md`](.github/DESKTOP_RELEASE_NOTES.md). Windows runtime behavior is not tested on a Windows host in this environment.
 
@@ -407,7 +407,7 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Real local VisionPsy2-850M inference | **Verified on Linux x64 CPU** | `evaluation/outputs/qvac-eval.json`, `RESULTS.md` |
 | Shared schemas, core logic, safety/consent, sync merge/outbox, QVAC provider adapter, Supabase SQL/RLS invariants, desktop UI and app flows | **Verified by automated tests** | `npm run test` (Vitest) |
 | Desktop production build | **Verified (Vite + esbuild)** | `npm run build` |
-| Desktop quick-scan orb, non-focus-stealing screen chat + open cardless Assistant/History/Activity | **Verified on Linux under Xvfb — 19/19 smoke checks; tests 16 files / 128 tests** | `docs/DESKTOP_REDESIGN.md`, `evaluation/outputs/desktop-{control,result,history,orb,popup,settings,light}.png`, `tests/desktop-quick.test.tsx`, `tests/desktop-app.test.tsx`, `tests/desktop-control-centre.test.tsx`, `tests/screen-diff.test.ts` |
+| Desktop quick-scan orb, non-focus-stealing screen chat + open cardless Assistant/History/Activity | **Verified on Linux under Xvfb — 19/19 smoke checks; tests 17 files / 130 tests** | `docs/DESKTOP_REDESIGN.md`, `evaluation/outputs/desktop-{control,result,history,orb,popup,settings,light}.png`, `tests/desktop-quick.test.tsx`, `tests/desktop-app.test.tsx`, `tests/desktop-control-centre.test.tsx`, `tests/screen-diff.test.ts` |
 | Desktop Electron launch, renderer/IPC/store/diagnostics/quick-scan smoke | **Verified on Linux under Xvfb — 19/19 checks** | `evaluation/outputs/desktop-smoke.json`, dark + light screenshots; Windows-native tray/transparency/hotkey pending hardware |
 | Model cache manager (one-time download, SHA-256, reuse across updates) | **Verified by unit tests** | `tests/model-manager.test.ts` |
 | Desktop auto-update feed (packaged feed download/install) | **Not verified here** — needs hosted feed/code-signing/Windows host | mechanism + docs in `docs/UPDATES.md`; dev smoke verifies disabled state |

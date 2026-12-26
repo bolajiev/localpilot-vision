@@ -1,6 +1,6 @@
 {
   "name": "@aura/desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "main": "dist-electron/main.mjs",
@@ -11,10 +11,12 @@
     "build": "vite build && node scripts/build-electron.mjs",
     "start": "electron .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "dist:win": "npm run build && electron-builder --win --x64 --publish never",
-    "dist:linux": "npm run build && electron-builder --linux --x64 --publish never",
-    "release:win": "npm run build && electron-builder --win --x64 --publish always",
-    "release:linux": "npm run build && electron-builder --linux --x64 --publish always"
+    "dist:win": "npm run package:win",
+    "dist:linux": "npm run package:linux",
+    "release:win": "npm run package:win",
+    "release:linux": "npm run package:linux",
+    "package:win": "npm run build && node scripts/package-desktop.mjs win",
+    "package:linux": "npm run build && node scripts/package-desktop.mjs linux"
   },
   "dependencies": {
     "@aura/ai": "*",
@@ -85,7 +87,8 @@
         "channel": "latest"
       }
     ],
-    "electronVersion": "39.8.10"
+    "electronVersion": "39.8.10",
+    "asar": false
   },
   "author": "LocalPilot Vision"
 }
