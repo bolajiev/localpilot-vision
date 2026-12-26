@@ -2,7 +2,7 @@
 
 Desktop PC build of LocalPilot Vision: floating quick-scan orb, small non-focus-stealing multi-turn screen chat, and the open cardless Assistant / History / Activity workspace.
 
-**Slim package:** this build bundles only the llama.cpp vision runtime the PC app uses. It excludes mobile/Expo dependencies, unused QVAC audio/image/OCR engines, non-target OS prebuilds, source maps/types and extra Electron locales, so the download is much smaller than the first preview.
+**Slim package:** this build bundles only the llama.cpp vision runtime the PC app uses. It excludes mobile/Expo dependencies, unused QVAC audio/image/OCR engines, non-target OS prebuilds, source maps/types and extra Electron locales, so the download is much smaller than the first preview: **282 MB** for the Windows installer (down from 792 MB) and **351 MB** for the Linux AppImage (down from 1.02 GB). The remaining size is mostly the bundled QVAC native vision runtime and Electron itself.
 
 ## Download
 

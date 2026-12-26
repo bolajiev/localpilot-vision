@@ -135,47 +135,83 @@ logic are kept.
   orb ring motion, all disabled or shortened under `prefers-reduced-motion`.
   No timer-driven fake stages.
 
-## 3. Desktop releases & OTA (how PC updates ship)
+## 3. Desktop releases, slim packaging & OTA
 
-Mobile uses Expo Updates (EAS), but Electron desktop updates use
-`electron-updater` in packaged builds: the installed app fetches an HTTPS update
-feed (`latest.yml` / `latest-linux.yml` + installer/blockmap), verifies the
-downloaded installer and restarts. Dev builds correctly report updates disabled.
+**Current release:** `desktop-v0.1.1` is published on GitHub Releases at
+<https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.1>
+(manual download): `LocalPilot-Vision-0.1.1-Setup.exe` is **282 MB** (down
+from 792 MB in the first preview) and `LocalPilot-Vision-0.1.1-linux-x86_64.AppImage`
+is **351 MB** (down from 1.02 GB). The GitHub Actions workflow
+`.github/workflows/release-desktop.yml` builds both on native
+`windows-latest` / `ubuntu-latest` runners and publishes the assets.
 
-Current status: **desktop OTA is not live yet.** `apps/desktop/package.json`
-still has the placeholder generic URL `https://updates.example.invalid/aura`,
-no signed Windows installer or hosted `latest.yml` exists, and no packaged build
-has been produced in this Linux environment. The new desktop code is built
-locally (`apps/desktop/dist`, `dist-electron`) but not delivered to an installed
-PC.
+### Why the first installer was ~700 MB
 
-To make desktop OTA real:
+1. electron-builder detected the npm workspace root and collected **all workspace
+   production dependencies**, including Expo / React Native from `apps/mobile`.
+2. `@qvac/sdk` lists every audio/image/OCR/TTS/translation engine as direct
+   dependencies, so all native engines (diffusion, OCR, NMT, ASR, TTS, VAD,
+   `bare-ffmpeg`, etc.) were copied even though the desktop app only runs
+   `llamacpp-completion`.
+3. Native packages ship prebuilds for every OS/architecture (e.g. `bare-sidecar`
+   alone had six ~45 MB binaries; many packages included Android/iOS/macOS/Linux/
+   Windows prebuilds), and source maps/type declarations/extra Electron locales
+   were included.
 
-1. **Build on the target OS:** on Windows x64 run
-   `npm run dist:win -w @aura/desktop` (NSIS installer + `latest.yml`), sign the
-   executable/installer with a Windows code-signing certificate, and bump the
-   semver `apps/desktop/package.json` version per release. Linux builds use
-   `dist:linux` (AppImage + `latest-linux.yml`); macOS would need its own signed
-   build. Models stay out of the installer (550 MB) and remain cached in
-   `<userData>/models` across updates.
+### Slim package (0.1.1)
+
+`apps/desktop/scripts/package-desktop.mjs` stages an isolated build (outside the
+workspace) before invoking electron-builder:
+
+- copies the renderer, main/preload bundles and a tiny Bare worker
+  (`electron/qvac-worker.mjs`) that registers **only `llmPlugin`**;
+- copies only the `@qvac/sdk` runtime dependency closure available for the
+  target platform, removing denied mobile/audio/image/OCR engines and
+  `bare-ffmpeg` from both the tree and manifests;
+- prunes every non-target `prebuilds/<os>-<arch>` directory across all runtime
+  packages, removes `.map`/`.d.ts` files and unused SDK browser/mobile bundles;
+- packages with `asar: false` so `bare-sidecar` and native addons can spawn real
+  unpacked binaries from the package, limits Electron locales to `en-US`, and
+  keeps the model outside the installer (`<userData>/models`).
+
+Measured locally: the pruned Linux runtime is ~579 MB staged (488 MB of foreign
+prebuilds and ~21 MB maps/types removed before packaging). The packaged Linux
+app launches and loads the real VisionPsy2-850M model in 29.4 s from the slim
+runtime (`PACKAGED_MODEL ready`). A **282 MB Windows / 351 MB Linux** download is
+close to the practical floor while bundling the QVAC native fabric binary
+(~290 MB on Windows) and Electron (~100 MB compressed). Going below that would
+require downloading the QVAC native runtime pack on first run (like the 550 MB
+model); that is not implemented and would need a hosted, signed runtime feed.
+
+### Desktop OTA (automatic updates)
+
+Mobile uses Expo Updates (EAS); Electron desktop updates use `electron-updater`
+in packaged builds: the installed app fetches an HTTPS feed (`latest.yml` /
+`latest-linux.yml` + installer/blockmap), verifies it and restarts. Dev builds
+keep updates disabled.
+
+**Desktop auto-update is still not live.** `apps/desktop/package.json` still has
+the placeholder feed URL `https://updates.example.invalid/aura`, and releases are
+manual GitHub downloads. To make desktop OTA live:
+
+1. **Build on the target OS:** Windows x64 via the release workflow/package
+   script (NSIS installer + `latest.yml`); sign with a Windows code-signing
+   certificate. Linux uses AppImage + `latest-linux.yml`; macOS would need its
+   own signed build. Models stay cached in `<userData>/models` across updates.
 2. **Host the feed over HTTPS:** upload the installer, blockmap and `latest.yml`
-   to a stable HTTPS location (S3/R2/Cloudflare, a static host, or GitHub
-   Releases with a generic-feed URL). Replace the placeholder in
-   `build.publish` or point clients at it with `AURA_UPDATE_URL`.
-3. **Publish + verify:** the running packaged app checks on launch
-   (`AURA_AUTO_UPDATE_CHECK=0` disables that), Settings → General/Diagnostics
-   shows check/download/restart status, and a new release replaces the app while
-   keeping local store + model cache intact. This is separate from EAS: mobile
-   runtimes `0.1.0`–`0.4.0` still receive mobile JS OTA; desktop users get a
-   packaged release feed.
-4. **Do not fake it:** without the hosted signed feed the desktop update UI
-   stays disabled/honest, as it does today.
+   to stable HTTPS storage (S3/R2/Cloudflare, static host, or GitHub Releases)
+   and replace the placeholder in `build.publish` or point clients via
+   `AURA_UPDATE_URL`.
+3. **Publish + verify:** packaged apps check on launch (`AURA_AUTO_UPDATE_CHECK=0`
+   disables that), Settings shows check/download/restart status, and updates
+   preserve local store + model cache.
 
 ## 4. Verification (Linux headless + Xvfb)
 
 - `npm run lint` — pass.
 - `npm run typecheck` — all workspaces pass.
-- `npm run test` — **16 files / 128 tests** pass, including
+- `npm run test` — **17 files / 130 tests** pass, including
+  `tests/desktop-packaging.test.ts` (2 slim packaging invariants) and
   `tests/desktop-quick.test.tsx` (7 tests: orb tap vs drag; screen chat
   loading/progress/streaming/Stop/Escape; multi-turn thread, thumbnail, Copy,
   follow-up while busy, Open in app; real error retry/open/close; header drag +
@@ -230,7 +266,8 @@ To make desktop OTA real:
 - Real 850M inference through the quick screen chat was not run in smoke (it
   takes minutes); the same `VisionEngine` path is used and covered by existing
   evaluation + mocked App flow tests.
-- Desktop auto-update/OTA is not live: no signed installer, hosted feed or
-  Windows host in this environment.
+- Desktop auto-update/OTA is not live (manual GitHub release downloads only); the
+  Windows packaged runtime was built by CI on `windows-latest` but not launched
+  on a Windows host here. Linux packaged runtime did load the real model.
 - Live Supabase pairing/sync/handoff remains unverified (no credentials/second
   device); mobile unchanged in this pass (no APK/OTA rebuild requested).

@@ -614,3 +614,30 @@ why, the trade-off, and the current verification status.
   collapse. Multi-turn loading/streaming/complete/error/light layouts were
   inspected in the built Electron popup. Real Windows focus/drag/transparency
   and hosted desktop auto-update remain pending hardware/infrastructure.
+
+
+## D27 — Slim desktop packages (0.1.1): 792 MB → 282 MB Windows / 351 MB Linux
+
+- **Choice:** replace electron-builder's default workspace collection with
+  `apps/desktop/scripts/package-desktop.mjs`, which stages an isolated app with
+  only the built renderer/main/preload + `@qvac/sdk` runtime closure, registers
+  only the `llamacpp-completion` plugin in a tiny Bare worker, prunes unused
+  QVAC audio/image/OCR engines + `bare-ffmpeg`, prunes every non-target
+  `prebuilds/<os>-<arch>` directory, strips source maps/type declarations/unused
+  browser-mobile SDK bundles, limits Electron locales to `en-US`, and disables
+  asar so native `bare-sidecar`/Bare binaries are real files.
+- **Why:** the first public Windows installer was 755 MiB (792 MB) because
+  electron-builder pulled all workspace production deps (Expo/React Native from
+  mobile), all QVAC engines, and native prebuilds for every OS. Desktop only runs
+  local VisionPsy2 via llama.cpp. Users asked to cut the download size.
+- **Trade-off:** desktop GPU/audio/image-generation QVAC capabilities are not
+  bundled (the app never exposed them); `asar` is disabled; the remaining size is
+  mainly QVAC's fabric native library (~290 MB on Windows) and Electron. Going
+  lower needs an on-demand runtime-pack download. Linux AppImage remains larger
+  than Windows because of its separate CUDA package.
+- **Verification:** pruned staged runtime loaded the real VisionPsy2-850M model
+  in 29.4 s inside the packaged Linux app (0.1.0 staging + 0.1.1 release build);
+  GitHub Actions `desktop-v0.1.1` built Windows **282.5 MB** and Linux **350.9 MB**
+  (down ~64% from 792 MB / 1.02 GB) and published them to GitHub Releases.
+  `npm run verify` passes 17 files / 130 tests; smoke 19/19. Windows packaged
+  runtime not launched on a Windows host in this environment.

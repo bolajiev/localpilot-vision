@@ -15,10 +15,11 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
 ## Download the desktop app
 
 **GitHub repository:** <https://github.com/bolajiev/localpilot-vision>  
-**Desktop release `desktop-v0.1.1` (slim build):** <https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.1>
+**Desktop release `desktop-v0.1.1` (slim build):** <https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.1>  
+**Size:** Windows installer **282 MB** (was 792 MB), Linux AppImage **351 MB** (was 1.02 GB) — a ~64% reduction.
 
-- **Windows x64 installer (unsigned preview):** [LocalPilot-Vision-0.1.1-Setup.exe](https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.1/LocalPilot-Vision-0.1.1-Setup.exe). Windows SmartScreen may warn because it is not code-signed; choose **More info → Run anyway** if you trust this build.
-- **Linux x64 AppImage:** [LocalPilot-Vision-0.1.1-linux-x86_64.AppImage](https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.1/LocalPilot-Vision-0.1.1-linux-x86_64.AppImage); `chmod +x` and run.
+- **Windows x64 installer (unsigned preview):** [LocalPilot-Vision-0.1.1-Setup.exe](https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.1/LocalPilot-Vision-0.1.1-Setup.exe) — 282 MB. Windows SmartScreen may warn because it is not code-signed; choose **More info → Run anyway** if you trust this build.
+- **Linux x64 AppImage:** [LocalPilot-Vision-0.1.1-linux-x86_64.AppImage](https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.1/LocalPilot-Vision-0.1.1-linux-x86_64.AppImage) — 351 MB; `chmod +x` and run.
 
 The AI model is **not bundled**: on first run, download the pinned VisionPsy2-850M model (about 550 MB) from **Settings → Local AI** or the **Local model** row (or set `AURA_MODEL_PATH` / `AURA_MMPROJ_PATH`). It is cached under the local app data `models` folder and reused across updates. Full first-run notes are in [`.github/DESKTOP_RELEASE_NOTES.md`](.github/DESKTOP_RELEASE_NOTES.md). Windows runtime behavior is not tested on a Windows host in this environment.
 

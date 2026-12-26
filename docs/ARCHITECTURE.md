@@ -75,6 +75,7 @@ SDK handles, filesystem tokens, or Node APIs.
 | `quick-assistant.ts` | Owns the frameless transparent orb (64×64) and screen chat (436px) windows, persisted orb/chat drag positions, `showInactive`/`acceptFirstMouse` non-focus-stealing chat display, hide-before-capture quick scan, 40 ms scan handoff guard, capture cancellation, scan-token claims + `quickScanId` inference gate, overlay state + captured-frame thumbnail context, follow-up/retry/rescan/open-in-app events, Esc/Stop collapse, and real error states. |
 | `quick-overlay.ts` | Pure quick-overlay/thread reducer: loading → streaming → complete/error per turn, follow-up appends a turn, retry resets only the failed turn, top-level fields stay synced; unit-tested without Electron. |
 | `store-clean.ts` | Pure prune helper that drops conversations with no messages/attachments before store save/load. |
+| `electron/qvac-worker.mjs` + `scripts/package-desktop.mjs` | Slim desktop runtime: Bare worker registering only the llama.cpp completion plugin; packaging script stages the renderer/main/preload + only the `@qvac/sdk` runtime closure, prunes unused engines/foreign prebuilds/maps, and packages with `asar: false` so native sidecar binaries spawn correctly. |
 | `safe-actions.ts` | Only three actions: copy text, save a markdown note inside app data (sanitized title, mode 0600), copy a single-line suggested command (no execution). Policy-checked server-side as well as in the UI. |
 
 **Preload** (`electron/preload/index.ts`) exposes `getConfig`, `vision`,
