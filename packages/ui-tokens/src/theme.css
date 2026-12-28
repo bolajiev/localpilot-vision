@@ -1,60 +1,122 @@
-:root {
-  --aura-canvas: #080808;
-  --aura-surface: #101010;
-  --aura-surface-raised: #161616;
-  --aura-surface-hover: #1e1e1e;
-  --aura-border: #282828;
-  --aura-border-strong: #424242;
-  --aura-text: #f5f5f3;
-  --aura-text-muted: #a3a3a0;
-  --aura-text-faint: #767672;
-  --aura-accent: #f5f5f3;
-  --aura-accent-hover: #ffffff;
-  --aura-accent-muted: #222222;
-  --aura-on-accent: #080808;
-  --aura-local: #d9d9d5;
-  --aura-local-muted: #1f1f1f;
-  --aura-cloud: #bdbdb9;
-  --aura-danger: #f5f5f3;
-  --aura-danger-muted: #242424;
-  --aura-warning: #e8e8e4;
-  --aura-info: #cfcfcb;
-  --aura-focus: #ffffff;
-  --aura-overlay: rgba(0, 0, 0, 0.78);
+/*
+ * LocalPilot Vision — Daylights Optics.
+ * Light is the primary instrument surface. Night Optics swaps roles, never hue meaning:
+ * orange = capture / scan, cobalt = understanding / local trust.
+ */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --lp-paper: #f7f7f2;
+  --lp-paper-raised: #fffefa;
+  --lp-paper-sunken: #ecedE5;
+  --lp-ink: #0c0d0f;
+  --lp-ink-soft: #3d4045;
+  --lp-ink-muted: #5b5e62;
+  --lp-ink-faint: #7b7e7e;
+  --lp-rule: #d5d6cd;
+  --lp-rule-strong: #a6a99f;
+  --lp-orange: #ff4d00;
+  --lp-orange-pressed: #e34400;
+  --lp-orange-wash: #ffe8de;
+  --lp-cobalt: #2447f5;
+  --lp-cobalt-pressed: #1837d6;
+  --lp-cobalt-wash: #e4e8ff;
+  --lp-on-orange: #0c0d0f;
+  --lp-on-cobalt: #f7f7f2;
+  --lp-danger: #c5360a;
+  --lp-danger-wash: #fce7df;
+  --lp-warning: #9a4200;
+
+  --lp-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Instrument Sans Variable',
+    'Segoe UI', system-ui, sans-serif;
+  --lp-sans: 'Instrument Sans Variable', 'Instrument Sans', 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+  --lp-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+
+  /* Legacy semantic variables now resolve to the Daylights system. */
+  --aura-canvas: var(--lp-paper);
+  --aura-surface: var(--lp-paper-raised);
+  --aura-surface-raised: #ffffff;
+  --aura-surface-hover: var(--lp-paper-sunken);
+  --aura-surface-sunken: var(--lp-paper-sunken);
+  --aura-border: var(--lp-rule);
+  --aura-border-strong: var(--lp-rule-strong);
+  --aura-text: var(--lp-ink);
+  --aura-text-muted: var(--lp-ink-muted);
+  --aura-text-faint: var(--lp-ink-faint);
+  --aura-accent: var(--lp-orange);
+  --aura-accent-hover: var(--lp-orange-pressed);
+  --aura-accent-muted: var(--lp-orange-wash);
+  --aura-on-accent: var(--lp-on-orange);
+  --aura-local: var(--lp-cobalt);
+  --aura-local-muted: var(--lp-cobalt-wash);
+  --aura-cloud: var(--lp-ink-muted);
+  --aura-danger: var(--lp-danger);
+  --aura-danger-muted: var(--lp-danger-wash);
+  --aura-warning: var(--lp-warning);
+  --aura-info: var(--lp-cobalt);
+  --aura-focus: var(--lp-cobalt);
+  --aura-overlay: rgba(12, 13, 15, 0.46);
+
   --aura-radius-sm: 8px;
   --aura-radius-md: 12px;
-  --aura-radius-lg: 18px;
-  --aura-font-sans: "Inter", "Segoe UI", "Helvetica Neue", system-ui, -apple-system, sans-serif;
-  --aura-font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
-  --aura-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  color-scheme: dark;
+  --aura-radius-lg: 16px;
+  --aura-font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Instrument Sans Variable',
+    'Segoe UI', system-ui, sans-serif;
+  --aura-font-sans: 'Instrument Sans Variable', 'Instrument Sans', 'Segoe UI', 'Helvetica Neue', system-ui,
+    sans-serif;
+  --aura-font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+  --aura-shadow: 0 28px 70px rgba(12, 13, 15, 0.18), 0 2px 0 rgba(12, 13, 15, 0.08);
 }
 
-:root[data-theme="light"] {
-  --aura-canvas: #f6f6f3;
-  --aura-surface: #fcfcfa;
-  --aura-surface-raised: #ffffff;
-  --aura-surface-hover: #ededeb;
-  --aura-border: #d8d8d4;
-  --aura-border-strong: #a9a9a4;
-  --aura-text: #0b0b0b;
-  --aura-text-muted: #555552;
-  --aura-text-faint: #757570;
-  --aura-accent: #0d0d0d;
-  --aura-accent-hover: #000000;
-  --aura-accent-muted: #e7e7e3;
-  --aura-on-accent: #fbfbf9;
-  --aura-local: #2c2c29;
-  --aura-local-muted: #e5e5e1;
-  --aura-cloud: #454541;
-  --aura-danger: #0d0d0d;
-  --aura-danger-muted: #e8e8e4;
-  --aura-warning: #333330;
-  --aura-info: #333330;
-  --aura-focus: #0d0d0d;
-  --aura-overlay: rgba(0, 0, 0, 0.42);
-  --aura-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
-  color-scheme: light;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --lp-paper: #0c0d0f;
+  --lp-paper-raised: #15171a;
+  --lp-paper-sunken: #090a0c;
+  --lp-ink: #f7f7f2;
+  --lp-ink-soft: #d4d5d0;
+  --lp-ink-muted: #a7aaa7;
+  --lp-ink-faint: #7c8083;
+  --lp-rule: #2e3238;
+  --lp-rule-strong: #484c54;
+  --lp-orange: #ff5a14;
+  --lp-orange-pressed: #ff6d30;
+  --lp-orange-wash: #3a2016;
+  --lp-cobalt: #7d93ff;
+  --lp-cobalt-pressed: #98a9ff;
+  --lp-cobalt-wash: #1b2350;
+  --lp-on-orange: #0c0d0f;
+  --lp-on-cobalt: #0c0d0f;
+  --lp-danger: #ff7a52;
+  --lp-danger-wash: #3b1a10;
+  --lp-warning: #ffb057;
+
+  --aura-canvas: var(--lp-paper);
+  --aura-surface: var(--lp-paper-raised);
+  --aura-surface-raised: #1c1f24;
+  --aura-surface-hover: #252930;
+  --aura-surface-sunken: var(--lp-paper-sunken);
+  --aura-border: var(--lp-rule);
+  --aura-border-strong: var(--lp-rule-strong);
+  --aura-text: var(--lp-ink);
+  --aura-text-muted: var(--lp-ink-muted);
+  --aura-text-faint: var(--lp-ink-faint);
+  --aura-accent: var(--lp-orange);
+  --aura-accent-hover: var(--lp-orange-pressed);
+  --aura-accent-muted: var(--lp-orange-wash);
+  --aura-on-accent: var(--lp-on-orange);
+  --aura-local: var(--lp-cobalt);
+  --aura-local-muted: var(--lp-cobalt-wash);
+  --aura-cloud: var(--lp-ink-muted);
+  --aura-danger: var(--lp-danger);
+  --aura-danger-muted: var(--lp-danger-wash);
+  --aura-warning: var(--lp-warning);
+  --aura-info: var(--lp-cobalt);
+  --aura-focus: var(--lp-orange);
+  --aura-overlay: rgba(0, 0, 0, 0.66);
+  --aura-shadow: 0 28px 70px rgba(0, 0, 0, 0.5), 0 2px 0 rgba(0, 0, 0, 0.36);
 }
 
 * {
@@ -75,6 +137,17 @@ body {
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+.lp-display {
+  font-family: var(--aura-font-display);
+  font-weight: 600;
+  font-optical-sizing: auto;
 }
 
 button,
@@ -85,7 +158,23 @@ select {
   color: inherit;
 }
 
+::selection {
+  background: var(--lp-orange);
+  color: var(--lp-on-orange);
+}
+
 :focus-visible {
   outline: 2px solid var(--aura-focus);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

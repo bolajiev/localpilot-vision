@@ -2,10 +2,10 @@ import { useMemo } from 'react'
 import { Image, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
 import type { Attachment, Message } from '@aura/schemas'
-import { colors, layout, radii, spacing } from '../theme'
+import { colors, radii, spacing } from '../theme'
 import { formatRelative } from '../lib/format'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
-import { Icon } from '../components/icon'
+import { BrandMark } from '../components/BrandMark'
 import { AppButton, AppText, ScreenHeader } from '../components/ui'
 import { PressableScale, Reveal } from '../components/motion'
 
@@ -40,73 +40,93 @@ export function HistoryScreen({
 
   return (
     <ScrollView
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: c.canvas }}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xxxl }
+        { paddingTop: insets.top + spacing.md, paddingBottom: spacing.xxxl }
       ]}
       showsVerticalScrollIndicator={false}
     >
-      <ScreenHeader title="History" subtitle="Results saved on this phone." />
+      <View style={styles.head}>
+        <ScreenHeader title="History" subtitle="Contact sheet of observations kept on this phone." />
+        {aura.conversations.length > 0 ? (
+          <View style={styles.countStamp}>
+            <AppText variant="mono" style={{ color: c.ink }}>
+              {String(aura.conversations.length).padStart(2, '0')} frames
+            </AppText>
+          </View>
+        ) : null}
+      </View>
 
       {aura.conversations.length === 0 ? (
         <View style={styles.emptyState}>
-          <Icon name="time-outline" size={34} color={c.textMuted} />
+          <View style={styles.emptyMark}>
+            <BrandMark size={78} />
+          </View>
           <AppText variant="heading" style={{ textAlign: 'center' }}>
-            Nothing here yet
+            No observations yet
           </AppText>
-          <AppText variant="callout" style={{ textAlign: 'center', maxWidth: 270 }}>
-            Capture something from Assistant. Your results will stay here on this phone.
+          <AppText variant="callout" style={{ textAlign: 'center', maxWidth: 280 }}>
+            Take a photo or scan your screen. Every result becomes a frame on this contact sheet, kept
+            on this phone.
           </AppText>
           <AppButton
             label="Open Assistant"
             icon="aperture-outline"
+            variant="capture"
             onPress={onOpenAssistant}
             style={{ marginTop: spacing.md }}
           />
         </View>
       ) : (
-        <View>
+        <View style={styles.grid}>
           {aura.conversations.map((conversation, index) => {
             const summary = summaries.get(conversation.id)
             const thumbnail = summary?.image?.localUri
             const running = aura.activeRun?.conversationId === conversation.id
             return (
-              <Reveal key={conversation.id} delay={Math.min(index, 5) * 30}>
-                {index > 0 ? <View style={styles.separator} /> : null}
+              <Reveal key={conversation.id} delay={Math.min(index, 5) * 36} style={styles.cell}>
                 <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel={`Open result ${conversation.title}`}
                   onPress={() => onOpenSession(conversation.id)}
-                  scaleTo={0.985}
-                  style={styles.item}
+                  scaleTo={0.97}
                 >
-                  {thumbnail ? (
-                    <Image
-                      source={{ uri: thumbnail }}
-                      style={styles.thumb}
-                      resizeMode="cover"
-                      accessibilityLabel={`Preview image for ${conversation.title}`}
-                    />
-                  ) : (
-                    <View style={styles.thumbFallback}>
-                      <Icon name="image-outline" size={20} color={c.textMuted} />
+                  <View style={[styles.print, thumbnail ? styles.printWithImage : null]}>
+                    {thumbnail ? (
+                      <Image
+                        source={{ uri: thumbnail }}
+                        style={styles.image}
+                        resizeMode="cover"
+                        accessibilityLabel={`Evidence photo for ${conversation.title}`}
+                      />
+                    ) : (
+                      <BrandMark size={48} cutout={c.paperSunken} />
+                    )}
+                    <View style={styles.pin} />
+                    <View style={styles.indexStamp}>
+                      <AppText variant="mono" style={styles.indexText}>
+                        {String(index + 1).padStart(2, '0')}
+                      </AppText>
                     </View>
-                  )}
-                  <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                    <AppText variant="headline" numberOfLines={1}>
+                  </View>
+                  <View style={styles.caption}>
+                    <AppText variant="subheading" numberOfLines={1}>
                       {conversation.title}
                     </AppText>
-                    <AppText variant="callout" numberOfLines={2}>
+                    <AppText variant="callout" numberOfLines={2} style={{ color: c.textMuted }}>
                       {running
-                        ? 'Analysing…'
+                        ? 'Reading this frame locally…'
                         : summary?.result?.content?.replace(/\s+/g, ' ') ?? 'Waiting for result'}
                     </AppText>
-                    <AppText variant="footnote" style={{ marginTop: spacing.xs }}>
-                      {formatRelative(conversation.updatedAt)}
-                    </AppText>
+                    <View style={styles.metaRow}>
+                      <AppText variant="footnote">{formatRelative(conversation.updatedAt)}</AppText>
+                      <View style={[styles.metaDot, running ? { backgroundColor: c.orange } : null]} />
+                      <AppText variant="footnote" style={{ color: running ? c.orange : c.cobalt }}>
+                        {running ? 'Reading' : summary?.result ? 'Answer ready' : 'Incomplete'}
+                      </AppText>
+                    </View>
                   </View>
-                  <Icon name="chevron-forward" size={17} color={c.textFaint} />
                 </PressableScale>
               </Reveal>
             )
@@ -119,41 +139,109 @@ export function HistoryScreen({
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: layout.screen,
-    gap: spacing.sm
+    paddingHorizontal: spacing.xl,
+    gap: spacing.lg
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.md
+  },
+  countStamp: {
+    marginTop: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.paperRaised
   },
   emptyState: {
     alignItems: 'center',
-    paddingTop: spacing.giant,
+    paddingTop: spacing.xxxl,
     paddingBottom: spacing.xl,
     gap: spacing.sm
   },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
-    borderRadius: radii.lg
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: c.borderSubtle,
-    marginLeft: 54 + spacing.md,
-    marginVertical: spacing.xs
-  },
-  thumb: {
-    width: 54,
-    height: 54,
-    borderRadius: radii.md,
-    backgroundColor: c.surfaceRaised
-  },
-  thumbFallback: {
-    width: 54,
-    height: 54,
-    borderRadius: radii.md,
+  emptyMark: {
+    width: 118,
+    height: 118,
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.surfaceRaised
+    backgroundColor: c.paperRaised,
+    borderWidth: 1,
+    borderColor: c.rule,
+    marginBottom: spacing.sm
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing.xl + spacing.xs
+  },
+  cell: {
+    width: '48%'
+  },
+  print: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    borderRadius: radii.sm + 1,
+    borderWidth: 1,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.paperSunken,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden'
+  },
+  printWithImage: {
+    backgroundColor: c.inkSurface,
+    padding: 0
+  },
+  image: {
+    width: '100%',
+    height: '100%'
+  },
+  pin: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    width: 8,
+    height: 8,
+    borderRadius: radii.full,
+    backgroundColor: c.orange,
+    borderWidth: 1.5,
+    borderColor: c.paperRaised
+  },
+  indexStamp: {
+    position: 'absolute',
+    left: spacing.xs,
+    bottom: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 1,
+    borderRadius: radii.xs,
+    backgroundColor: c.paperRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: c.rule
+  },
+  indexText: {
+    color: c.inkMuted
+  },
+  caption: {
+    paddingTop: spacing.sm,
+    gap: spacing.xxs
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: spacing.xxs
+  },
+  metaDot: {
+    width: 3,
+    height: 3,
+    borderRadius: radii.full,
+    backgroundColor: c.ruleStrong
   }
 })

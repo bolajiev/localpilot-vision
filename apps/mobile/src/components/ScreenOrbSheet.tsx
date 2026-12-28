@@ -2,6 +2,7 @@ import { Platform, StyleSheet, View } from 'react-native'
 import { colors, radii, spacing } from '../theme'
 import type { ScreenOrbController } from '../hooks/useScreenOrb'
 import { Icon, type IconName } from './icon'
+import { BrandMark } from './BrandMark'
 import { AppButton, AppText, Banner, BottomSheet } from './ui'
 
 const c = colors
@@ -19,8 +20,8 @@ function StepRow({
 }) {
   return (
     <View style={styles.stepRow}>
-      <View style={styles.stepIcon}>
-        <Icon name={done ? 'checkmark-circle-outline' : icon} size={21} color={done ? c.local : c.textMuted} />
+      <View style={[styles.stepIcon, done ? styles.stepIconDone : null]}>
+        <Icon name={done ? 'checkmark' : icon} size={17} color={done ? c.cobalt : c.inkMuted} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
         <AppText variant="headline">{title}</AppText>
@@ -62,6 +63,7 @@ export function ScreenOrbSheet({
         <AppButton
           label="Allow display"
           icon="open-outline"
+          variant="capture"
           loading={orb.busy === 'overlay'}
           onPress={() => void orb.openOverlaySettings()}
           style={{ flex: 1.25 }}
@@ -75,6 +77,7 @@ export function ScreenOrbSheet({
         <AppButton
           label="Turn on orb"
           icon="play-outline"
+          variant="capture"
           loading={orb.busy === 'enable'}
           onPress={() => void orb.enable()}
           style={{ flex: 1.25 }}
@@ -102,7 +105,7 @@ export function ScreenOrbSheet({
       visible={visible}
       onClose={close}
       title="Screen orb"
-      subtitle="Tap once. The answer appears right over your screen."
+      subtitle="Tap once. The answer pops up there."
       busy={busy}
       footer={footer}
     >
@@ -110,23 +113,32 @@ export function ScreenOrbSheet({
         <Banner tone="info" title="Not available in this build" message={unsupportedCopy} />
       ) : (
         <>
-          <View style={styles.hero}>
-            <View
-              style={[styles.orbPreview, active ? styles.orbPreviewActive : null]}
-              accessibilityLabel={active ? 'Screen orb is on' : 'Floating scan orb preview'}
-            >
-              <View style={[styles.orbRing, active ? styles.orbRingActive : null]}>
-                <Icon name="scan-outline" size={24} color={c.text} />
-              </View>
-            </View>
-            <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
-              <AppText variant="heading">{active ? 'Orb is on' : "Scan what's on your screen"}</AppText>
-              <AppText variant="callout">
-                {active
-                  ? 'Leave LocalPilot Vision, tap the orb over any app, and the answer pops up there. Pull the result down to close it.'
-                  : 'Turn on a small floating button. Tap it over any app and the answer appears right there — no need to switch back here.'}
+          <View style={[styles.stage, active ? styles.stageActive : null]}>
+            <View style={styles.stageCopy} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <View style={styles.fakeLineWide} />
+              <View style={styles.fakeLine} />
+              <View style={styles.fakeLineShort} />
+              <View style={styles.fakePhoto} />
+              <AppText variant="mono" style={styles.stageNote}>
+                any app · one tap
               </AppText>
             </View>
+            <View
+              style={styles.orbPreview}
+              accessibilityLabel={active ? 'Screen orb is on' : 'Floating scan orb preview'}
+            >
+              <BrandMark size={46} cutout={c.inkSurface} />
+              <View style={[styles.orbPin, active ? { backgroundColor: c.orange } : null]} />
+            </View>
+          </View>
+
+          <View style={{ gap: spacing.xs }}>
+            <AppText variant="heading">{active ? 'Orb is on' : "Scan what's on your screen"}</AppText>
+            <AppText variant="callout">
+              {active
+                ? 'Leave LocalPilot Vision, tap the orb over any app, and the answer pops up there. Pull the result down to close it.'
+                : 'Turn on a small floating lens. Tap it over any app and the answer appears right there — no need to switch back here.'}
+            </AppText>
           </View>
 
           {!orb.overlayResultSupported ? (
@@ -165,7 +177,7 @@ export function ScreenOrbSheet({
 
           {active ? (
             <View style={styles.tipRow}>
-              <Icon name="hand-left-outline" size={16} color={c.textFaint} />
+              <Icon name="hand-left-outline" size={16} color={c.orange} />
               <AppText variant="footnote" style={{ flex: 1 }}>
                 Drag the orb to move it. Tap it once to scan.
               </AppText>
@@ -177,7 +189,9 @@ export function ScreenOrbSheet({
       {orb.error ? <Banner tone="warning" title="One more step" message={orb.error} /> : null}
 
       <View style={styles.privacyRow}>
-        <Icon name="lock-closed-outline" size={15} color={c.textFaint} />
+        <View style={styles.privacyMark}>
+          <Icon name="lock-closed-outline" size={15} color={c.cobalt} />
+        </View>
         <AppText variant="footnote" style={{ flex: 1 }}>
           Only the moment you tap is captured. The image, answer and history stay on this phone.
         </AppText>
@@ -187,54 +201,106 @@ export function ScreenOrbSheet({
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.lg
+  stage: {
+    height: 156,
+    borderRadius: radii.lg,
+    backgroundColor: c.inkSurface,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: c.inkSurface
+  },
+  stageActive: {
+    borderColor: c.orange
+  },
+  stageCopy: {
+    position: 'absolute',
+    left: spacing.lg,
+    top: spacing.lg,
+    width: 150,
+    gap: spacing.sm
+  },
+  fakeLineWide: { height: 8, width: 118, borderRadius: 4, backgroundColor: c.inkLineStrong },
+  fakeLine: { height: 6, width: 92, borderRadius: 3, backgroundColor: c.inkLine },
+  fakeLineShort: { height: 6, width: 64, borderRadius: 3, backgroundColor: c.inkLine },
+  fakePhoto: {
+    height: 34,
+    width: 72,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: c.inkLine,
+    backgroundColor: c.inkRaised
+  },
+  stageNote: {
+    position: 'absolute',
+    left: 0,
+    top: 124,
+    color: c.onInkMuted,
+    width: 200
   },
   orbPreview: {
-    width: 64,
-    height: 64,
+    position: 'absolute',
+    right: spacing.xl,
+    top: 34,
+    width: 76,
+    height: 76,
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.surfaceSunken,
+    backgroundColor: c.inkRaised,
     borderWidth: 1,
-    borderColor: c.borderSubtle
+    borderColor: c.inkLineStrong
   },
-  orbPreviewActive: {
-    borderColor: c.borderAccent,
-    backgroundColor: c.surfaceRaised
-  },
-  orbRing: {
-    width: 46,
-    height: 46,
+  orbPin: {
+    position: 'absolute',
+    right: 7,
+    bottom: 9,
+    width: 9,
+    height: 9,
     borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: c.borderStrong
+    backgroundColor: c.inkLineStrong
   },
-  orbRingActive: { borderColor: c.text },
   steps: { gap: spacing.xs },
   stepRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
     paddingVertical: spacing.sm
   },
-  stepIcon: { width: 26, alignItems: 'center', paddingTop: 1 },
-  hairline: { height: StyleSheet.hairlineWidth, backgroundColor: c.borderSubtle, marginLeft: 34 },
+  stepIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: radii.sm + 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.paperSunken,
+    borderWidth: 1,
+    borderColor: c.rule
+  },
+  stepIconDone: {
+    backgroundColor: c.cobaltWash,
+    borderColor: c.cobaltWash
+  },
+  hairline: { height: StyleSheet.hairlineWidth, backgroundColor: c.rule, marginLeft: 40 },
   tipRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.xs
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.sm + 2,
+    backgroundColor: c.orangeWash
   },
   privacyRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xs
+    alignItems: 'center',
+    gap: spacing.sm
+  },
+  privacyMark: {
+    width: 32,
+    height: 32,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.cobaltWash
   }
 })

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>LocalPilot Vision — store frames</title>
+<style>
+  @font-face { font-family: 'Bricolage Grotesque'; src: url('../fonts/BricolageGrotesque-Variable.ttf') format('truetype'); font-weight: 200 800; font-display: block; }
+  @font-face { font-family: 'Instrument Sans'; src: url('../fonts/InstrumentSans-Variable.ttf') format('truetype'); font-weight: 400 700; font-display: block; }
+  :root { --paper: #f7f7f2; --raised: #fffefa; --ink: #0c0d0f; --muted: #5b5e62; --faint: #7b7e7e; --rule: #d5d6cd; --rule-strong: #a6a99f; --orange: #ff4d00; --cobalt: #2447f5; --display: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; --sans: 'Instrument Sans', system-ui, sans-serif; --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+  .frame { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); }
+  .frame::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(12,13,15,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(12,13,15,.04) 1px, transparent 1px); background-size: 54px 54px; mask-image: linear-gradient(180deg, #000, transparent 60%); }
+  .ring { position: absolute; border-radius: 50%; border: 1px solid rgba(12,13,15,.09); }
+  .ring.a { width: 760px; height: 760px; right: -330px; top: -290px; }
+  .ring.b { width: 540px; height: 540px; right: -220px; top: -180px; border-style: dashed; }
+  .top { position: absolute; left: 72px; right: 72px; top: 58px; display: flex; align-items: center; justify-content: space-between; z-index: 3; }
+  .brand { display: flex; align-items: center; gap: 15px; }
+  .brand svg { width: 48px; height: 48px; }
+  .brand b { font-family: var(--display); font-size: 29px; font-weight: 700; letter-spacing: -0.03em; }
+  .top span { font-family: var(--mono); font-size: 17px; color: var(--faint); }
+  .copy { position: absolute; left: 72px; right: 72px; top: 160px; z-index: 3; }
+  .kicker { display: inline-flex; align-items: center; gap: 11px; font-family: var(--display); font-size: 26px; font-weight: 600; color: var(--cobalt); margin: 0 0 20px; }
+  .kicker i { width: 13px; height: 13px; border-radius: 50%; background: var(--orange); }
+  h1 { margin: 0; font-family: var(--display); font-size: 122px; font-weight: 700; line-height: 0.88; letter-spacing: -0.058em; white-space: pre-line; }
+  h1 em { font-style: normal; color: var(--cobalt); }
+  .copy p.sub { margin: 26px 0 0; max-width: 760px; font-size: 30px; line-height: 1.42; color: var(--muted); }
+  .phone { position: absolute; left: 50%; top: 700px; width: 520px; transform: translateX(-50%) rotate(-1.4deg); border-radius: 62px; box-shadow: 0 50px 90px rgba(12,13,15,.28), 0 14px 24px rgba(12,13,15,.14); background: #0c0d0f; z-index: 2; }
+  .phone img { display: block; width: 100%; height: auto; border-radius: 62px; }
+  .foot { position: absolute; left: 72px; right: 72px; bottom: 44px; display: flex; justify-content: space-between; align-items: center; font-size: 20px; color: var(--faint); z-index: 4; }
+  .foot b { color: var(--ink); font-family: var(--display); font-weight: 600; }
+  .tag { position: absolute; right: 34px; top: 1080px; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 13px 18px 13px 13px; border: 1.5px solid var(--ink); border-radius: 15px; background: var(--raised); box-shadow: 5px 5px 0 var(--rule); font-family: var(--display); font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+  .tag i { width: 12px; height: 12px; border-radius: 50%; background: var(--orange); display: block; }
+  .tag.blue i { background: var(--cobalt); }
+  .bg-sun { position: absolute; left: -280px; bottom: -260px; width: 720px; height: 720px; border-radius: 50%; background: radial-gradient(circle, rgba(255,77,0,.13), transparent 66%); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="ring a"></div><div class="ring b"></div><div class="bg-sun"></div>
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 64 64"><path d="M45.7 15.4A21.5 21.5 0 1 0 53.3 38" fill="none" stroke="#0c0d0f" stroke-width="5" stroke-linecap="round"/><circle cx="48.5" cy="17.5" r="7.2" fill="#ff4d00"/><path d="M20 39a13 13 0 0 1 19-19" fill="none" stroke="#2447f5" stroke-width="4" stroke-linecap="round"/></svg>
+      <b>LocalPilot Vision</b>
+    </div>
+    <span id="counter"></span>
+  </div>
+  <div class="copy">
+    <p class="kicker"><i></i><span id="kicker"></span></p>
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
+  </div>
+  <div class="tag" id="tag"><i></i><span id="tagText"></span></div>
+  <div class="phone"><img id="phone" alt=""></div>
+  <div class="foot"><span><b>LocalPilot Vision</b> · See it. Know it. Keep it local.</span><span id="foot"></span></div>
+</div>
+<script>
+  const frames = [
+    { kicker: 'Daylight viewfinder', title: 'Point. Read.\n<em>Keep it local.</em>', sub: 'Take a photo or scan your screen. Every answer is read on your phone, not in the cloud.', phone: 'renders/mobile-home.png', tag: 'Shutter + screen orb', foot: '01 / Capture' },
+    { kicker: 'Observation sheet', title: 'Answers with\nthe <em>evidence.</em>', sub: 'Your frame stays pinned beside the answer. Copy it, edit it, or ask a follow-up about the same image.', phone: 'renders/mobile-result.png', tag: 'Evidence stays visible', tagClass: 'blue', foot: '02 / Result' },
+    { kicker: 'Screen orb', title: 'Scan any app.\n<em>Stay in that app.</em>', sub: 'Tap the floating lens. A clean field-note answer opens right over what you were already doing.', phone: 'renders/mobile-overlay.png', tag: 'One tap over any app', foot: '03 / Overlay' },
+    { kicker: 'Contact sheet', title: 'A contact sheet\nof what <em>you saw.</em>', sub: 'Every observation, answer and source frame kept on this phone. No account needed to start.', phone: 'renders/mobile-history.png', tag: 'Your local archive', tagClass: 'blue', foot: '04 / History' }
+  ]
+  const idx = Number(new URLSearchParams(location.search).get('shot') ?? 0) % frames.length
+  const f = frames[idx]
+  document.getElementById('kicker').textContent = f.kicker
+  document.getElementById('title').innerHTML = f.title
+  document.getElementById('sub').textContent = f.sub
+  document.getElementById('phone').src = f.phone
+  document.getElementById('tagText').textContent = f.tag
+  if (f.tagClass) document.getElementById('tag').classList.add(f.tagClass)
+  document.getElementById('foot').textContent = f.foot
+  document.getElementById('counter').textContent = `0${idx + 1} / 04`
+</script>
+</body>
+</html>

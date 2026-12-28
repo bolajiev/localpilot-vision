@@ -1,0 +1,70 @@
+<template>
+  <style>
+    @font-face { font-family: 'Bricolage Grotesque'; src: url('assets/fonts/BricolageGrotesque-Variable.ttf') format('truetype'); font-weight: 200 800; font-display: block; }
+    @font-face { font-family: 'Instrument Sans'; src: url('assets/fonts/InstrumentSans-Variable.ttf') format('truetype'); font-weight: 400 700; font-display: block; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #f7f7f2; color: #0c0d0f; font-family: 'Instrument Sans', sans-serif; }
+    .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(12,13,15,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(12,13,15,.045) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: radial-gradient(circle at 70% 45%, #000, transparent 74%); mask-image: radial-gradient(circle at 70% 45%, #000, transparent 74%); }
+    .glow { position: absolute; right: -160px; top: -200px; width: 900px; height: 900px; border-radius: 50%; background: radial-gradient(circle, rgba(255,77,0,.12), transparent 68%); }
+    .brand { position: absolute; left: 96px; top: 68px; display: flex; align-items: center; gap: 16px; }
+    .brand svg { width: 52px; height: 52px; }
+    .brand b { font-family: 'Bricolage Grotesque', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.035em; }
+    .edition { position: absolute; right: 96px; top: 82px; font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 600; color: #2447f5; }
+    .copy { position: absolute; left: 96px; top: 226px; }
+    .line-mask { overflow: hidden; height: 176px; margin-bottom: 2px; }
+    .line { display: block; font-family: 'Bricolage Grotesque', sans-serif; font-size: 176px; font-weight: 700; line-height: 0.9; letter-spacing: -0.064em; white-space: nowrap; }
+    .line.blue { color: #2447f5; }
+    .sub { position: absolute; left: 100px; top: 786px; width: 820px; font-size: 34px; line-height: 1.36; color: #5b5e62; letter-spacing: -0.01em; }
+    .seal { position: absolute; left: 100px; top: 920px; display: inline-flex; align-items: center; gap: 12px; padding: 12px 18px 12px 13px; border: 1.5px solid #0c0d0f; border-radius: 12px; background: #fffefa; box-shadow: 3px 3px 0 #d5d6cd; font-size: 28px; font-weight: 600; color: #0c0d0f; }
+    .seal i { width: 12px; height: 12px; border-radius: 50%; background: #2447f5; box-shadow: 0 0 0 5px rgba(36,71,245,.14); }
+    .seal span { color: #5b5e62; font-weight: 500; }
+    .sight { position: absolute; right: 132px; top: 300px; width: 430px; height: 430px; }
+    .sight .ring { position: absolute; border-radius: 50%; border: 1.5px solid rgba(12,13,15,.16); }
+    .sight .r1 { inset: 0; border-style: dashed; }
+    .sight .r2 { inset: 62px; }
+    .sight .r3 { inset: 130px; border-color: rgba(255,77,0,.28); }
+    .sight .mark { position: absolute; left: 65px; top: 65px; width: 300px; height: 300px; filter: drop-shadow(0 22px 28px rgba(12,13,15,.14)); }
+    .footer { position: absolute; right: 96px; bottom: 58px; font-family: 'JetBrains Mono', monospace; font-size: 17px; color: #7b7e7e; letter-spacing: .02em; }
+  </style>
+  <div id="root" data-composition-id="scene-opening" data-width="1920" data-height="1080">
+    <div class="glow" data-layout-ignore data-layout-allow-overflow></div>
+    <div class="grid"></div>
+    <div id="op-brand" class="brand">
+      <svg viewBox="0 0 64 64"><path d="M45.7 15.4A21.5 21.5 0 1 0 53.3 38" fill="none" stroke="#0c0d0f" stroke-width="5" stroke-linecap="round"/><circle cx="48.5" cy="17.5" r="7.2" fill="#ff4d00"/><path d="M20 39a13 13 0 0 1 19-19" fill="none" stroke="#2447f5" stroke-width="4" stroke-linecap="round"/></svg>
+      <b>LocalPilot Vision</b>
+    </div>
+    <div id="op-edition" class="edition">Daylights Optics</div>
+    <div class="copy">
+      <div class="line-mask"><span id="op-line1" class="line">See it.</span></div>
+      <div class="line-mask"><span id="op-line2" class="line">Know it.</span></div>
+      <div class="line-mask"><span id="op-line3" class="line blue">Keep it local.</span></div>
+    </div>
+    <div id="op-sub" class="sub">A private instrument for what you see.</div>
+    <div id="op-seal" class="seal"><i></i>Kept on this device<span>· local vision</span></div>
+    <div class="sight" data-layout-ignore data-layout-allow-overflow>
+      <div id="op-ring" class="ring r1"></div>
+      <div id="op-ring2" class="ring r2"></div>
+      <div id="op-ring3" class="ring r3"></div>
+      <svg id="op-mark" class="mark" viewBox="0 0 64 64"><path d="M45.7 15.4A21.5 21.5 0 1 0 53.3 38" fill="none" stroke="#0c0d0f" stroke-width="5" stroke-linecap="round"/><circle cx="48.5" cy="17.5" r="7.2" fill="#ff4d00"/><path d="M20 39a13 13 0 0 1 19-19" fill="none" stroke="#2447f5" stroke-width="4" stroke-linecap="round"/></svg>
+    </div>
+    <div id="op-foot" class="footer" data-layout-ignore>localpilot-vision · open source preview</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo('#op-brand', { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.6, ease: 'power3.out' }, 0.12);
+    tl.fromTo('#op-edition', { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 0.24);
+    tl.fromTo('#op-line1', { yPercent: 112 }, { yPercent: 0, duration: 0.72, ease: 'power4.out' }, 0.34);
+    tl.fromTo('#op-line2', { yPercent: 112 }, { yPercent: 0, duration: 0.72, ease: 'power4.out' }, 0.5);
+    tl.fromTo('#op-line3', { yPercent: 112 }, { yPercent: 0, duration: 0.78, ease: 'power4.out' }, 0.66);
+    tl.fromTo('#op-mark', { opacity: 0, scale: 0.72, rotation: -24 }, { opacity: 1, scale: 1, rotation: 0, duration: 1.05, ease: 'back.out(1.5)' }, 0.78);
+    tl.fromTo('#op-ring', { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 1.0, ease: 'power3.out' }, 0.7);
+    tl.fromTo('#op-ring2', { opacity: 0, scale: 0.75 }, { opacity: 1, scale: 1, duration: 1.0, ease: 'power3.out' }, 0.82);
+    tl.fromTo('#op-ring3', { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 1.0, ease: 'power3.out' }, 0.94);
+    tl.fromTo('#op-sub', { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 1.18);
+    tl.fromTo('#op-seal', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power3.out' }, 1.52);
+    tl.fromTo('#op-foot', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' }, 1.95);
+    tl.to('#op-ring', { rotation: 42, duration: 4.0, ease: 'none' }, 0);
+    tl.to('#op-ring2', { rotation: -34, duration: 4.0, ease: 'none' }, 0);
+    tl.to('#op-ring3', { scale: 1.08, duration: 1.0, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 1.96);
+    window.__timelines['scene-opening'] = tl;
+  </script>
+</template>

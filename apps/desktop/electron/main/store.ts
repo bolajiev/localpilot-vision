@@ -21,7 +21,7 @@ import { pruneEmptyConversations } from './store-clean'
 
 const LocalSettingsSchema = z.object({
   syncEnabled: z.boolean().catch(false).default(false),
-  theme: z.enum(['dark', 'light']).catch('dark').default('dark'),
+  theme: z.enum(['dark', 'light']).catch('light').default('light'),
   onboarded: z.boolean().catch(false).default(false)
 })
 
@@ -72,7 +72,7 @@ export function createDefaultStore(deviceId?: string): LocalStoreData {
     messages: [],
     attachments: [],
     runs: [],
-    settings: { syncEnabled: false, theme: 'dark', onboarded: false }
+    settings: { syncEnabled: false, theme: 'light', onboarded: false }
   }
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { Icon } from './Icons'
 
 /**
- * Floating desktop quick-scan orb. Pointer events move the frameless always-on-top
- * window through the main process; a tap without movement starts one screen scan.
+ * Floating desktop quick-scan orb — the Daylight aperture. A lens disc with an
+ * open paper ring, an orange sun and a cobalt arc. Pointer events move the
+ * frameless always-on-top window through the main process; a tap without
+ * movement starts one screen scan.
  */
 export function OrbSurface() {
   useEffect(() => {
@@ -60,10 +61,14 @@ export function OrbSurface() {
         onPointerCancel={(event) => finish(event, true)}
         onContextMenu={(event) => event.preventDefault()}
       >
-        <span className="scan-orb-ring" aria-hidden="true" />
-        <span className="scan-orb-core" aria-hidden="true">
-          <Icon name="scan" size={19} />
-        </span>
+        <span className="scan-orb-flare" aria-hidden="true" />
+        <svg className="scan-orb-glyph" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <circle className="orb-disc" cx="32" cy="32" r="27" />
+          <path className="orb-beam" d="M32 6v6M32 52v6M6 32h6M52 32h6" />
+          <path className="orb-ring-open" d="M45.2 18.4A19 19 0 1 0 50.4 37.2" />
+          <path className="orb-arc" d="M21.4 38.2A11.6 11.6 0 0 1 38.4 21.4" />
+          <circle className="orb-sun" cx="46.8" cy="18.6" r="6.8" />
+        </svg>
       </button>
     </div>
   )

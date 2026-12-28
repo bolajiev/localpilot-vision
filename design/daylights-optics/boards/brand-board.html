@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600">
+<title>LocalPilot Vision — Daylights Optics brand board</title>
+<link rel="stylesheet" href="boards.css">
+<style>
+  .board { width: 1600px; padding: 46px 54px 34px; }
+  .hero { display: grid; grid-template-columns: 1.16fr 0.84fr; gap: 40px; margin-top: 32px; align-items: stretch; }
+  .hero-main { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 28px; align-items: center; }
+  .hero-main .mark { width: 148px; height: 148px; }
+  .brandline { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .brandline h2 { margin: 0; font-family: var(--display); font-size: 72px; line-height: 0.92; letter-spacing: -0.058em; font-weight: 700; }
+  .brandline .ver { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); }
+  .tagline { margin: 12px 0 0; font-family: var(--display); font-size: 31px; font-weight: 600; letter-spacing: -0.035em; color: var(--cobalt); }
+  .hero-copy { margin: 16px 0 0; font-size: 16px; line-height: 1.55; color: var(--ink-muted); max-width: 60ch; }
+  .roles { display: flex; gap: 22px; margin-top: 20px; flex-wrap: wrap; }
+  .role { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .role i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+  .hero-reverse { position: relative; border-radius: 24px; background: #0c0d0f; color: #f7f7f2; padding: 24px 26px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; min-height: 250px; }
+  .hero-reverse::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(247,247,242,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(247,247,242,.055) 1px, transparent 1px); background-size: 34px 34px; mask-image: radial-gradient(circle at 35% 40%, #000, transparent 78%); }
+  .hero-reverse .rv-top { display: flex; justify-content: space-between; align-items: flex-start; position: relative; }
+  .hero-reverse .mark { width: 88px; height: 88px; }
+  .hero-reverse .rv-note { font-family: var(--mono); font-size: 11px; color: rgba(247,247,242,.58); line-height: 1.6; text-align: right; }
+  .hero-reverse .rv-lines { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; }
+  .hero-reverse .rv-title { font-family: var(--display); font-size: 30px; line-height: 1.02; letter-spacing: -0.04em; font-weight: 600; }
+  .hero-reverse .rv-title em { font-style: normal; color: #ff5a14; }
+  .hero-reverse .rv-title span { color: #8ea2ff; }
+  .hero-reverse .rv-meta { font-size: 12px; color: rgba(247,247,242,.58); text-align: right; max-width: 170px; line-height: 1.45; }
+
+  .grid { display: grid; grid-template-columns: 1.13fr 0.9fr 0.97fr; gap: 34px; margin-top: 34px; }
+  .sec { border-top: 1.5px solid var(--ink); padding-top: 15px; }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .sec-head h3 { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+  .sec-head span { font-family: var(--mono); font-size: 10px; color: var(--ink-faint); }
+
+  .palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .swatch { border-radius: 10px; overflow: hidden; border: 1px solid var(--rule-strong); background: var(--paper-raised); }
+  .swatch .chip { height: 74px; border-bottom: 1px solid var(--rule); position: relative; }
+  .swatch .chip span { position: absolute; right: 8px; bottom: 7px; font-family: var(--mono); font-size: 9px; opacity: .82; }
+  .swatch .cap { padding: 8px 9px 9px; }
+  .swatch .cap strong { display: block; font-family: var(--display); font-size: 14px; font-weight: 600; letter-spacing: -0.015em; }
+  .swatch .cap small { display: block; font-size: 10.5px; color: var(--ink-muted); margin-top: 2px; line-height: 1.35; }
+  .night-strip { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+  .night-chip { flex: 1; border-radius: 8px; padding: 8px 10px; font-size: 10.5px; font-family: var(--mono); display: flex; flex-direction: column; justify-content: space-between; min-height: 48px; }
+
+  .type-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .type-row + .type-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
+  .type-row .sample { font-family: var(--display); font-size: 32px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
+  .type-row .body-sample { font-size: 16px; line-height: 1.45; color: var(--ink-soft); font-family: var(--sans); }
+  .type-row .spec { text-align: right; font-size: 10.5px; line-height: 1.45; color: var(--ink-muted); white-space: nowrap; }
+  .type-row .spec code { font-family: var(--mono); font-size: 9.5px; color: var(--ink-faint); display: block; }
+  .license { margin: 12px 0 0; font-size: 10.5px; line-height: 1.45; color: var(--ink-faint); }
+
+  .mark-row { display: flex; align-items: flex-end; gap: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+  .mark-tile { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+  .mark-tile span { font-family: var(--mono); font-size: 9.5px; color: var(--ink-faint); }
+  .mark-tile.dark { background: #0c0d0f; border-radius: 14px; padding: 12px 16px 8px; }
+  .mark-tile.dark span { color: rgba(247,247,242,.55); }
+  .mark-tile.round { width: 78px; height: 78px; border-radius: 22px; background: #0c0d0f; justify-content: center; }
+  .mark-rules { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 11.5px; line-height: 1.4; color: var(--ink-muted); }
+  .mark-rules li { display: grid; grid-template-columns: 66px 1fr; gap: 8px; }
+  .mark-rules b { font-weight: 600; color: var(--ink-soft); }
+
+  .lower { display: grid; grid-template-columns: 1.2fr 0.95fr 0.85fr; gap: 34px; margin-top: 30px; }
+  .atoms { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .field-note-mini { position: relative; background: var(--paper-raised); border: 1.5px solid var(--ink); border-radius: 14px; padding: 13px 14px 11px; box-shadow: 4px 4px 0 rgba(12,13,15,.18); width: 300px; overflow: hidden; }
+  .field-note-mini::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--orange) 0 76px, var(--cobalt) 76px 100%); }
+  .fn-head { display: flex; align-items: center; gap: 8px; padding-bottom: 9px; border-bottom: 1px solid var(--rule); }
+  .fn-thumb { width: 42px; height: 32px; border-radius: 6px; border: 1.5px solid var(--ink); overflow: hidden; background: #0c0d0f; }
+  .fn-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .fn-title { font-family: var(--display); font-size: 14px; font-weight: 700; line-height: 1.1; }
+  .fn-src { font-size: 10px; color: var(--ink-muted); }
+  .fn-q { margin: 9px 0 0; padding-left: 8px; border-left: 2px solid var(--cobalt); font-size: 10.5px; color: var(--ink-soft); }
+  .fn-q b { display: block; color: var(--cobalt); font-weight: 600; font-size: 9.5px; }
+  .fn-a { margin: 8px 0 0; padding-left: 8px; border-left: 2px solid var(--cobalt); font-family: var(--display); font-size: 15px; line-height: 1.36; font-weight: 500; letter-spacing: -0.02em; }
+  .fn-foot { display: flex; justify-content: space-between; margin-top: 9px; padding-top: 7px; border-top: 1px solid var(--rule); font-size: 9.5px; color: var(--ink-muted); }
+
+  .motion-row { display: flex; gap: 8px; align-items: flex-start; }
+  .motion-frame { flex: 1; text-align: center; }
+  .motion-disc { position: relative; width: 72px; height: 72px; margin: 0 auto 7px; border-radius: 50%; background: #0c0d0f; overflow: hidden; border: 1px solid #0c0d0f; }
+  .motion-disc .ring { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid rgba(247,247,242,.3); }
+  .motion-disc .wedge { position: absolute; inset: 12px; border-radius: 50%; background: repeating-conic-gradient(from var(--a, 12deg), #ff5a14 0 12deg, transparent 12deg 60deg); -webkit-mask: radial-gradient(circle, transparent 0 22px, #000 22.5px 27px, transparent 27.5px); mask: radial-gradient(circle, transparent 0 22px, #000 22.5px 27px, transparent 27.5px); }
+  .motion-disc .sun { position: absolute; left: 50%; top: 50%; width: 15px; height: 15px; border-radius: 50%; background: #ff5a14; transform: translate(-50%, -50%) scale(var(--s, 1)); }
+  .motion-frame b { display: block; font-family: var(--display); font-size: 12px; font-weight: 600; }
+  .motion-frame span { display: block; font-family: var(--mono); font-size: 9px; color: var(--ink-faint); margin-top: 2px; }
+  .motion-copy { margin: 11px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-muted); }
+  .voice { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+  .voice li { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: baseline; font-size: 12px; line-height: 1.4; }
+  .voice b { font-family: var(--display); font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .voice span { color: var(--ink-muted); }
+  .voice code { font-family: var(--mono); font-size: 10px; color: var(--cobalt); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><symbol id="aperture" viewBox="0 0 64 64">
+  <path d="M45.7 15.4A21.5 21.5 0 1 0 53.3 38" fill="none" stroke="var(--mark-ring,#0c0d0f)" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="48.5" cy="17.5" r="7.2" fill="var(--mark-sun,#ff4d00)"/>
+  <path d="M20 39a13 13 0 0 1 19-19" fill="none" stroke="var(--mark-arc,#2447f5)" stroke-width="4" stroke-linecap="round"/>
+</symbol></svg>
+<main class="board">
+  <header class="board-head">
+    <div>
+      <p class="board-eyebrow">LocalPilot Vision · Brand &amp; product language</p>
+      <h1>Daylights Optics</h1>
+      <p class="lede">A private optical instrument for everyday life. Paper for thinking, ink for evidence, signal orange for capture, cobalt for understanding — and a lens that stays on your device.</p>
+    </div>
+    <div class="board-meta">
+      <strong>Board 01 — Identity</strong>
+      v1.0 · 28 Dec 2026<br>
+      Android + desktop · shared system
+      <div class="swatches"><i style="background:#f7f7f2"></i><i style="background:#0c0d0f"></i><i style="background:#ff4d00"></i><i style="background:#2447f5"></i><i style="background:#d5d6cd"></i></div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-main">
+      <svg class="mark"><use href="#aperture"/></svg>
+      <div>
+        <div class="brandline"><h2>LocalPilot<br>Vision</h2><span class="ver">PRIVATE VISUAL INSTRUMENT</span></div>
+        <p class="tagline">See it. Know it. Keep it local.</p>
+        <p class="hero-copy">The product is not a chatbot in a box. It is a daylight viewfinder paired with a field notebook: frame what is in front of you, read a clear answer on an observation sheet, and keep every frame in a contact sheet on your own machine.</p>
+        <div class="roles">
+          <span class="role"><i style="background:#ff4d00"></i> Orange = capture &amp; scan</span>
+          <span class="role"><i style="background:#2447f5"></i> Cobalt = understanding &amp; local trust</span>
+          <span class="role"><i style="background:#0c0d0f"></i> Ink = evidence &amp; structure</span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="hero-reverse">
+      <div class="rv-top">
+        <svg class="mark" style="--mark-ring:#f7f7f2;--mark-sun:#ff5a14;--mark-arc:#8ea2ff"><use href="#aperture"/></svg>
+        <div class="rv-note">OPEN LENS RING<br>ORANGE SUN IN THE GAP<br>COBALT ARC OF UNDERSTANDING</div>
+      </div>
+      <div class="rv-lines">
+        <div class="rv-title">Point. Read.<br><em>Keep it</em> <span>local.</span></div>
+        <div class="rv-meta">The viewfinder is the single bold object. Everything around it stays quiet, exact and on paper.</div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="grid">
+    <div class="sec">
+      <div class="sec-head"><h3>Daylight palette</h3><span>LIGHT / DEFAULT</span></div>
+      <div class="palette">
+        <div class="swatch"><div class="chip" style="background:#f7f7f2"><span style="color:#5b5e62">#F7F7F2</span></div><div class="cap"><strong>Paper</strong><small>Canvas, open space, calm</small></div></div>
+        <div class="swatch"><div class="chip" style="background:#0c0d0f"><span style="color:#f7f7f2">#0C0D0F</span></div><div class="cap"><strong>Ink</strong><small>Type, rules, viewfinder glass</small></div></div>
+        <div class="swatch"><div class="chip" style="background:#ff4d00"><span style="color:#0c0d0f">#FF4D00</span></div><div class="cap"><strong>Signal Orange</strong><small>Shutter, scan, active capture</small></div></div>
+        <div class="swatch"><div class="chip" style="background:#2447f5"><span style="color:#f7f7f2">#2447F5</span></div><div class="cap"><strong>Cobalt</strong><small>Answers, understanding, local</small></div></div>
+      </div>
+      <div class="night-strip">
+        <div class="night-chip" style="background:#0c0d0f;color:#f7f7f2;border:1px solid #2e3238">Night Optics<br><span style="color:#a7aaa7">canvas #0C0D0F · text #F7F7F2</span></div>
+        <div class="night-chip" style="background:#ff5a14;color:#0c0d0f">Signal<br><span style="color:rgba(12,13,15,.68)">#FF5A14</span></div>
+        <div class="night-chip" style="background:#7d93ff;color:#0c0d0f">Cobalt<br><span style="color:rgba(12,13,15,.68)">#7D93FF</span></div>
+        <div class="night-chip" style="background:#ecedE5;color:#0c0d0f;border:1px solid #a6a99f">Sunken<br><span style="color:#5b5e62">#ECEDE5</span></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><h3>Two voices, one hand</h3><span>TYPE / BUNDLED OFL</span></div>
+      <div class="type-row">
+        <span class="sample">What do you see?</span>
+        <span class="spec">Bricolage Grotesque<code>display · 500–800 · opsz 40</code>Answers, headings, tactile blocks</span>
+      </div>
+      <div class="type-row">
+        <span class="body-sample">Scan your screen for an answer over any app, or bring a window or image here.</span>
+        <span class="spec">Instrument Sans<code>UI · 400–700</code>Body, labels, field metadata</span>
+      </div>
+      <div class="type-row">
+        <span class="body-sample" style="font-family:var(--mono);font-size:13px">1440 × 900 · 4.2 s · 12.4 MB</span>
+        <span class="spec">System mono<code>MEASUREMENTS ONLY</code>Never for slogans or labels</span>
+      </div>
+      <p class="license">Bricolage Grotesque &amp; Instrument Sans are bundled locally under the SIL Open Font License. No network font request at runtime.</p>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><h3>The Daylight Sight</h3><span>MARK / 3 SHAPES</span></div>
+      <div class="mark-row">
+        <div class="mark-tile"><svg class="mark" style="width:76px;height:76px"><use href="#aperture"/></svg><span>76</span></div>
+        <div class="mark-tile"><svg class="mark" style="width:44px;height:44px"><use href="#aperture"/></svg><span>44</span></div>
+        <div class="mark-tile"><svg class="mark" style="width:28px;height:28px"><use href="#aperture"/></svg><span>28</span></div>
+        <div class="mark-tile dark"><svg class="mark" style="width:52px;height:52px;--mark-ring:#f7f7f2;--mark-sun:#ff5a14;--mark-arc:#8ea2ff"><use href="#aperture"/></svg><span>Night</span></div>
+        <div class="mark-tile round"><svg class="mark" style="width:44px;height:44px;--mark-ring:#f7f7f2;--mark-sun:#ff5a14;--mark-arc:#8ea2ff"><use href="#aperture"/></svg><span>App icon</span></div>
+      </div>
+      <ul class="mark-rules">
+        <li><b>Open ring</b><span>An aperture left open to the world — not a closed chat bubble.</span></li>
+        <li><b>Orange sun</b><span>Daylight entering through the opening; the moment of capture.</span></li>
+        <li><b>Cobalt arc</b><span>Understanding inside the lens; never outside it, never in the cloud.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="lower">
+    <div class="sec">
+      <div class="sec-head"><h3>A small field kit</h3><span>COMPONENTS</span></div>
+      <div class="atoms" style="margin-bottom:14px">
+        <span class="btn-orange">Take photo</span>
+        <span class="btn-cobalt">Analyze capture</span>
+        <span class="btn-line">Copy</span>
+        <span class="seal"><span class="seal-mark"><svg class="mark" style="width:18px;height:18px"><use href="#aperture"/></svg></span>Kept on this device</span>
+      </div>
+      <div class="field-note-mini">
+        <div class="fn-head">
+          <span class="fn-thumb"><img src="../sample/dialog.svg" alt=""></span>
+          <div><div class="fn-title">Field notes</div><div class="fn-src">Entire screen</div></div>
+          <span style="margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--ink-muted)">LOCAL · 4.2 s</span>
+        </div>
+        <p class="fn-q"><b>You asked</b>Explain what is on this screen and what I should know.</p>
+        <p class="fn-a">A sync error is blocking the folder. Your edits are safe on this computer.</p>
+        <div class="fn-foot"><span>On this computer · VisionPsy2-850M</span><span style="color:var(--cobalt);font-weight:600">Copy · Open in app</span></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><h3>Aperture motion</h3><span>ONE SIGNATURE / REDUCED-MOTION SAFE</span></div>
+      <div class="motion-row">
+        <div class="motion-frame"><div class="motion-disc" style="--a:12deg"><div class="ring"></div><div class="wedge"></div><div class="sun"></div></div><b>Open</b><span>idle</span></div>
+        <div class="motion-frame"><div class="motion-disc" style="--a:52deg"><div class="ring"></div><div class="wedge"></div><div class="sun" style="--s:.7"></div></div><b>Focus</b><span>press</span></div>
+        <div class="motion-frame"><div class="motion-disc" style="--a:104deg"><div class="ring"></div><div class="wedge"></div><div class="sun" style="--s:1.55;background:#2447f5"></div></div><b>Read</b><span>local model</span></div>
+        <div class="motion-frame"><div class="motion-disc" style="--a:12deg;background:#fffefa;border-color:#0c0d0f"><div class="ring" style="border-color:#d5d6cd"></div><div class="wedge" style="--a:12deg"></div><div class="sun" style="background:#2447f5"></div></div><b>Answer</b><span>iris opens</span></div>
+      </div>
+      <p class="motion-copy">The aperture closes to scan (orange reticle) and opens as the answer lands (cobalt rule). On mobile and PC it is the only ambient loop; everything else responds to a real action. <code style="font-family:var(--mono);font-size:10px;color:var(--ink-muted)">prefers-reduced-motion</code> removes loops and collapses transitions.</p>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><h3>How it speaks</h3><span>VOICE</span></div>
+      <ul class="voice">
+        <li><b>Plain first</b><span>“A sync error is blocking the folder.” Not “An error has occurred.”</span></li>
+        <li><b>Exact status</b><span>Only real measurements, paths, model ids and elapsed time — <code>mono</code> for numbers.</span></li>
+        <li><b>Local verbs</b><span>Observe, scan, capture, read, keep. Never “magic”, “supercharge” or “AI-powered”.</span></li>
+        <li><b>Quiet confidence</b><span>“Kept on this device.” “The answer pops up there.” No apology theatre.</span></li>
+        <li><b>Sentence case</b><span>No uppercase micro-kickers, no numbered decoration unless order is real.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="board-foot">
+    <span>LocalPilot Vision · Daylights Optics · Identity board</span>
+    <span>See it. Know it. Keep it local.</span>
+  </footer>
+</main>
+</body>
+</html>

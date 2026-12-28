@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from '../components/safe-area'
 import { colors, radii, spacing } from '../theme'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { Icon } from '../components/icon'
+import { BrandMark } from '../components/BrandMark'
 import { AppText } from '../components/ui'
 import { PressableScale, Reveal } from '../components/motion'
 
@@ -48,75 +49,122 @@ export function AssistantScreen({
     linkAction = 'Link'
   }
 
+  const readyLabel = aura.visionReady ? 'Ready locally' : loading ? 'Preparing' : 'On demand'
+
   return (
     <ScrollView
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: c.canvas }}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xxxl }
+        { paddingTop: insets.top + spacing.md, paddingBottom: spacing.xxxl }
       ]}
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.topRow}>
-        <AppText variant="caption" tone="secondary" style={styles.kicker}>
-          LocalPilot Vision
-        </AppText>
+        <View style={styles.brandRow}>
+          <BrandMark size={32} />
+          <AppText variant="subheading" accessibilityRole="header">
+            LocalPilot Vision
+          </AppText>
+        </View>
         <View
-          style={styles.status}
+          style={styles.statusSeal}
           accessibilityLabel={`Local model ${aura.visionReady ? 'ready' : loading ? 'preparing' : 'on demand'}`}
         >
-          <View
-            style={[
-              styles.statusDot,
-              { backgroundColor: aura.visionReady ? c.local : loading ? c.warning : c.textFaint }
-            ]}
-          />
-          <AppText variant="caption" tone="secondary" style={styles.statusText}>
-            {aura.visionReady ? 'READY' : loading ? 'PREPARING' : 'LOCAL'}
+          <View style={[styles.statusDot, { backgroundColor: aura.visionReady ? c.cobalt : loading ? c.orange : c.textFaint }]} />
+          <AppText variant="caption" tone="secondary">
+            {readyLabel}
           </AppText>
         </View>
       </View>
 
       <View style={styles.hero}>
+        <AppText variant="subheadStrong" tone="success" style={styles.tagline}>
+          See it. Know it. Keep it local.
+        </AppText>
         <AppText variant="display" accessibilityRole="header">
           What do you see?
         </AppText>
         <AppText variant="body" tone="secondary" style={styles.heroCopy}>
-          Snap it, pick it, or scan any screen. Explained privately on this phone.
+          Point at anything, or scan your screen. Explained privately on this phone.
         </AppText>
       </View>
 
-      <View style={styles.captureStage}>
-        <Reveal delay={60}>
-          <View style={styles.captureHalo}>
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel="Take photo"
-              onPress={() => onStartSession('camera')}
-              scaleTo={0.92}
-              style={styles.captureButton}
-            >
-              <Icon name="camera-outline" size={38} color={c.onAccent} />
-            </PressableScale>
+      <Reveal delay={40}>
+        <View style={styles.instrument}>
+          <View style={styles.instrumentHead}>
+            <AppText variant="subheadStrong" style={{ color: c.onInk }}>
+              Viewfinder
+            </AppText>
+            <View style={styles.instrumentStatus}>
+              <View style={styles.instrumentLed} />
+              <AppText variant="footnote" style={{ color: c.onInkMuted }}>
+                Daylight optics
+              </AppText>
+            </View>
           </View>
-        </Reveal>
-        <AppText variant="headline" style={styles.captureLabel}>
-          Take photo
-        </AppText>
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Choose from library"
-          hitSlop={8}
-          onPress={() => onStartSession('library')}
-          scaleTo={0.96}
-          style={styles.secondaryAction}
-        >
-          <Icon name="images-outline" size={17} color={c.textMuted} />
-          <AppText variant="calloutStrong" tone="secondary">
-            Choose from library
-          </AppText>
-        </PressableScale>
-      </View>
+
+          <View style={styles.glass} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View style={[styles.corner, styles.cornerTL]} />
+            <View style={[styles.corner, styles.cornerTR]} />
+            <View style={[styles.corner, styles.cornerBL]} />
+            <View style={[styles.corner, styles.cornerBR]} />
+            <View style={styles.ringOuter} />
+            <View style={styles.ringMiddle} />
+            <View style={styles.ringDashed} />
+            <View style={styles.reticleH} />
+            <View style={styles.reticleV} />
+            <View style={styles.reticleSun}>
+              <View style={styles.reticleCrossH} />
+              <View style={styles.reticleCrossV} />
+            </View>
+            <AppText variant="mono" style={styles.glassNoteTop}>
+              Aperture open
+            </AppText>
+            <AppText variant="mono" style={styles.glassNoteBottom}>
+              Frame it. We explain it.
+            </AppText>
+          </View>
+
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Take photo"
+            onPress={() => onStartSession('camera')}
+            scaleTo={0.92}
+            style={styles.shutterBar}
+          >
+            <View style={styles.shutterGlyph}>
+              <View style={styles.shutterGlyphInner} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <AppText variant="subheading" style={{ color: c.onOrange }}>
+                Take photo
+              </AppText>
+              <AppText variant="footnote" style={{ color: c.onOrange, opacity: 0.68 }}>
+                Tap the shutter, or pick an image below
+              </AppText>
+            </View>
+            <Icon name="camera-outline" size={22} color={c.onOrange} />
+          </PressableScale>
+        </View>
+      </Reveal>
+
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel="Choose from library"
+        onPress={() => onStartSession('library')}
+        scaleTo={0.97}
+        style={styles.libraryButton}
+      >
+        <View style={styles.libraryIcon}>
+          <Icon name="images-outline" size={19} color={c.ink} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText variant="calloutStrong">Choose from library</AppText>
+          <AppText variant="footnote">Use a screenshot or photo already on this phone</AppText>
+        </View>
+        <Icon name="arrow-forward-outline" size={18} color={c.inkMuted} />
+      </PressableScale>
 
       <View style={styles.rows}>
         {Platform.OS === 'android' || orbSupported ? (
@@ -126,24 +174,22 @@ export function AssistantScreen({
               accessibilityLabel={`Screen orb${orbActive ? ', on' : ''}`}
               onPress={onOpenScreenOrb}
               scaleTo={0.985}
-              style={styles.row}
+              style={[styles.row, orbActive ? styles.rowActive : null]}
             >
-              <View style={[styles.orbGlyph, orbActive ? styles.orbGlyphActive : null]}>
-                <View style={[styles.orbGlyphRing, orbActive ? styles.orbGlyphRingActive : null]}>
-                  <Icon name="scan-outline" size={18} color={c.text} />
-                </View>
+              <View style={styles.orbGlyph}>
+                <BrandMark size={40} cutout={orbActive ? c.orangeWash : c.paperRaised} />
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
                 <AppText variant="headline">Screen orb</AppText>
                 <AppText variant="footnote">
                   {orbActive
-                    ? 'On · tap it over any app for a pop-up answer.'
+                    ? 'On · tap the floating lens over any app for a field-note answer.'
                     : orbSupported
-                      ? 'One floating button. Answers appear right over any app.'
+                      ? 'One floating lens. Answers appear right over any app.'
                       : 'Available in the latest Android app build.'}
                 </AppText>
               </View>
-              <AppText variant="calloutStrong" tone={orbActive ? 'primary' : 'secondary'}>
+              <AppText variant="calloutStrong" style={{ color: orbActive ? c.cobalt : c.ink }}>
                 {orbActive ? 'On' : orbOverlayPermission ? 'Turn on' : 'Set up'}
               </AppText>
             </PressableScale>
@@ -158,17 +204,27 @@ export function AssistantScreen({
           scaleTo={0.985}
           style={styles.row}
         >
-          <View style={styles.plainIcon}>
-            <Icon name="desktop-outline" size={22} color={c.textMuted} />
+          <View style={styles.rowIcon}>
+            <Icon name="desktop-outline" size={21} color={c.inkMuted} />
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
             <AppText variant="headline">Desktop link</AppText>
             <AppText variant="footnote">{linkText}</AppText>
           </View>
-          <AppText variant="calloutStrong" tone="secondary">
+          <AppText variant="calloutStrong" style={{ color: c.cobalt }}>
             {linkAction}
           </AppText>
         </PressableScale>
+      </View>
+
+      <View style={styles.privacySeal}>
+        <View style={styles.privacyMark}>
+          <Icon name="lock-closed-outline" size={16} color={c.cobalt} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
+          <AppText variant="subheadStrong">Kept on this phone</AppText>
+          <AppText variant="footnote">Photos, answers and screen frames stay on this device.</AppText>
+        </View>
       </View>
     </ScrollView>
   )
@@ -176,8 +232,8 @@ export function AssistantScreen({
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: spacing.xxl,
-    gap: spacing.xxl
+    paddingHorizontal: spacing.xl,
+    gap: spacing.lg
   },
   topRow: {
     flexDirection: 'row',
@@ -185,87 +241,209 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md
   },
-  kicker: { letterSpacing: 1, textTransform: 'uppercase' },
-  status: {
+  brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs
+    gap: spacing.sm
   },
-  statusDot: { width: 6, height: 6, borderRadius: radii.full },
-  statusText: { letterSpacing: 0.8 },
-  hero: { gap: spacing.sm, marginTop: spacing.lg },
-  heroCopy: { maxWidth: 310 },
-  captureStage: {
+  statusSeal: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.md
+    gap: spacing.xs + 2,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: c.rule,
+    backgroundColor: c.paperRaised
   },
-  captureHalo: {
-    width: 164,
-    height: 164,
-    borderRadius: radii.full,
+  statusDot: { width: 7, height: 7, borderRadius: radii.full },
+  hero: { gap: spacing.xs },
+  tagline: { marginBottom: spacing.xs },
+  heroCopy: { maxWidth: 330, marginTop: spacing.xs },
+  instrument: {
+    borderRadius: radii.xl,
+    backgroundColor: c.inkSurface,
+    borderWidth: 1.5,
+    borderColor: c.inkSurface,
+    padding: spacing.md
+  },
+  instrumentHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xs,
+    paddingBottom: spacing.sm
+  },
+  instrumentStatus: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
+  instrumentLed: { width: 6, height: 6, borderRadius: radii.full, backgroundColor: c.cobalt },
+  glass: {
+    height: 254,
+    borderRadius: radii.lg,
+    backgroundColor: c.inkRaised,
+    borderWidth: 1,
+    borderColor: c.inkLine,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderSubtle
+    overflow: 'hidden'
   },
-  captureButton: {
+  corner: {
+    position: 'absolute',
+    width: 20,
+    height: 20,
+    borderColor: c.inkLineStrong
+  },
+  cornerTL: { top: spacing.md, left: spacing.md, borderTopWidth: 2, borderLeftWidth: 2, borderTopLeftRadius: 4 },
+  cornerTR: { top: spacing.md, right: spacing.md, borderTopWidth: 2, borderRightWidth: 2, borderTopRightRadius: 4 },
+  cornerBL: { bottom: spacing.md, left: spacing.md, borderBottomWidth: 2, borderLeftWidth: 2, borderBottomLeftRadius: 4 },
+  cornerBR: { bottom: spacing.md, right: spacing.md, borderBottomWidth: 2, borderRightWidth: 2, borderBottomRightRadius: 4 },
+  ringOuter: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: c.inkLineStrong
+  },
+  ringMiddle: {
+    position: 'absolute',
     width: 128,
     height: 128,
     borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: c.inkLine
+  },
+  ringDashed: {
+    position: 'absolute',
+    width: 86,
+    height: 86,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: c.inkLineStrong
+  },
+  reticleH: {
+    position: 'absolute',
+    width: 218,
+    height: 1,
+    backgroundColor: c.inkLine
+  },
+  reticleV: {
+    position: 'absolute',
+    width: 1,
+    height: 218,
+    backgroundColor: c.inkLine
+  },
+  reticleSun: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    backgroundColor: c.orange,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.accent
+    borderWidth: 6,
+    borderColor: c.orangeHalo
   },
-  captureLabel: { letterSpacing: -0.1, marginTop: spacing.xs },
-  secondaryAction: {
+  reticleCrossH: { width: 18, height: 2, backgroundColor: c.onOrange, borderRadius: 1 },
+  reticleCrossV: { position: 'absolute', width: 2, height: 18, backgroundColor: c.onOrange, borderRadius: 1 },
+  glassNoteTop: { position: 'absolute', top: spacing.md + 2, left: spacing.xxxl + spacing.sm, color: c.onInkMuted },
+  glassNoteBottom: { position: 'absolute', bottom: spacing.md + 1, left: spacing.xxxl + spacing.sm, color: c.onInkMuted },
+  shutterBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
+    minHeight: 62,
+    marginTop: spacing.sm + 2,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md
+    borderRadius: radii.md,
+    backgroundColor: c.orange
   },
-  rows: { marginTop: spacing.sm },
+  shutterGlyph: {
+    width: 34,
+    height: 34,
+    borderRadius: radii.full,
+    borderWidth: 2,
+    borderColor: c.onOrange,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  shutterGlyphInner: {
+    width: 14,
+    height: 14,
+    borderRadius: radii.full,
+    backgroundColor: c.onOrange
+  },
+  libraryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.paperRaised
+  },
+  libraryIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radii.sm + 1,
+    backgroundColor: c.paperSunken,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  rows: {
+    borderTopWidth: 1,
+    borderColor: c.rule
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.xs,
-    borderRadius: radii.lg
+    paddingVertical: spacing.md + 2,
+    paddingHorizontal: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.rule
+  },
+  rowActive: {
+    backgroundColor: c.orangeWash,
+    borderLeftWidth: 3,
+    borderLeftColor: c.orange,
+    borderBottomColor: c.orange
   },
   orbGlyph: {
-    width: 42,
-    height: 42,
-    borderRadius: radii.full,
+    width: 44,
+    height: 44,
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.surfaceSunken,
-    borderWidth: 1,
-    borderColor: c.borderStrong
+    justifyContent: 'center'
   },
-  orbGlyphActive: {
-    borderColor: c.text,
-    backgroundColor: c.surfaceRaised
-  },
-  orbGlyphRing: {
-    width: 28,
-    height: 28,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: c.borderSubtle
-  },
-  orbGlyphRingActive: { borderColor: c.text },
-  plainIcon: {
-    width: 42,
+  rowIcon: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center'
   },
   hairline: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: c.borderSubtle,
-    marginHorizontal: spacing.xs
+    backgroundColor: c.rule
+  },
+  privacySeal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.paperRaised
+  },
+  privacyMark: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.full,
+    backgroundColor: c.cobaltWash,
+    alignItems: 'center',
+    justifyContent: 'center'
   }
 })

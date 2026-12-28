@@ -31,9 +31,9 @@ Android (Expo)            Windows / Linux / macOS (Electron)
 | `packages/core` | Versioned prompts (`understand.v1`, `read.v1`, `work.v1`) and capability metadata; conversation/message creation, title derivation, human edit rule (`editMessage` preserves `originalContent`), history bounding; attachment validation and explicit-share consent assertion; structured extraction parsing; safe-action policy; `AuraError` + `toAuraError`/`isAuraError`; suggested-command policy helper lives in the desktop renderer (`apps/desktop/src/lib/format.ts`). |
 | `packages/ai` | `VisionProvider` interface (`initialize`, `isReady`, `analyze`, `dispose`), model catalog (`VisionPsy2-850M` primary, `VisionPsy2-490M` explicit fallback, `@qvac/sdk@0.27.0`), `QvacVisionProvider` (real SDK adapter), `VisionService` (lazy load lifecycle, prompt composition, status events, error normalization, cancellation). |
 | `packages/sync` | `createSyncEnvelope` (strips local URIs/bytes), `mergeMessages`/`mergeConversation` conflict rules, `SyncOutbox` retry queue, `SupabaseSyncService` wrappers for auth, devices, pairing RPCs, conversation upsert/pull, consent-gated attachment upload, 60-second signed URLs, handoffs, model runs, deletion, polling fallback. |
-| `packages/ui-tokens` | Shared monochrome black-and-white tokens (`--aura-*` dark ink + light paper variants, JS colors for mobile); white accent in dark theme, black accent in light theme, grayscale semantic tones. |
+| `packages/ui-tokens` | Daylights Optics tokens: paper/ink, signal orange (capture), cobalt (answers/local), night variants; `--lp-*` primitives with legacy `--aura-*` semantic aliases, bundled font stacks and JS colors. |
 | `apps/desktop` | Electron main + preload + React renderer. Main owns QVAC inference, local JSON store, token storage, path allowlists, screen capture, and safe actions. |
-| `apps/mobile` | Expo app: onboarding, chats, conversation, devices/handoff inbox, settings; local file store + SecureStore; local QVAC provider; camera/library picking; QR pairing scanner. |
+| `apps/mobile` | Expo app: Daylights viewfinder home, observation-sheet sessions, contact-sheet History, instrument Settings, devices/handoff inbox; local file store + SecureStore; local QVAC provider; bundled Bricolage Grotesque + Instrument Sans via expo-font; camera/library picking; QR pairing scanner. |
 | `supabase` | Migration with tables, RLS, RPCs and private bucket/storage policies; seed note; `delete-account` Edge Function. |
 | `evaluation`, `scripts` | Synthetic cases, real model results, reproducible evaluation runner, Xvfb Electron smoke, image generator. |
 
@@ -133,7 +133,7 @@ unpacked from asar. `electron-updater` is bundled into the main process bundle.
   mounts the local Expo module `modules/aura-screen-orb` (`AuraScreenOrbModule`,
   foreground `AuraScreenOrbService` with `foregroundServiceType="mediaProjection"`,
   canvas `OrbOverlayView`, `ResultOverlayView` bottom answer sheet with
-  drag-down dismissal, notification stop receiver) so a floating monochrome orb
+  drag-down dismissal, notification stop receiver) so a floating Daylights lens
   captures one screen frame on tap and shows the locally computed answer in a
   native overlay over the current app (`services/screen-orb.ts`,
   `hooks/useScreenOrb.ts`, `components/ScreenOrbSheet.tsx`). JS consumes the
@@ -142,7 +142,7 @@ unpacked from asar. `electron-updater` is bundled into the main process bundle.
   `Open in LocalPilot` opens that session. JS loads the native module
   optionally so older OTA binaries keep working (0.3.0 falls back to opening the
   app). See `docs/SCREEN_ORB.md`. All styling comes from
-  `src/theme.ts` (monochrome type ramp, 4-pt spacing, radii, motion, elevation)
+  `src/theme.ts` (Daylights palette/font ramp, 4-pt spacing, radii, motion, elevation)
   and the primitives in `src/components/ui.tsx` (AppText, AppButton, IconButton,
   Group/Row lists, BottomSheet/ConfirmSheet, ProgressBar, ToastStack) with
   Ionicons via `@expo/vector-icons` and safe-area insets via

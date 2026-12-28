@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler, DevSettings, StyleSheet, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
+import { useFonts } from 'expo-font'
+import Bricolage500 from './assets/fonts/BricolageGrotesque_500.ttf'
+import Bricolage600 from './assets/fonts/BricolageGrotesque_600.ttf'
+import Bricolage700 from './assets/fonts/BricolageGrotesque_700.ttf'
+import Bricolage800 from './assets/fonts/BricolageGrotesque_800.ttf'
+import Instrument400 from './assets/fonts/InstrumentSans_400.ttf'
+import Instrument500 from './assets/fonts/InstrumentSans_500.ttf'
+import Instrument600 from './assets/fonts/InstrumentSans_600.ttf'
+import Instrument700 from './assets/fonts/InstrumentSans_700.ttf'
 import { SafeAreaProvider, useSafeAreaInsets } from './src/components/safe-area'
 import type { CapabilityPreset } from '@aura/schemas'
 import { colors, radii, spacing } from './src/theme'
 import { useAuraMobile, type AuraMobileController } from './src/hooks/useAuraMobile'
 import { BottomTabs } from './src/components/bottom-tabs'
 import { Icon } from './src/components/icon'
+import { BrandMark } from './src/components/BrandMark'
 import { AppButton, AppText, ProgressBar, ToastStack } from './src/components/ui'
 import { WelcomeScreen } from './src/screens/WelcomeScreen'
 import { AssistantScreen } from './src/screens/AssistantScreen'
@@ -37,12 +47,14 @@ function BootScreen({ error, onRetry }: { error: string | null; onRetry: () => v
   return (
     <View style={[styles.boot, { paddingTop: insets.top + spacing.xxxl, paddingBottom: insets.bottom + spacing.xxl }]}>
       <View style={styles.bootMark}>
-        <Icon name="aperture-outline" size={28} color={c.accent} />
+        <BrandMark size={74} />
       </View>
-      <AppText variant="heading" style={styles.bootTitle}>
+      <AppText variant="title" style={styles.bootTitle}>
         LocalPilot Vision
       </AppText>
-      <AppText variant="subhead">Local-first visual assistant</AppText>
+      <AppText variant="subheading" style={styles.bootTagline}>
+        See it. Know it. Keep it local.
+      </AppText>
       {error ? (
         <>
           <View style={styles.bootError} accessibilityRole="alert">
@@ -58,6 +70,9 @@ function BootScreen({ error, onRetry }: { error: string | null; onRetry: () => v
           <ProgressBar />
         </View>
       )}
+      <AppText variant="footnote" style={styles.bootNote}>
+        Private visual assistant · On this phone
+      </AppText>
     </View>
   )
 }
@@ -304,7 +319,7 @@ function AppContent() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScreenTransition screenKey={screenKey}>{screen}</ScreenTransition>
       <ScreenOrbSheet visible={orbSheetOpen} orb={orb} onClose={() => setOrbSheetOpen(false)} />
       <ToastStack toasts={aura.toasts} onDismiss={aura.dismissToast} />
@@ -313,6 +328,23 @@ function AppContent() {
 }
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({
+    BricolageGrotesque_500: Bricolage500,
+    BricolageGrotesque_600: Bricolage600,
+    BricolageGrotesque_700: Bricolage700,
+    BricolageGrotesque_800: Bricolage800,
+    InstrumentSans_400: Instrument400,
+    InstrumentSans_500: Instrument500,
+    InstrumentSans_600: Instrument600,
+    InstrumentSans_700: Instrument700
+  })
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View style={styles.fontBoot}>
+        <StatusBar style="dark" />
+      </View>
+    )
+  }
   return (
     <SafeAreaProvider>
       <AppContent />
@@ -325,31 +357,37 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: c.canvas
   },
+  fontBoot: {
+    flex: 1,
+    backgroundColor: c.canvas
+  },
   boot: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xxxl,
-    gap: spacing.sm
+    gap: spacing.sm,
+    backgroundColor: c.canvas
   },
   bootMark: {
-    width: 64,
-    height: 64,
-    borderRadius: radii.xl,
+    width: 116,
+    height: 116,
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.accentMuted,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderAccent,
-    marginBottom: spacing.md
+    backgroundColor: c.paperRaised,
+    borderWidth: 1,
+    borderColor: c.rule,
+    marginBottom: spacing.lg
   },
-  bootTitle: { letterSpacing: 0.2, fontWeight: '700' },
+  bootTitle: { textAlign: 'center' },
+  bootTagline: { color: c.cobalt, textAlign: 'center' },
   bootError: {
     marginTop: spacing.lg,
     padding: spacing.md,
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderAccent,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: c.danger,
     backgroundColor: c.dangerMuted,
     maxWidth: 340,
     flexDirection: 'row',
@@ -358,6 +396,7 @@ const styles = StyleSheet.create({
   },
   bootLoading: {
     marginTop: spacing.xl,
-    width: 140
-  }
+    width: 164
+  },
+  bootNote: { marginTop: spacing.lg, textAlign: 'center' }
 })

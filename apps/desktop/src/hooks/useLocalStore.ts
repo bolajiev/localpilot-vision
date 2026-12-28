@@ -11,7 +11,7 @@ function fallbackStore(): LocalStoreData {
     messages: [],
     attachments: [],
     runs: [],
-    settings: { syncEnabled: false, theme: 'dark', onboarded: false }
+    settings: { syncEnabled: false, theme: 'light', onboarded: false }
   }
 }
 

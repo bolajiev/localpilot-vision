@@ -1,5 +1,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/bricolage-grotesque/opsz.css'
+import '@fontsource-variable/instrument-sans/index.css'
 import '@aura/ui-tokens/theme.css'
 import './styles.css'
 import './shell.css'

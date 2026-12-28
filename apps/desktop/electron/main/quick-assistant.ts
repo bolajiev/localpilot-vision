@@ -97,7 +97,7 @@ export class QuickAssistant {
   private captureCancelled = false
   private scanToken: string | null = null
   private scanHandoffTimer: NodeJS.Timeout | null = null
-  private overlay: QuickOverlayState = createQuickOverlay('dark')
+  private overlay: QuickOverlayState = createQuickOverlay('light')
   private contextThumbnail: string | null = null
   private dragTimer: NodeJS.Timeout | null = null
   private dragState: DragState | null = null

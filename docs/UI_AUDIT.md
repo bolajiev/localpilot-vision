@@ -1,5 +1,8 @@
 # Mobile UI/UX Quality Audit & Redesign
 
+> **Historical note:** this audit describes the previous monochrome design. The current identity is **Daylights Optics** (`docs/DESIGN_SYSTEM.md`, `design/daylights-optics/`): paper/ink, signal orange for capture, cobalt for answers, Bricolage Grotesque + Instrument Sans, viewfinder home, observation sheets, contact-sheet History and Field notes overlay.
+
+
 Scope: the existing Expo / React Native app in `apps/mobile` (all screens,
 components, theme and app shell; ~6,000 source lines before the audit).
 The initial redesign preserved business logic in `useAuraMobile` and

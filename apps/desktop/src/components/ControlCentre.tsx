@@ -9,7 +9,7 @@ import type {
   RunErrorState,
   SafeActionRequest
 } from '../types'
-import { Icon } from './Icons'
+import { ApertureMark, Icon } from './Icons'
 import { Reveal } from './motion'
 import { SessionView, type SessionSyncInfo } from './SessionView'
 
@@ -157,138 +157,146 @@ export function ControlCentre({
       <div className="lp-control">
         <Reveal className="lp-intake">
           <header className="lp-intake-head">
-            <span className="lp-kicker">New capture</span>
+            <p className="lp-eyebrow">New observation</p>
             <h1>Ask about this capture.</h1>
             <p>Add a question, or leave it empty for a clear explanation of what is shown.</p>
           </header>
 
-          {screenError ? (
-            <div className="lp-inline-error" role="alert">
-              <Icon name="alert" size={16} />
-              <span>{screenError}</span>
+          <div className="lp-intake-grid">
+            <div className="lp-intake-evidence">
+              {screenError ? (
+                <div className="lp-inline-error" role="alert">
+                  <Icon name="alert" size={16} />
+                  <span>{screenError}</span>
+                </div>
+              ) : null}
+
+              <div className={`lp-intake-preview${previews.length > 1 ? ' lp-intake-preview-multi' : ''}`}>
+                {previews.map((preview) => (
+                  <figure key={preview.id} className="lp-intake-figure">
+                    <div className="lp-intake-print">
+                      <img
+                        src={preview.dataUrl}
+                        alt={
+                          preview.removable
+                            ? `Image ready to analyze: ${preview.name}`
+                            : `Observed screen context: ${preview.name}`
+                        }
+                        draggable={false}
+                      />
+                      <span className="lp-print-pin" aria-hidden="true" />
+                    </div>
+                    <figcaption>
+                      <span className="lp-intake-name">{preview.name}</span>
+                      <span className="lp-intake-meta">{preview.meta}</span>
+                      {preview.removable ? (
+                        <button
+                          type="button"
+                          className="lp-text-action"
+                          onClick={() => onRemovePending(preview.id)}
+                        >
+                          Remove
+                        </button>
+                      ) : (
+                        <button type="button" className="lp-text-action" onClick={onClearScreenContext}>
+                          Clear
+                        </button>
+                      )}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+
+              {screenContext ? (
+                <p className="lp-intake-context" role="status">
+                  <Icon name="scan" size={14} />
+                  {screenContext.reused ? 'Unchanged · cached context reused' : 'New screen content captured'}
+                  <span>
+                    {screenContext.sourceName} · {screenContext.capture.width}×{screenContext.capture.height}
+                  </span>
+                </p>
+              ) : null}
+
+              {observingScreen ? (
+                <p className="lp-inline-status" role="status">
+                  <span className="spinner spinner-small" aria-hidden="true" />
+                  Observing screen — comparing against the cached frame…
+                </p>
+              ) : null}
             </div>
-          ) : null}
 
-          <div className={`lp-intake-preview${previews.length > 1 ? ' lp-intake-preview-multi' : ''}`}>
-            {previews.map((preview) => (
-              <figure key={preview.id} className="lp-intake-figure">
-                <img
-                  src={preview.dataUrl}
-                  alt={
-                    preview.removable
-                      ? `Image ready to analyze: ${preview.name}`
-                      : `Observed screen context: ${preview.name}`
-                  }
-                  draggable={false}
-                />
-                <figcaption>
-                  <span className="lp-intake-name">{preview.name}</span>
-                  <span className="lp-intake-meta">{preview.meta}</span>
-                  {preview.removable ? (
-                    <button
-                      type="button"
-                      className="lp-text-action"
-                      onClick={() => onRemovePending(preview.id)}
-                    >
-                      Remove
-                    </button>
-                  ) : (
-                    <button type="button" className="lp-text-action" onClick={onClearScreenContext}>
-                      Clear
-                    </button>
-                  )}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-
-          {screenContext ? (
-            <p className="lp-intake-context" role="status">
-              <Icon name="scan" size={14} />
-              {screenContext.reused ? 'Unchanged · cached context reused' : 'New screen content captured'}
-              <span>
-                {screenContext.sourceName} · {screenContext.capture.width}×{screenContext.capture.height}
-              </span>
-            </p>
-          ) : null}
-
-          {observingScreen ? (
-            <p className="lp-inline-status" role="status">
-              <span className="spinner spinner-small" aria-hidden="true" />
-              Observing screen — comparing against the cached frame…
-            </p>
-          ) : null}
-
-          <div className="lp-intake-field">
-            <label htmlFor="intake-question">What do you want to know?</label>
-            <textarea
-              id="intake-question"
-              value={draft.question}
-              onChange={(event) => onQuestionChange(event.target.value)}
-              onPaste={(event) => {
-                const items = event.clipboardData?.items
-                if (!items) return
-                for (const item of items) {
-                  if (item.kind === 'file' && item.type.startsWith('image/')) {
-                    const file = item.getAsFile()
-                    if (!file) continue
-                    event.preventDefault()
-                    const reader = new FileReader()
-                    reader.onload = () => {
-                      if (typeof reader.result === 'string') {
-                        onPasteImage(reader.result, file.name || 'pasted-image.png')
+            <div className="lp-intake-form">
+              <div className="lp-intake-field">
+                <label htmlFor="intake-question">What do you want to know?</label>
+                <textarea
+                  id="intake-question"
+                  value={draft.question}
+                  onChange={(event) => onQuestionChange(event.target.value)}
+                  onPaste={(event) => {
+                    const items = event.clipboardData?.items
+                    if (!items) return
+                    for (const item of items) {
+                      if (item.kind === 'file' && item.type.startsWith('image/')) {
+                        const file = item.getAsFile()
+                        if (!file) continue
+                        event.preventDefault()
+                        const reader = new FileReader()
+                        reader.onload = () => {
+                          if (typeof reader.result === 'string') {
+                            onPasteImage(reader.result, file.name || 'pasted-image.png')
+                          }
+                        }
+                        reader.readAsDataURL(file)
+                        return
                       }
                     }
-                    reader.readAsDataURL(file)
-                    return
-                  }
-                }
-              }}
-              placeholder="Optional — leave empty to explain what is shown."
-              rows={2}
-              maxLength={4000}
-              disabled={observingScreen}
-            />
-          </div>
+                  }}
+                  placeholder="Optional — leave empty to explain what is shown."
+                  rows={4}
+                  maxLength={4000}
+                  disabled={observingScreen}
+                />
+              </div>
 
-          <div className="lp-intake-actions">
-            <div className="lp-intake-tools">
-              <button
-                type="button"
-                className="lp-quiet-btn"
-                onClick={onAttachImage}
-                disabled={draft.images.length >= 4 || observingScreen}
-              >
-                <Icon name="paperclip" size={15} />
-                Attach image
-              </button>
-              <button
-                type="button"
-                className="lp-quiet-btn"
-                onClick={onObserveScreen}
-                disabled={observingScreen}
-              >
-                <Icon name="scan" size={15} />
-                {observingScreen ? 'Observing…' : 'Observe again'}
-              </button>
-              <button type="button" className="lp-quiet-btn" onClick={onChooseWindow} disabled={observingScreen}>
-                <Icon name="layout" size={15} />
-                Change window
-              </button>
-            </div>
-            <div className="lp-intake-submit">
-              <button type="button" className="lp-text-action" onClick={onDiscardIntake} disabled={observingScreen}>
-                Discard
-              </button>
-              <button
-                type="button"
-                className="lp-solid-btn lp-solid-large"
-                onClick={onSend}
-                disabled={observingScreen || Boolean(activeRun)}
-              >
-                <Icon name="aura" size={16} />
-                Analyze capture
-              </button>
+              <div className="lp-intake-tools">
+                <button
+                  type="button"
+                  className="lp-quiet-btn"
+                  onClick={onAttachImage}
+                  disabled={draft.images.length >= 4 || observingScreen}
+                >
+                  <Icon name="paperclip" size={15} />
+                  Attach image
+                </button>
+                <button
+                  type="button"
+                  className="lp-quiet-btn"
+                  onClick={onObserveScreen}
+                  disabled={observingScreen}
+                >
+                  <Icon name="scan" size={15} />
+                  {observingScreen ? 'Observing…' : 'Observe again'}
+                </button>
+                <button type="button" className="lp-quiet-btn" onClick={onChooseWindow} disabled={observingScreen}>
+                  <Icon name="layout" size={15} />
+                  Change window
+                </button>
+              </div>
+
+              <div className="lp-intake-submit">
+                <button type="button" className="lp-text-action" onClick={onDiscardIntake} disabled={observingScreen}>
+                  Discard
+                </button>
+                <button
+                  type="button"
+                  className="lp-scan-button lp-solid-large"
+                  onClick={onSend}
+                  disabled={observingScreen || Boolean(activeRun)}
+                >
+                  <ApertureMark size={20} ring="currentColor" sun="currentColor" arc="transparent" />
+                  Analyze capture
+                </button>
+              </div>
             </div>
           </div>
         </Reveal>
@@ -347,62 +355,90 @@ export function ControlCentre({
   return (
     <div className="lp-control">
       <Reveal className="lp-home">
-        <div className="lp-home-hero">
-          <div className="lp-home-topline">
-            <span className="lp-kicker">LocalPilot Vision</span>
-            <span className="lp-model-state">
-              <span
-                className={`lp-dot ${
-                  status?.phase === 'error'
-                    ? 'lp-dot-error'
-                    : downloading || modelLoading || modelInferring
-                      ? 'lp-dot-pulse'
-                      : vision.ready
-                        ? 'lp-dot-on'
-                        : ''
-                }`}
-                aria-hidden="true"
-              />
-              {vision.ready ? 'Ready locally' : downloading || modelLoading ? 'Preparing model' : 'Local on demand'}
-            </span>
+        <section className="lp-home-hero" aria-label="Assistant home">
+          <div className="lp-home-copy">
+            <p className="lp-tagline">See it. Know it. Keep it local.</p>
+            <h1>What do you see?</h1>
+            <p className="lp-home-lede">
+              Scan your screen for an answer over any app, or bring a window or image here. Everything is
+              explained privately on this computer.
+            </p>
+            <div className="lp-home-signals">
+              <span className="lp-model-state">
+                <span
+                  className={`lp-dot ${
+                    status?.phase === 'error'
+                      ? 'lp-dot-error'
+                      : downloading || modelLoading || modelInferring
+                        ? 'lp-dot-pulse'
+                        : vision.ready
+                          ? 'lp-dot-on'
+                          : ''
+                  }`}
+                  aria-hidden="true"
+                />
+                {vision.ready ? 'Ready locally' : downloading || modelLoading ? 'Preparing model' : 'Local on demand'}
+              </span>
+              <span className="lp-home-seal">
+                <Icon name="lock" size={13} />
+                Kept on this computer
+              </span>
+            </div>
           </div>
-          <h1>What do you see?</h1>
-          <p className="lp-home-lede">
-            Scan your screen for an answer over any app, or bring a window or image here. Everything is
-            explained privately on this computer.
-          </p>
-        </div>
 
-        <div className="lp-scan-stage">
-          <button
-            type="button"
-            className="lp-scan-circle"
-            onClick={onQuickScan}
-            disabled={observingScreen || Boolean(quickState?.scanInFlight)}
-            aria-label="Quick scan my screen"
-          >
-            <Icon name="scan" size={34} />
-          </button>
-          <div className="lp-scan-copy">
-            <strong>Quick scan</strong>
-            <span>
-              Answer pops up over your current app · <kbd>{shortcut}</kbd>
-            </span>
+          <div className="lp-instrument">
+            <div className="lp-instrument-head">
+              <span className="lp-instrument-label">Screen scan</span>
+              <span className="lp-instrument-status">
+                <span className="lp-instrument-led" aria-hidden="true" />
+                Daylights optics
+              </span>
+            </div>
+            <button
+              type="button"
+              className="lp-scan-stage"
+              onClick={onQuickScan}
+              disabled={observingScreen || Boolean(quickState?.scanInFlight)}
+              aria-label="Quick scan my screen"
+            >
+              <span className="lp-viewfinder" aria-hidden="true">
+                <span className="lp-vf-corner lp-vf-tl" />
+                <span className="lp-vf-corner lp-vf-tr" />
+                <span className="lp-vf-corner lp-vf-bl" />
+                <span className="lp-vf-corner lp-vf-br" />
+                <span className="lp-vf-grid" />
+                <span className="lp-vf-ring lp-vf-ring-a" />
+                <span className="lp-vf-ring lp-vf-ring-b" />
+                <span className="lp-vf-iris" />
+                <span className="lp-vf-reticle">
+                  <i />
+                  <i />
+                </span>
+                <span className="lp-vf-note lp-vf-note-top">Aperture open</span>
+                <span className="lp-vf-note lp-vf-note-bottom">Screen → field notes</span>
+              </span>
+              <span className="lp-shutter-bar">
+                <span className="lp-shutter-sun" aria-hidden="true" />
+                <strong>Quick scan</strong>
+                <span className="lp-shutter-hint">Answer pops up over your current app</span>
+                <kbd>{shortcut}</kbd>
+              </span>
+            </button>
           </div>
-        </div>
+        </section>
 
         <div className="lp-home-actions" role="group" aria-label="Bring a capture into LocalPilot Vision">
-          <button type="button" className="lp-quiet-btn" onClick={onObserveScreen} disabled={observingScreen}>
+          <button type="button" className="lp-tool-btn" onClick={onObserveScreen} disabled={observingScreen}>
             <Icon name="eye" size={16} />
-            {observingScreen ? 'Observing…' : 'Observe screen'}
+            <span>{observingScreen ? 'Observing…' : 'Observe screen'}</span>
           </button>
-          <button type="button" className="lp-quiet-btn" onClick={onChooseWindow} disabled={observingScreen}>
+          <button type="button" className="lp-tool-btn" onClick={onChooseWindow} disabled={observingScreen}>
             <Icon name="layout" size={16} />
-            Choose window
+            <span>Choose window</span>
           </button>
-          <button type="button" className="lp-quiet-btn" onClick={onAttachImage} disabled={observingScreen}>
+          <button type="button" className="lp-tool-btn" onClick={onAttachImage} disabled={observingScreen}>
             <Icon name="paperclip" size={16} />
-            Attach image
+            <span>Attach image</span>
           </button>
         </div>
 
@@ -425,11 +461,13 @@ export function ControlCentre({
 
         <div className="lp-home-rows">
           <section className="lp-row" aria-label="Screen orb">
-            <span className="lp-row-icon" aria-hidden="true">
-              <Icon name="scan" size={20} />
-            </span>
-            <div className="lp-row-copy">
+            <div className="lp-row-head">
+              <span className="lp-row-icon" aria-hidden="true">
+                <span className="lp-row-orb" />
+              </span>
               <strong>Screen orb</strong>
+            </div>
+            <div className="lp-row-copy">
               <span>{orbDetail}</span>
             </div>
             <button
@@ -442,14 +480,14 @@ export function ControlCentre({
             </button>
           </section>
 
-          <div className="lp-hairline" />
-
           <section className="lp-row" aria-label="Phone link">
-            <span className="lp-row-icon" aria-hidden="true">
-              <Icon name="phone" size={20} />
-            </span>
-            <div className="lp-row-copy">
+            <div className="lp-row-head">
+              <span className="lp-row-icon" aria-hidden="true">
+                <Icon name="phone" size={18} />
+              </span>
               <strong>Phone link</strong>
+            </div>
+            <div className="lp-row-copy">
               <span>{phoneLink.detail}</span>
             </div>
             <button type="button" className="lp-row-action" onClick={onLinkPhone}>
@@ -457,14 +495,16 @@ export function ControlCentre({
             </button>
           </section>
 
-          <div className="lp-hairline" />
-
           <section className="lp-row" aria-label="Local model">
-            <span className="lp-row-icon" aria-hidden="true">
-              <Icon name="sparkle" size={20} />
-            </span>
-            <div className="lp-row-copy">
+            <div className="lp-row-head">
+              <span className="lp-row-icon" aria-hidden="true">
+                <span className="lp-row-model-mark">
+                  <Icon name="sparkle" size={17} />
+                </span>
+              </span>
               <strong>Local model</strong>
+            </div>
+            <div className="lp-row-copy">
               <span>{modelDetail}</span>
               {downloading && modelState?.progress ? (
                 <div className="lp-progress" aria-label="Model download progress">

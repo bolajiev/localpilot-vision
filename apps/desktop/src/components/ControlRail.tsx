@@ -1,7 +1,7 @@
 import type { VisionStatusPayload } from '../../electron/shared/ipc'
 import type { SaveState } from '../hooks/useLocalStore'
 import type { AppView } from '../types'
-import { Icon } from './Icons'
+import { ApertureMark, Icon } from './Icons'
 
 interface ControlRailProps {
   view: AppView
@@ -69,21 +69,20 @@ export function ControlRail({
   return (
     <aside className="lp-rail" aria-label="LocalPilot Vision navigation">
       <button type="button" className="lp-rail-brand" onClick={onNewCapture} title="LocalPilot Vision home">
-        <span className="lp-rail-mark" aria-hidden="true">
-          <Icon name="scan" size={18} />
-        </span>
+        <ApertureMark size={38} />
         <span className="lp-rail-brand-copy">
-          <strong>LocalPilot</strong>
-          <small>Vision desktop</small>
+          <strong>LocalPilot Vision</strong>
+          <small>Private visual instrument</small>
         </span>
       </button>
 
-      <button type="button" className="lp-rail-new" onClick={onNewCapture}>
-        <Icon name="plus" size={15} />
+      <button type="button" className="lp-rail-new" onClick={onNewCapture} aria-label="New capture">
+        <span className="lp-rail-new-sun" aria-hidden="true" />
         <span>New capture</span>
         <kbd>Ctrl N</kbd>
       </button>
 
+      <p className="lp-rail-label">Workspace</p>
       <nav className="lp-rail-nav" aria-label="Primary workspace">
         {navItems.map((item) => {
           const active = view === item.view
@@ -95,6 +94,7 @@ export function ControlRail({
               aria-current={active ? 'page' : undefined}
               onClick={() => onSelectView(item.view)}
             >
+              <span className="lp-rail-nav-mark" aria-hidden="true" />
               <Icon name={item.icon} size={17} />
               <span>{item.label}</span>
             </button>
@@ -104,18 +104,20 @@ export function ControlRail({
 
       <div className="lp-rail-spacer" />
 
+      <p className="lp-rail-label">Connections</p>
       <nav className="lp-rail-utility" aria-label="Devices and settings">
-        <button type="button" className="lp-rail-row" onClick={onLinkPhone} title="Link your phone or open devices">
+        <button type="button" className="lp-rail-row" onClick={onLinkPhone} title="Link your phone or open devices" aria-label="Phone link">
           <Icon name="link" size={16} />
           <span className="lp-rail-row-copy">
             <strong>Phone link</strong>
             <small>{linkShort}</small>
           </span>
         </button>
-        <button type="button" className="lp-rail-row" onClick={onOpenInbox}>
+        <button type="button" className="lp-rail-row" onClick={onOpenInbox} aria-label="Handoff inbox">
           <Icon name="inbox" size={16} />
           <span className="lp-rail-row-copy">
             <strong>Handoff inbox</strong>
+            <small>From your phone</small>
           </span>
           {handoffCount > 0 ? (
             <span className="lp-count" aria-label={`${handoffCount} waiting`}>
@@ -123,10 +125,11 @@ export function ControlRail({
             </span>
           ) : null}
         </button>
-        <button type="button" className="lp-rail-row" onClick={onOpenSettings}>
+        <button type="button" className="lp-rail-row" onClick={onOpenSettings} aria-label="Settings">
           <Icon name="settings" size={16} />
           <span className="lp-rail-row-copy">
             <strong>Settings</strong>
+            <small>Model, sync, storage</small>
           </span>
           {saveState === 'saving' ? <span className="lp-save-dot" title="Saving locally" /> : null}
           {saveState === 'error' ? (
@@ -136,6 +139,15 @@ export function ControlRail({
       </nav>
 
       <div className="lp-rail-foot">
+        <div className="lp-rail-seal">
+          <span className="lp-seal-stamp" aria-hidden="true">
+            <ApertureMark size={26} />
+          </span>
+          <span className="lp-rail-row-copy">
+            <strong>Kept on this device</strong>
+            <small>{saveState === 'error' ? 'Local save failed' : saveState === 'saving' ? 'Saving locally…' : 'Saved locally'}</small>
+          </span>
+        </div>
         <div className="lp-rail-model">
           <span className={`lp-dot ${modelTone}`} aria-hidden="true" />
           <span className="lp-rail-row-copy">

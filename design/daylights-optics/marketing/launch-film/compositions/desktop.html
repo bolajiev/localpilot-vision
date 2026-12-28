@@ -1,0 +1,68 @@
+<template>
+  <style>
+    @font-face { font-family: 'Bricolage Grotesque'; src: url('assets/fonts/BricolageGrotesque-Variable.ttf') format('truetype'); font-weight: 200 800; font-display: block; }
+    @font-face { font-family: 'Instrument Sans'; src: url('assets/fonts/InstrumentSans-Variable.ttf') format('truetype'); font-weight: 400 700; font-display: block; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #f7f7f2; color: #0c0d0f; font-family: 'Instrument Sans', sans-serif; }
+    .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(12,13,15,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(12,13,15,.04) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: radial-gradient(circle at 75% 55%, #000, transparent 78%); mask-image: radial-gradient(circle at 75% 55%, #000, transparent 78%); }
+    .glow { position: absolute; right: -120px; bottom: -280px; width: 820px; height: 820px; border-radius: 50%; background: radial-gradient(circle, rgba(36,71,245,.10), transparent 68%); }
+    .copy { position: absolute; left: 112px; top: 106px; width: 590px; z-index: 4; }
+    .kicker { display: inline-flex; align-items: center; gap: 12px; margin: 0 0 22px; font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #2447f5; }
+    .kicker i { width: 14px; height: 14px; border-radius: 50%; background: #ff4d00; }
+    .mask { overflow: hidden; height: 106px; margin-bottom: 2px; }
+    h1 { margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 108px; font-weight: 700; line-height: 0.93; letter-spacing: -0.058em; white-space: nowrap; }
+    h1 .blue { color: #2447f5; }
+    .sub { margin: 30px 0 0 4px; max-width: 540px; font-size: 33px; line-height: 1.4; color: #5b5e62; }
+    .kbd-row { display: flex; align-items: center; gap: 14px; margin: 36px 0 0 4px; }
+    .kbd { display: inline-flex; align-items: center; gap: 7px; padding: 11px 16px; border: 1.5px solid #0c0d0f; border-radius: 11px; background: #fffefa; box-shadow: 3px 3px 0 #d5d6cd; font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+    .kbd small { font-family: 'Instrument Sans', sans-serif; font-size: 28px; font-weight: 500; color: #5b5e62; }
+    .seal { display: inline-flex; align-items: center; gap: 12px; margin: 34px 0 0 4px; padding: 11px 16px 11px 12px; border: 1.5px solid #a6a99f; border-radius: 12px; background: #fffefa; box-shadow: 3px 3px 0 #d5d6cd; font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 700; }
+    .seal i { width: 11px; height: 11px; border-radius: 50%; background: #2447f5; box-shadow: 0 0 0 5px rgba(36,71,245,.14); }
+    .win { position: absolute; left: 654px; top: 146px; width: 1190px; height: 800px; z-index: 2; }
+    .win-frame { position: absolute; inset: 0; border: 2px solid #0c0d0f; border-radius: 21px; overflow: hidden; background: #f7f7f2; box-shadow: 0 36px 60px rgba(12,13,15,.22), 9px 9px 0 rgba(12,13,15,.1); }
+    .win-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .focus-ring { position: absolute; left: 783px; top: 101px; width: 388px; height: 315px; border: 4px solid #ff4d00; border-radius: 25px; box-shadow: 0 0 0 7px rgba(255,77,0,.18), 0 0 32px rgba(255,77,0,.28); z-index: 3; }
+    .ripple { position: absolute; left: 966px; top: 382px; width: 72px; height: 72px; margin: -36px 0 0 -36px; border: 5px solid #ff4d00; border-radius: 50%; z-index: 4; }
+    .ripple.b { margin: -50px 0 0 -50px; width: 100px; height: 100px; }
+    .caption { position: absolute; left: 990px; top: 792px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 14px 19px; border: 1.5px solid #0c0d0f; border-radius: 13px; background: #fffefa; box-shadow: 4px 4px 0 #d5d6cd; font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+    .caption i { width: 11px; height: 11px; border-radius: 50%; background: #ff4d00; }
+  </style>
+  <div id="root" data-composition-id="scene-desktop" data-width="1920" data-height="1080">
+    <div class="glow" data-layout-ignore data-layout-allow-overflow></div>
+    <div class="grid"></div>
+    <div class="copy">
+      <p id="dk-kicker" class="kicker"><i></i>Desktop</p>
+      <div class="mask"><h1 id="dk-l1">Your screen,</h1></div>
+      <div class="mask"><h1 id="dk-l2"><span class="blue">explained.</span></h1></div>
+      <p id="dk-sub" class="sub">Click Quick scan. Field notes open over your app.</p>
+      <div id="dk-keys" class="kbd-row"><span class="kbd">Quick scan <small>anywhere</small></span></div>
+      <div id="dk-seal" class="seal"><i></i>Kept on this computer</div>
+    </div>
+    <div id="dk-win" class="win">
+      <div class="win-frame"><img src="assets/img/desktop-home.png" alt="LocalPilot Vision desktop Assistant home"></div>
+      <div id="dk-ring" class="focus-ring"></div>
+      <div id="dk-rip1" class="ripple"></div>
+      <div id="dk-rip2" class="ripple b"></div>
+    </div>
+    <div id="dk-cap" class="caption"><i></i>Quick scan <span style="font-weight:500;color:#5b5e62">one click, over any app</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo('#dk-kicker', { opacity: 0, x: -22 }, { opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' }, 0);
+    tl.fromTo('#dk-l1', { yPercent: 114 }, { yPercent: 0, duration: 0.58, ease: 'power4.out' }, 0);
+    tl.fromTo('#dk-l2', { yPercent: 114 }, { yPercent: 0, duration: 0.58, ease: 'power4.out' }, 0.08);
+    tl.fromTo('#dk-sub', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 0.3);
+    tl.fromTo('#dk-keys', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.54);
+    tl.fromTo('#dk-seal', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.68);
+    tl.fromTo('#dk-win', { opacity: 0, y: 80, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.78, ease: 'power4.out' }, 0);
+    tl.to('#dk-win', { scale: 1.025, duration: 3.3, ease: 'sine.inOut' }, 0.8);
+    tl.fromTo('#dk-ring', { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.42, ease: 'back.out(1.8)' }, 1.14);
+    tl.to('#dk-ring', { opacity: 0.72, scale: 1.018, duration: 0.56, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 1.62);
+    tl.fromTo('#dk-rip1', { opacity: 0, scale: 0.35 }, { opacity: 1, scale: 0.6, duration: 0.16, ease: 'power2.out' }, 1.56);
+    tl.to('#dk-rip1', { opacity: 0, scale: 1.7, duration: 0.42, ease: 'power2.out' }, 1.72);
+    tl.fromTo('#dk-rip2', { opacity: 0, scale: 0.25 }, { opacity: 1, scale: 0.45, duration: 0.14, ease: 'power2.out' }, 1.64);
+    tl.to('#dk-rip2', { opacity: 0, scale: 1.8, duration: 0.52, ease: 'power2.out' }, 1.78);
+    tl.fromTo('#dk-cap', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.44, ease: 'power3.out' }, 1.54);
+    window.__timelines['scene-desktop'] = tl;
+  </script>
+</template>

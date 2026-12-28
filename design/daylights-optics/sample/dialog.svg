@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="desk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2433"/><stop offset="1" stop-color="#0e131d"/></linearGradient>
+    <filter id="winShadow"><feDropShadow dx="0" dy="22" stdDeviation="20" flood-color="#000" flood-opacity=".5"/></filter>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f5ef"/><stop offset="1" stop-color="#e9e9e2"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#desk)"/>
+  <circle cx="90" cy="520" r="240" fill="#2c3d58" opacity=".36"/>
+  <g filter="url(#winShadow)">
+    <rect x="64" y="52" width="672" height="496" rx="16" fill="url(#screen)"/>
+    <rect x="64" y="52" width="672" height="48" rx="16" fill="#dfe0d8"/>
+    <circle cx="94" cy="76" r="6" fill="#ff5f57"/><circle cx="116" cy="76" r="6" fill="#febc2e"/><circle cx="138" cy="76" r="6" fill="#28c840"/>
+    <rect x="292" y="64" width="216" height="24" rx="7" fill="#f7f7f2"/>
+    <text x="400" y="81" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#5b5e62">northwind.cloud / files</text>
+    <rect x="64" y="100" width="150" height="448" fill="#ecece5"/>
+    <rect x="86" y="128" width="92" height="10" rx="5" fill="#b9bbb2"/>
+    <rect x="86" y="158" width="70" height="8" rx="4" fill="#c8cac1"/>
+    <rect x="86" y="184" width="84" height="8" rx="4" fill="#c8cac1"/>
+    <rect x="86" y="210" width="64" height="8" rx="4" fill="#c8cac1"/>
+    <rect x="86" y="236" width="78" height="8" rx="4" fill="#c8cac1"/>
+    <rect x="242" y="138" width="260" height="16" rx="4" fill="#363b40"/>
+    <rect x="242" y="176" width="420" height="9" rx="4" fill="#c5c7bf"/>
+    <rect x="242" y="198" width="386" height="9" rx="4" fill="#c5c7bf"/>
+    <rect x="242" y="220" width="402" height="9" rx="4" fill="#c5c7bf"/>
+    <rect x="242" y="262" width="180" height="110" rx="9" fill="#dde3f8"/>
+    <rect x="242" y="400" width="410" height="9" rx="4" fill="#c5c7bf"/>
+    <rect x="242" y="422" width="350" height="9" rx="4" fill="#c5c7bf"/>
+    <rect x="204" y="214" width="420" height="220" rx="16" fill="#fffefa" stroke="#0c0d0f" stroke-width="2"/>
+    <circle cx="246" cy="258" r="17" fill="#ffe2d6"/>
+    <path d="M246 248v12M246 268v2" stroke="#d33f0b" stroke-width="4" stroke-linecap="round"/>
+    <text x="278" y="264" font-family="Arial, sans-serif" font-weight="700" font-size="21" fill="#0c0d0f">Sync interrupted</text>
+    <text x="236" y="300" font-family="Arial, sans-serif" font-size="14" fill="#4d5156">Your edits are safe on this computer.</text>
+    <text x="236" y="322" font-family="Arial, sans-serif" font-size="14" fill="#4d5156">Sign in again to keep syncing this folder.</text>
+    <rect x="360" y="364" width="104" height="40" rx="9" fill="#fffefa" stroke="#a6a99f"/>
+    <text x="412" y="389" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#0c0d0f">Later</text>
+    <rect x="476" y="364" width="118" height="40" rx="9" fill="#2447f5"/>
+    <text x="535" y="389" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#f7f7f2">Sign in again</text>
+  </g>
+</svg>

@@ -95,7 +95,8 @@ async function main() {
     orb: join(OUT_DIR, 'desktop-orb.png'),
     popup: join(OUT_DIR, 'desktop-popup.png'),
     settings: join(OUT_DIR, 'desktop-settings.png'),
-    light: join(OUT_DIR, 'desktop-light.png')
+    light: join(OUT_DIR, 'desktop-light.png'),
+    night: join(OUT_DIR, 'desktop-night.png')
   }
   const checks = []
   const consoleErrors = []
@@ -629,7 +630,7 @@ async function main() {
       const answer = page.getByRole('article', { name: 'LocalPilot Vision answer' })
       await answer.waitFor({ timeout: 5000 })
       assert.equal(await page.getByRole('heading', { name: 'Review desktop status panel' }).isVisible(), true)
-      assert.equal(await page.getByText('Instruction', { exact: true }).isVisible(), true)
+      assert.equal(await page.getByText('You asked', { exact: true }).isVisible(), true)
       assert.equal(await page.getByRole('button', { name: /Follow up on this capture/i }).isVisible(), true)
       assert.equal(await page.getByRole('textbox').count(), 0)
       assert.equal(await page.getByRole('button', { name: /^(Understand|Read|Work)$/ }).count(), 0)
@@ -670,9 +671,43 @@ async function main() {
       return { dialogClosedWithEscape: true }
     })
 
-    await check('light theme switches to the monochrome paper palette and syncs the popup theme', async () => {
+    await check('Daylights opens in light paper, switches to Night Optics and back, and syncs the popup theme', async () => {
+      const initialTheme = await page.evaluate(() => document.documentElement.dataset.theme)
+      assert.equal(initialTheme, 'light')
       await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
       let dialog = page.getByRole('dialog')
+      await dialog.waitFor({ timeout: 5000 })
+      await dialog.getByRole('button', { name: 'General', exact: true }).click()
+      await dialog.getByRole('button', { name: /^Dark$/i }).click()
+      const nightPalette = await page.evaluate(() => {
+        const style = getComputedStyle(document.documentElement)
+        return {
+          theme: document.documentElement.dataset.theme,
+          canvas: style.getPropertyValue('--aura-canvas').trim(),
+          accent: style.getPropertyValue('--aura-accent').trim(),
+          text: style.getPropertyValue('--aura-text').trim()
+        }
+      })
+      assert.equal(nightPalette.theme, 'dark')
+      assert.equal(nightPalette.canvas, '#0c0d0f')
+      assert.equal(nightPalette.accent, '#ff5a14')
+      assert.equal(nightPalette.text, '#f7f7f2')
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'detached', timeout: 5000 })
+      const nightOverlay = await waitFor(
+        async () => {
+          const overlay = await page.evaluate(() => window.aura.quick.getOverlay())
+          return overlay.theme === 'dark' ? overlay.theme : null
+        },
+        3000,
+        'popup theme synced to Night Optics'
+      )
+      await page.waitForTimeout(250)
+      await page.screenshot({ path: screenshots.night })
+      console.log(`  screenshot ${screenshots.night}`)
+
+      await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
+      dialog = page.getByRole('dialog')
       await dialog.waitFor({ timeout: 5000 })
       await dialog.getByRole('button', { name: 'General', exact: true }).click()
       await dialog.getByRole('button', { name: /^Light$/i }).click()
@@ -686,9 +721,9 @@ async function main() {
         }
       })
       assert.equal(lightPalette.theme, 'light')
-      assert.equal(lightPalette.canvas, '#f6f6f3')
-      assert.equal(lightPalette.accent, '#0d0d0d')
-      assert.equal(lightPalette.text, '#0b0b0b')
+      assert.equal(lightPalette.canvas, '#f7f7f2')
+      assert.equal(lightPalette.accent, '#ff4d00')
+      assert.equal(lightPalette.text, '#0c0d0f')
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'detached', timeout: 5000 })
       await page.waitForTimeout(300)
@@ -700,23 +735,9 @@ async function main() {
           return overlay.theme === 'light' ? overlay.theme : null
         },
         3000,
-        'popup theme synced to light'
+        'popup theme synced to Daylight'
       )
-      await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
-      dialog = page.getByRole('dialog')
-      await dialog.waitFor({ timeout: 5000 })
-      await dialog.getByRole('button', { name: 'General', exact: true }).click()
-      await dialog.getByRole('button', { name: /^Dark$/i }).click()
-      const restoredTheme = await page.evaluate(() => document.documentElement.dataset.theme)
-      assert.equal(restoredTheme, 'dark')
-      await page.keyboard.press('Escape')
-      await dialog.waitFor({ state: 'detached', timeout: 5000 })
-      await waitFor(
-        async () => (await page.evaluate(() => window.aura.quick.getOverlay())).theme === 'dark',
-        3000,
-        'popup theme restored to dark'
-      )
-      return { lightPalette, overlayTheme, restoredTheme }
+      return { initialTheme, nightPalette, nightOverlay, lightPalette, overlayTheme }
     })
 
     await check('closing the main window hides to tray and brings the floating orb back', async () => {

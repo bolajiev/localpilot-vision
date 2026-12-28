@@ -14,6 +14,7 @@ claim tests or device checks that did not run.
 | `npm run test` | **pass — 17 files, 130/130 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb/motion, desktop quick orb/popup suite, open-assistant flows and screen-diff suite |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
+| Daylights Optics source pass | **pass** | `npm run lint`; `npm run typecheck`; 17 test files / 130 tests; desktop Vite+esbuild build; `expo export --platform android` (9 assets incl. 8 bundled font TTFs); Electron Xvfb smoke 19/19; launch film rendered 24.8 s / 744 frames / 10.8 MB (silent) |
 | `npm run smoke:desktop` | **pass — 19/19 checks** | Electron 39.8.10 built app under Xvfb; quick-scan Assistant, screen-observation cache, floating orb window + shortcut/tray, real orb click → popup error state → Escape collapse, cancelled scan cleanup, history, open result, link modal, settings, themes, close-to-tray; report + screenshots |
 | `npm run evaluate` | **pass (exit 0)** | Real QVAC VisionPsy2-850M CPU inference, 3 cases, 12 m 12 s |
 | `npm run evaluate -- --dry-run` | **pass** | Prints resolved model paths/settings/prompts, no inference |
@@ -98,11 +99,11 @@ Result: **19/19 checks passed** (`evaluation/outputs/desktop-smoke.json`):
 10. **Orb → screen chat → Escape:** clicking the real orb with an injected capture failure opens the 436px always-on-top screen chat (`surface=popup`) with real `Could not finish` error text; it does not take focus (`BrowserWindow.getFocusedWindow()` is not the chat); Escape collapses it, the orb returns, and no session/message is saved.
 11. **Quick capture cancelled during hidden capture:** `quick.scan()` then `quick.collapse()` during the hidden delay aborts before popup/capture, restores the orb, leaves the model unloaded and saves zero conversations/messages/attachments.
 12. **Local store + History:** a persisted conversation/message pair reloads, History lists the session, and opening it renders the LocalPilot Vision answer article and stores in `aura-store.json`.
-13. **Open result:** Assistant shows the session title, `Instruction`, answer actions and on-demand `Follow up on this capture` with zero permanent textboxes and zero preset tag buttons.
+13. **Open result:** Assistant shows the session title, `You asked`, the assistant observation sheet, answer actions and on-demand `Follow up on this capture` with zero permanent textboxes and zero preset tag buttons.
 14. **Link phone:** opens the Devices & pairing dialog; Escape closes it.
 15. **New capture** returns to the Assistant home (`What do you see?`).
 16. Settings → Local AI shows `VisionPsy2-850M`, `Local GGUF files`, runtime `@qvac/sdk@0.27.0`, and model cache diagnostics; Escape closes dialog.
-17. Light/dark theme switches the monochrome paper palette (`#f6f6f3` / `#0d0d0d` / `#0b0b0b`) and mirrors `theme` to the popup overlay state.
+17. Daylights Optics opens in light paper (`#f7f7f2` / `#ff4d00` / `#0c0d0f`), switches to Night Optics (`#0c0d0f` / `#ff5a14` / `#f7f7f2`), returns to Daylight and mirrors `theme` to the popup overlay state on each change.
 18. Closing the main window hides it to the tray and shows the floating orb again while the app stays alive.
 19. Zero uncaught page errors and zero console errors across all three windows.
 
@@ -110,11 +111,21 @@ Environment captured: Electron 39.8.10, Chromium 142.0.7444.265, Electron Node
 22.22.1, Xvfb display `:99`.
 
 Screenshots (real app under Xvfb): `evaluation/outputs/desktop-control.png`
-(open Assistant home), `desktop-result.png` (open session result),
-`desktop-history.png` (History + selected session), `desktop-orb.png`
-(floating 64×64 orb), `desktop-popup.png` (floating popup real error state),
-`desktop-settings.png` (model diagnostics), `desktop-light.png` (light paper
-theme).
+(Daylights Assistant home), `desktop-result.png` (observation sheet),
+`desktop-history.png` (contact sheet + selected session), `desktop-intake.png`
+(framed capture intake), `desktop-activity.png`, `desktop-history-empty.png`,
+`desktop-orb.png` (64×64 Daylight lens), `desktop-popup.png` (field notes real
+error state), `desktop-settings.png` (model diagnostics),
+`desktop-night.png` (Night Optics) and `desktop-light.png` (Daylight after
+switching back). The marketing copies live in
+`design/daylights-optics/marketing/desktop/`.
+
+Additional Daylights verification: `docs/DESIGN_SYSTEM.md`; design boards and
+editable sources in `design/daylights-optics/`; `tests/mobile-design-system.test.ts`
+enforces one token entry point and no hardcoded hex/font sizes outside it;
+`apps/desktop/index.html` CSP allows the bundled `font-src 'self' data:` fonts;
+Bricolage Grotesque + Instrument Sans licences are in
+`design/daylights-optics/fonts/` and `apps/mobile/assets/fonts/`.
 
 Notes: the smoke does not load or run the model (that would add minutes and is
 covered by the evaluation runner). Popup loading/streaming/complete actions and

@@ -5,6 +5,7 @@ import type { Attachment, Message } from '@aura/schemas'
 import { colors, radii, spacing, textStyles } from '../theme'
 import { formatClock } from '../lib/format'
 import { Icon, type IconName } from './icon'
+import { BrandMark } from './BrandMark'
 import { AppButton, AppText, IconButton } from './ui'
 
 const c = colors
@@ -26,8 +27,8 @@ function QuietAction({
       onPress={onPress}
       style={({ pressed }) => [styles.quietAction, pressed && { opacity: 0.55 }]}
     >
-      <Icon name={icon} size={16} color={c.textMuted} />
-      <AppText variant="calloutStrong" tone="secondary">
+      <Icon name={icon} size={16} color={c.cobalt} />
+      <AppText variant="calloutStrong" style={{ color: c.cobalt }}>
         {label}
       </AppText>
     </Pressable>
@@ -111,7 +112,13 @@ export function MessageBubble({
     return (
       <View style={styles.instruction}>
         {attachmentBlock}
-        <AppText variant="callout" selectable style={styles.question}>
+        <View style={styles.questionHead}>
+          <AppText variant="caption" style={{ color: c.cobalt }}>
+            You asked
+          </AppText>
+          <AppText variant="footnote">{formatClock(message.createdAt)}</AppText>
+        </View>
+        <AppText variant="subheading" selectable style={styles.question}>
           {message.content}
         </AppText>
       </View>
@@ -120,68 +127,84 @@ export function MessageBubble({
 
   return (
     <View style={styles.result}>
-      {editing ? (
-        <View style={{ gap: spacing.sm }}>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            multiline
-            autoFocus
-            style={styles.editInput}
-            selectionColor={c.accent}
-            placeholderTextColor={c.textFaint}
-            accessibilityLabel="Edit result"
-          />
-          <AppText variant="footnote">Saved on this phone. The original result is kept.</AppText>
-          <View style={styles.editActions}>
-            <AppButton
-              label="Cancel"
-              variant="ghost"
-              size="sm"
-              onPress={() => {
-                setDraft(message.content)
-                setEditing(false)
-              }}
-            />
-            <AppButton label="Save" size="sm" onPress={saveEdit} disabled={!draft.trim()} />
-          </View>
+      <View style={styles.resultHead}>
+        <BrandMark size={26} />
+        <AppText variant="calloutStrong">LocalPilot Vision</AppText>
+        <View style={styles.localSeal}>
+          <Icon name="lock-closed-outline" size={11} color={c.cobalt} />
+          <AppText variant="badge" style={{ color: c.cobalt }}>
+            Kept local
+          </AppText>
         </View>
-      ) : (
-        <AppText variant="answer" selectable>
-          {message.content}
+        <AppText variant="footnote" style={styles.resultTime}>
+          {formatClock(message.createdAt)}
         </AppText>
-      )}
+      </View>
 
-      {hasDistinctOriginal ? (
-        <View style={styles.originalWrap}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={showOriginal ? 'Hide original result' : 'Show original result'}
-            hitSlop={8}
-            onPress={() => setShowOriginal((value) => !value)}
-            style={({ pressed }) => [styles.originalToggle, pressed && { opacity: 0.6 }]}
-          >
-            <AppText variant="footnote" tone="secondary">
-              {showOriginal ? 'Hide original' : 'Show original'}
-            </AppText>
-            <Icon
-              name={showOriginal ? 'chevron-up-outline' : 'chevron-down-outline'}
-              size={14}
-              color={c.textMuted}
+      <View style={styles.answerSheet}>
+        {editing ? (
+          <View style={{ gap: spacing.sm }}>
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              multiline
+              autoFocus
+              style={styles.editInput}
+              selectionColor={c.cobalt}
+              placeholderTextColor={c.textFaint}
+              accessibilityLabel="Edit result"
             />
-          </Pressable>
-          {showOriginal ? (
-            <View style={styles.originalBlock}>
-              <AppText variant="footnote" style={styles.originalLabel}>
-                Original
-              </AppText>
-              <AppText variant="callout" selectable>
-                {original}
-              </AppText>
+            <AppText variant="footnote">Saved on this phone. The original result is kept.</AppText>
+            <View style={styles.editActions}>
+              <AppButton
+                label="Cancel"
+                variant="ghost"
+                size="sm"
+                onPress={() => {
+                  setDraft(message.content)
+                  setEditing(false)
+                }}
+              />
+              <AppButton label="Save" variant="answer" size="sm" onPress={saveEdit} disabled={!draft.trim()} />
             </View>
-          ) : null}
-        </View>
-      ) : null}
+          </View>
+        ) : (
+          <AppText variant="answer" selectable>
+            {message.content}
+          </AppText>
+        )}
+
+        {hasDistinctOriginal ? (
+          <View style={styles.originalWrap}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={showOriginal ? 'Hide original result' : 'Show original result'}
+              hitSlop={8}
+              onPress={() => setShowOriginal((value) => !value)}
+              style={({ pressed }) => [styles.originalToggle, pressed && { opacity: 0.6 }]}
+            >
+              <AppText variant="footnote" tone="secondary">
+                {showOriginal ? 'Hide original' : 'Show original'}
+              </AppText>
+              <Icon
+                name={showOriginal ? 'chevron-up-outline' : 'chevron-down-outline'}
+                size={14}
+                color={c.textMuted}
+              />
+            </Pressable>
+            {showOriginal ? (
+              <View style={styles.originalBlock}>
+                <AppText variant="caption" tone="secondary">
+                  Original
+                </AppText>
+                <AppText variant="callout" selectable>
+                  {original}
+                </AppText>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
 
       {!editing ? (
         <View style={styles.footer}>
@@ -191,7 +214,7 @@ export function MessageBubble({
             <QuietAction icon="create-outline" label="Edit" onPress={startEdit} />
           </View>
           <AppText variant="footnote" tone="tertiary">
-            {wasEdited ? 'Edited · original kept' : formatClock(message.createdAt)}
+            {wasEdited ? 'Edited · original kept' : 'Answered on this phone'}
           </AppText>
         </View>
       ) : null}
@@ -218,31 +241,39 @@ export function AttachmentCard({
   if (hasLocal) {
     return (
       <View style={styles.attachmentImageWrap}>
-        <Image
-          source={{ uri: attachment.localUri }}
-          style={styles.attachmentImage}
-          resizeMode="cover"
-          accessibilityLabel={`Evidence photo ${attachment.filename}`}
-        />
-        {signedIn && !attachment.sharedAcrossDevices ? (
-          <IconButton
-            icon="share-outline"
-            accessibilityLabel={`Share photo ${attachment.filename}`}
-            variant="surface"
-            size={36}
-            iconSize={17}
-            loading={sharing}
-            tint={c.text}
-            onPress={onShare}
-            style={styles.attachmentAction}
+        <View style={styles.attachmentPrint}>
+          <Image
+            source={{ uri: attachment.localUri }}
+            style={styles.attachmentImage}
+            resizeMode="cover"
+            accessibilityLabel={`Evidence photo ${attachment.filename}`}
           />
-        ) : null}
+          <View style={styles.attachmentPin} />
+          {signedIn && !attachment.sharedAcrossDevices ? (
+            <IconButton
+              icon="share-outline"
+              accessibilityLabel={`Share photo ${attachment.filename}`}
+              variant="surface"
+              size={36}
+              iconSize={17}
+              loading={sharing}
+              tint={c.ink}
+              onPress={onShare}
+              style={styles.attachmentAction}
+            />
+          ) : null}
+        </View>
+        <View style={styles.attachmentCaption}>
+          <AppText variant="footnote" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>
+            Evidence · {attachment.filename}
+          </AppText>
+        </View>
       </View>
     )
   }
   return (
     <View style={styles.attachmentPlaceholder}>
-      <Icon name="cloud-download-outline" size={22} color={c.textMuted} />
+      <Icon name="cloud-download-outline" size={22} color={c.cobalt} />
       <View style={{ flex: 1, gap: spacing.xs }}>
         <AppText variant="calloutStrong">Photo on another device</AppText>
         {attachment.sharedAcrossDevices ? (
@@ -265,41 +296,77 @@ export function AttachmentCard({
 
 const styles = StyleSheet.create({
   instruction: {
-    gap: spacing.md
+    gap: spacing.sm
+  },
+  questionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginTop: spacing.xs
   },
   question: {
-    paddingHorizontal: spacing.xs
+    paddingLeft: spacing.md,
+    borderLeftWidth: 2,
+    borderLeftColor: c.orange,
+    lineHeight: 25
   },
   result: {
     gap: spacing.md
   },
-  footer: {
+  resultHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: spacing.sm
+  },
+  localSeal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs + 2,
+    paddingVertical: 2,
+    borderRadius: radii.xs + 1,
+    borderWidth: 1,
+    borderColor: c.cobalt,
+    backgroundColor: c.cobaltWash
+  },
+  resultTime: {
+    marginLeft: 'auto'
+  },
+  answerSheet: {
     gap: spacing.md,
-    paddingHorizontal: spacing.xs
+    paddingLeft: spacing.md,
+    borderLeftWidth: 2,
+    borderLeftColor: c.cobalt
+  },
+  footer: {
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: c.rule
   },
   actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
-    marginLeft: -spacing.sm
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    marginLeft: -spacing.xs
   },
   quietAction: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
     paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm
+    paddingHorizontal: spacing.xs
   },
   editInput: {
-    minHeight: 120,
+    minHeight: 124,
     maxHeight: 260,
-    borderRadius: radii.md,
+    borderRadius: radii.sm + 2,
     borderWidth: 1,
-    borderColor: c.borderSubtle,
-    backgroundColor: c.surface,
+    borderColor: c.ink,
+    backgroundColor: c.paperRaised,
     color: c.text,
     padding: spacing.md,
     fontSize: textStyles.body.fontSize,
@@ -307,7 +374,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top'
   },
   editActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
-  originalWrap: { gap: spacing.xs, paddingHorizontal: spacing.xs },
+  originalWrap: { gap: spacing.xs },
   originalToggle: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -316,27 +383,50 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs
   },
   originalBlock: {
-    borderLeftWidth: 1,
-    borderLeftColor: c.borderStrong,
+    borderLeftWidth: 2,
+    borderLeftColor: c.ruleStrong,
     paddingLeft: spacing.md,
     gap: spacing.xs
   },
-  originalLabel: { letterSpacing: 0.7, textTransform: 'uppercase' },
   attachmentImageWrap: {
-    width: '100%',
-    borderRadius: radii.lg,
-    overflow: 'hidden',
-    backgroundColor: c.surfaceSunken
+    gap: spacing.xs
   },
-  attachmentImage: { width: '100%', height: 230 },
-  attachmentAction: { position: 'absolute', right: spacing.sm, bottom: spacing.sm },
+  attachmentPrint: {
+    width: '100%',
+    padding: spacing.sm - 1,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.paperRaised
+  },
+  attachmentImage: { width: '100%', height: 244, borderRadius: radii.xs + 2, backgroundColor: c.paperSunken },
+  attachmentPin: {
+    position: 'absolute',
+    top: spacing.xs + 1,
+    right: spacing.md,
+    width: 10,
+    height: 10,
+    borderRadius: radii.full,
+    backgroundColor: c.orange,
+    borderWidth: 2,
+    borderColor: c.paperRaised
+  },
+  attachmentAction: { position: 'absolute', right: spacing.sm + 2, bottom: spacing.sm + 2 },
+  attachmentCaption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xs
+  },
   attachmentPlaceholder: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.md,
     padding: spacing.lg,
     width: '100%',
-    backgroundColor: c.surface,
-    borderRadius: radii.md
+    backgroundColor: c.paperRaised,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: c.ruleStrong
   }
 })

@@ -3,6 +3,7 @@ package io.aura.visualassistant.screenorb
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RadialGradient
@@ -16,8 +17,10 @@ import kotlin.math.hypot
 import kotlin.math.min
 
 /**
- * Monochrome Shazam-style scan orb drawn directly to the overlay window so it
- * has no React Native or Jetpack Compose dependency. Tap to scan, drag to move.
+ * Daylights Optics floating lens drawn directly to the overlay window so it
+ * has no React Native or Jetpack Compose dependency. An ink disc with an open
+ * paper ring, a signal-orange sun and a cobalt arc of understanding. Tap to
+ * scan, drag to move.
  */
 internal class OrbOverlayView(
   context: Context,
@@ -84,46 +87,80 @@ internal class OrbOverlayView(
     super.onDraw(canvas)
     val cx = width / 2f
     val cy = height / 2f
-    val radius = min(width, height) * 0.4f
+    val radius = min(width, height) * 0.41f
     val scale = if (pressed) 0.93f else 1f
     canvas.save()
     canvas.scale(scale, scale, cx, cy)
 
-    // Wide faint monochrome halo keeps the orb legible over bright screens.
-    strokePaint.strokeWidth = density
-    strokePaint.color = Color.argb(42, 255, 255, 255)
-    canvas.drawCircle(cx, cy, radius + 3.5f * density, strokePaint)
+    // Paper halo keeps the ink lens readable over both bright and dark apps.
+    strokePaint.strokeWidth = 1.25f * density
+    strokePaint.color = Color.argb(190, 247, 247, 242)
+    canvas.drawCircle(cx, cy, radius + 3.2f * density, strokePaint)
 
-    // Orb body: deep black lens with a subtle graphite highlight.
+    // Ink glass disc.
     fillPaint.shader = RadialGradient(
       cx,
-      cy - radius * 0.3f,
-      radius * 1.45f,
-      intArrayOf(Color.rgb(48, 48, 48), Color.rgb(10, 10, 10)),
+      cy - radius * 0.35f,
+      radius * 1.5f,
+      intArrayOf(Color.rgb(34, 37, 44), Color.rgb(9, 10, 12)),
       floatArrayOf(0f, 1f),
       Shader.TileMode.CLAMP
     )
     canvas.drawCircle(cx, cy, radius, fillPaint)
     fillPaint.shader = null
 
-    strokePaint.strokeWidth = 1.25f * density
-    strokePaint.color = Color.argb(96, 255, 255, 255)
+    strokePaint.strokeWidth = 1.4f * density
+    strokePaint.color = Color.rgb(247, 247, 242)
     canvas.drawCircle(cx, cy, radius, strokePaint)
 
-    // Open scan ring: the Shazam-like signature mark.
-    val arcRadius = radius * 0.54f
+    // Open aperture ring with a gap at the upper right for the orange sun.
+    val ringRadius = radius * 0.63f
+    arcRect.set(cx - ringRadius, cy - ringRadius, cx + ringRadius, cy + ringRadius)
+    strokePaint.strokeWidth = 3.1f * density
+    strokePaint.color = Color.rgb(247, 247, 242)
+    canvas.drawArc(arcRect, -8f, 286f, false, strokePaint)
+
+    // Cobalt arc of understanding on the inside.
+    val arcRadius = radius * 0.42f
     arcRect.set(cx - arcRadius, cy - arcRadius, cx + arcRadius, cy + arcRadius)
-    strokePaint.strokeWidth = 2.35f * density
-    strokePaint.color = Color.rgb(245, 245, 243)
-    canvas.drawArc(arcRect, -90f + rotation, 250f, false, strokePaint)
+    strokePaint.strokeWidth = 2.5f * density
+    strokePaint.color = Color.rgb(125, 147, 255)
+    canvas.drawArc(arcRect, 126f, 162f, false, strokePaint)
 
-    strokePaint.strokeWidth = 1.45f * density
-    strokePaint.color = Color.argb(126, 245, 245, 243)
-    canvas.drawArc(arcRect, 42f + rotation, 92f, false, strokePaint)
+    // Signal-orange sun sits in the opening.
+    val sunTheta = Math.toRadians(-42.0)
+    val sunDistance = ringRadius
+    val sunX = cx + kotlin.math.cos(sunTheta).toFloat() * sunDistance
+    val sunY = cy + kotlin.math.sin(sunTheta).toFloat() * sunDistance
+    fillPaint.color = Color.rgb(255, 77, 0)
+    canvas.drawCircle(sunX, sunY, 5.2f * density, fillPaint)
+    if (pressed) {
+      fillPaint.color = Color.argb(42, 255, 77, 0)
+      canvas.drawCircle(sunX, sunY, 10f * density, fillPaint)
+    }
 
-    fillPaint.color = Color.rgb(245, 245, 243)
-    canvas.drawCircle(cx, cy, 3.35f * density, fillPaint)
+    // Sighting ticks while scanning.
+    if (scanning) {
+      strokePaint.strokeWidth = 2f * density
+      strokePaint.color = Color.rgb(255, 77, 0)
+      setLineDashEffect(strokePaint, floatArrayOf(4f * density, 6f * density))
+      canvas.save()
+      canvas.rotate(rotation, cx, cy)
+      val scanRadius = radius + 5.4f * density
+      arcRect.set(cx - scanRadius, cy - scanRadius, cx + scanRadius, cy + scanRadius)
+      canvas.drawArc(arcRect, 0f, 360f, false, strokePaint)
+      canvas.restore()
+      clearLineDashEffect(strokePaint)
+    }
     canvas.restore()
+  }
+
+  private fun setLineDashEffect(paint: Paint, intervals: FloatArray) {
+    paint.pathEffect = DashPathEffect(intervals, 0f)
+  }
+
+  private fun clearLineDashEffect(paint: Paint) {
+    paint.pathEffect = null
   }
 
   override fun onTouchEvent(event: MotionEvent): Boolean {

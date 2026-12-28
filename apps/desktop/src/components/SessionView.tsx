@@ -3,7 +3,7 @@ import type { Attachment, Conversation, Message } from '@aura/schemas'
 import type { VisionStatusPayload } from '../../electron/shared/ipc'
 import { formatBytes } from '../lib/format'
 import type { ActiveRun, Draft, RunErrorState, SafeActionRequest } from '../types'
-import { Icon } from './Icons'
+import { ApertureMark, Icon } from './Icons'
 import { MessageItem } from './MessageItem'
 
 export interface SessionSyncInfo {
@@ -185,7 +185,7 @@ export function SessionView({
     <section className="lp-session" aria-label={`Conversation: ${conversation.title}`}>
       <header className="lp-session-head">
         <div className="lp-session-title">
-          <span className="lp-kicker">Session</span>
+          <span className="lp-eyebrow">Observation sheet</span>
           <h1 title={conversation.title}>{conversation.title}</h1>
         </div>
         <div className="lp-session-actions">
@@ -257,7 +257,7 @@ export function SessionView({
             <article className="lp-msg lp-msg-assistant lp-msg-live" aria-live="polite">
               <header className="lp-msg-head">
                 <span className="lp-msg-mark" aria-hidden="true">
-                  <Icon name="aura" size={15} />
+                  <ApertureMark size={19} />
                 </span>
                 <span className="lp-msg-author">LocalPilot Vision</span>
                 <span className="lp-msg-meta lp-live-status">
@@ -341,7 +341,9 @@ export function SessionView({
             disabled={busyElsewhere}
             title={busyElsewhere ? 'Another analysis is finishing.' : undefined}
           >
-            <Icon name="plus" size={15} />
+            <span className="lp-followup-plus" aria-hidden="true">
+              <Icon name="plus" size={15} />
+            </span>
             Follow up on this capture
           </button>
           <span className="lp-foot-note">Saved in History on this computer</span>

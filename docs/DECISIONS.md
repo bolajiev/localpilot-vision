@@ -641,3 +641,57 @@ why, the trade-off, and the current verification status.
   (down ~64% from 792 MB / 1.02 GB) and published them to GitHub Releases.
   `npm run verify` passes 17 files / 130 tests; smoke 19/19. Windows packaged
   runtime not launched on a Windows host in this environment.
+
+
+## D28 — Daylights Optics: one private optical instrument across Android + desktop
+
+- **Choice:** after rejecting the monochrome dashboard/chat UI as generic, the
+  user chose **Direction A: Daylights Optics**. Both apps now share paper
+  `#F7F7F2`, ink `#0C0D0F`, signal orange `#FF4D00` (capture/scan only) and
+  cobalt `#2447F5` (answers/understanding/local trust), with Night Optics
+  swapping surfaces without changing signal roles. Bricolage Grotesque
+  (display + answers, variable 200–800) and Instrument Sans (UI/body,
+  400–700) are bundled locally under SIL OFL; mono is reserved for real
+  measurements. The Daylight Sight mark (open ink lens ring, orange sun in the
+  gap, cobalt inner arc) replaces generic scan glyphs in the rail, answers,
+  popup, orb, app icon and tray.
+- **Product design:** desktop home is a single dark instrument stage with an
+  animated aperture viewfinder and orange shutter bar; capture intake is a
+  framed evidence print + ruled form; results are observation sheets; History
+  is a contact sheet; the floating orb is a Daylight lens; the 436px overlay is
+  compact **Field notes** with the captured frame pinned as proof, real
+  multi-turn thread and composer, and an iris while reading. Mobile home is a
+  daylight viewfinder with a tactile orange shutter (not a Lens/Shazam circle
+  clone), observation-sheet results with pinned evidence, 2-column
+  contact-sheet History and open instrument Settings with an ink storage
+  readout. Android native orb/result overlay Kotlin draws the same palette.
+  Default desktop theme moves from dark to light (Daylight); existing stores
+  keep their chosen theme.
+- **Why:** distinct, marketing-ready identity with the product metaphor in the
+  interface itself: captured frame = evidence, orb = lens, History = contact
+  sheet, local processing = visible seal. Orange never means save/understand;
+  cobalt never means record. One signature motion (aperture closes to scan,
+  opens with the answer) and reduced-motion removal; no fake states or cloud
+  claims.
+- **Preserved:** all real quick-scan/chat/cancel/drag/focus/cache behavior,
+  local QVAC VisionPsy2 inference, sync/pairing/handoff, safe actions,
+  History pruning, mobile native orb bridge and OTA runtime guards, slim
+  desktop packaging and package/bundle IDs (`aura`, `@aura/*`,
+  `io.aura.visualassistant`). Design boards/kit: `design/daylights-optics/`;
+  spec: `docs/DESIGN_SYSTEM.md`.
+- **Trade-offs / limits:** no physical Android device or Windows host in this
+  environment; updated Kotlin overlays compile only on the next Android build
+  and are not runtime-verified. Mobile store images are design renders of the
+  implemented UI until recaptured on a device. Public `desktop-v0.1.1` and the
+  current preview OTA still carry the previous UI; publishing a new desktop
+  release/OTA/APK requires explicit approval.
+- **Verification (28 Dec 2026):** `npm run lint` clean; `npm run typecheck`
+  clean across all workspaces; `npm run test` **17 files / 130 tests** pass;
+  desktop production build (`vite` + Electron main/preload) succeeds; mobile
+  `expo export --platform android` bundles 1,159 modules and all 8 bundled
+  font files; `npm run smoke:desktop` passes **19/19** under Xvfb with Daylight
+  default → Night Optics → Daylight popup theme sync and zero console/page
+  errors; launch film rendered 1920×1080, 30 fps, 24.8 s, 744 frames, 10.8 MB,
+  silent (no music source; documented in `launch-film/REVIEW.md`).
+  Android native Gradle compile, physical-device behavior, Windows-native
+  behavior, new APK/OTA and desktop re-release are **not** verified/published.

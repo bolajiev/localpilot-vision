@@ -24,6 +24,8 @@
     "@aura/schemas": "*",
     "@aura/sync": "*",
     "@aura/ui-tokens": "*",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
     "@qvac/sdk": "0.27.0",
     "@supabase/supabase-js": "^2.87.0",
     "dotenv": "^17.2.3",
@@ -65,7 +67,8 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "LocalPilot-Vision-${version}-Setup.${ext}"
+      "artifactName": "LocalPilot-Vision-${version}-Setup.${ext}",
+      "icon": "assets/icon.png"
     },
     "linux": {
       "target": [
@@ -73,7 +76,8 @@
       ],
       "category": "Utility",
       "artifactName": "LocalPilot-Vision-${version}-linux-${arch}.${ext}",
-      "executableName": "localpilot-vision"
+      "executableName": "localpilot-vision",
+      "icon": "assets/icon.png"
     },
     "nsis": {
       "oneClick": false,

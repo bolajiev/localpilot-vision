@@ -1,0 +1,58 @@
+<template>
+  <style>
+    @font-face { font-family: 'Bricolage Grotesque'; src: url('assets/fonts/BricolageGrotesque-Variable.ttf') format('truetype'); font-weight: 200 800; font-display: block; }
+    @font-face { font-family: 'Instrument Sans'; src: url('assets/fonts/InstrumentSans-Variable.ttf') format('truetype'); font-weight: 400 700; font-display: block; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #f7f7f2; color: #0c0d0f; font-family: 'Instrument Sans', sans-serif; }
+    .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(12,13,15,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(12,13,15,.04) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: linear-gradient(180deg, #000, transparent 80%); mask-image: linear-gradient(180deg, #000, transparent 80%); }
+    .glow { position: absolute; left: 520px; bottom: -320px; width: 860px; height: 860px; border-radius: 50%; background: radial-gradient(circle, rgba(255,77,0,.12), transparent 68%); }
+    .copy { position: absolute; left: 100px; top: 68px; width: 1200px; z-index: 4; }
+    .kicker { display: inline-flex; align-items: center; gap: 12px; margin: 0 0 16px; font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #2447f5; }
+    .kicker i { width: 13px; height: 13px; border-radius: 50%; background: #ff4d00; }
+    .mask { overflow: hidden; height: 90px; margin-bottom: 2px; }
+    h2 { margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 92px; font-weight: 700; line-height: 0.94; letter-spacing: -0.055em; white-space: nowrap; }
+    h2 .blue { color: #2447f5; }
+    .side { position: absolute; left: 104px; top: 322px; width: 400px; z-index: 4; }
+    .side p { margin: 0; font-size: 30px; line-height: 1.42; color: #5b5e62; }
+    .seal { display: inline-flex; align-items: center; gap: 11px; margin-top: 28px; padding: 11px 15px 11px 11px; border: 1.5px solid #a6a99f; border-radius: 12px; background: #fffefa; box-shadow: 3px 3px 0 #d5d6cd; font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 700; }
+    .seal i { width: 11px; height: 11px; border-radius: 50%; background: #2447f5; box-shadow: 0 0 0 5px rgba(36,71,245,.14); }
+    .seal2 { display: block; margin-top: 18px; font-family: 'Instrument Sans', sans-serif; font-size: 28px; font-weight: 500; color: #5b5e62; white-space: nowrap; }
+    .seal2 b { color: #0c0d0f; font-weight: 600; }
+    .side { width: 420px; }
+    .phone { position: absolute; left: 512px; top: 296px; width: 330px; z-index: 3; }
+    .phone img { display: block; width: 100%; height: auto; border-radius: 40px; box-shadow: 0 34px 54px rgba(12,13,15,.26); }
+    .win { position: absolute; left: 884px; top: 336px; width: 944px; z-index: 2; }
+    .win-frame { border: 2px solid #0c0d0f; border-radius: 18px; overflow: hidden; background: #f7f7f2; box-shadow: 0 34px 54px rgba(12,13,15,.2), 8px 8px 0 rgba(12,13,15,.1); }
+    .win-frame img { display: block; width: 100%; height: auto; }
+  </style>
+  <div id="root" data-composition-id="scene-history" data-width="1920" data-height="1080">
+    <div class="glow" data-layout-ignore data-layout-allow-overflow></div>
+    <div class="grid"></div>
+    <div class="copy">
+      <p id="hs-kicker" class="kicker"><i></i>History &amp; handoff</p>
+      <div class="mask"><h2 id="hs-l1">Every observation</h2></div>
+      <div class="mask"><h2 id="hs-l2">becomes a <span class="blue">field note.</span></h2></div>
+    </div>
+    <div class="side">
+      <p id="hs-sub">Evidence, answer and edit history stay together on your device.</p>
+      <div id="hs-seal" class="seal"><i></i>Kept on this device</div>
+      <div id="hs-seal2" class="seal2"><b>Phone ↔ desktop</b> · text only</div>
+    </div>
+    <div id="hs-phone" class="phone"><img src="assets/img/mobile-result.png" alt="LocalPilot Vision observation sheet on Android"></div>
+    <div id="hs-win" class="win"><div class="win-frame"><img src="assets/img/desktop-history.png" alt="LocalPilot Vision desktop Contact sheet"></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo('#hs-kicker', { opacity: 0, x: -22 }, { opacity: 1, x: 0, duration: 0.38, ease: 'power3.out' }, 0);
+    tl.fromTo('#hs-l1', { yPercent: 114 }, { yPercent: 0, duration: 0.56, ease: 'power4.out' }, 0);
+    tl.fromTo('#hs-l2', { yPercent: 114 }, { yPercent: 0, duration: 0.56, ease: 'power4.out' }, 0.08);
+    tl.fromTo('#hs-sub', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.46, ease: 'power3.out' }, 0.3);
+    tl.fromTo('#hs-seal', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.42, ease: 'power3.out' }, 0.46);
+    tl.fromTo('#hs-seal2', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.42, ease: 'power3.out' }, 0.58);
+    tl.fromTo('#hs-phone', { opacity: 0, x: -80, y: 90, rotation: -3.2 }, { opacity: 1, x: 0, y: 0, rotation: -1.6, duration: 0.78, ease: 'power4.out' }, 0.02);
+    tl.to('#hs-phone', { y: -14, duration: 3.2, ease: 'sine.inOut' }, 0.8);
+    tl.fromTo('#hs-win', { opacity: 0, x: 130, y: 50, scale: 0.96 }, { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.78, ease: 'power4.out' }, 0.08);
+    tl.to('#hs-win', { y: -10, duration: 3.12, ease: 'sine.inOut' }, 0.86);
+    window.__timelines['scene-history'] = tl;
+  </script>
+</template>

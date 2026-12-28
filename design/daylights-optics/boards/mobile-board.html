@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=2040">
+<title>LocalPilot Vision — Daylights Optics mobile board</title>
+<link rel="stylesheet" href="boards.css">
+<style>
+  .board { width: 2040px; padding: 44px 56px 30px; background: #f3f3ee; }
+  .board::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(12,13,15,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(12,13,15,.035) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; }
+  .board > * { position: relative; }
+  .phones { display: grid; grid-template-columns: repeat(5, 360px); gap: 28px; margin-top: 28px; }
+  .phone-col { display: flex; flex-direction: column; gap: 12px; }
+  .phone-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .phone-cap b { font-family: var(--display); font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+  .phone-cap span { font-family: var(--mono); font-size: 9.5px; color: var(--ink-muted); }
+  .phone { width: 360px; height: 786px; border: 9px solid #0c0d0f; border-radius: 42px; background: #0c0d0f; box-shadow: 0 28px 50px rgba(12,13,15,.2), 0 4px 0 rgba(12,13,15,.1); overflow: hidden; position: relative; }
+  .phone-screen { width: 100%; height: 100%; border-radius: 32px; background: var(--paper); overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .pstatus { height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 4px 22px 0; font-family: var(--sans); font-size: 11px; font-weight: 600; flex: 0 0 auto; }
+  .pstatus .pstat-r { display: flex; align-items: center; gap: 5px; }
+  .pstatus .sig { display: flex; gap: 2px; align-items: flex-end; }
+  .pstatus .sig i { width: 3px; background: var(--ink); border-radius: 1px; display: block; }
+  .pstatus .bat { width: 18px; height: 9px; border: 1.3px solid var(--ink); border-radius: 2.5px; position: relative; }
+  .pstatus .bat::after { content: ''; position: absolute; inset: 1.5px; background: var(--ink); border-radius: 1px; }
+  .pstatus .bat::before { content: ''; position: absolute; right: -3px; top: 2px; width: 2px; height: 3px; background: var(--ink); border-radius: 0 1px 1px 0; }
+  .ic { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  .mark-sm { width: 30px; height: 30px; }
+  .tabs { margin-top: auto; flex: 0 0 auto; display: flex; background: var(--paper); padding: 0 14px 12px; border-top: 1px solid var(--rule); }
+  .tab { flex: 1; padding: 9px 0 2px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: var(--ink-muted); position: relative; }
+  .tab.on { color: var(--ink); }
+  .tab.on::before { content: ''; position: absolute; top: -1px; width: 24px; height: 3px; border-radius: 2px; background: var(--orange); }
+  .tab .ic { width: 20px; height: 20px; }
+
+  /* Home */
+  .home { padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px; overflow: hidden; }
+  .brand-row { display: flex; align-items: center; gap: 8px; }
+  .brand-row b { font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: -0.025em; }
+  .status-seal { margin-left: auto; display: flex; align-items: center; gap: 5px; border: 1px solid var(--rule); border-radius: 8px; padding: 4px 8px; background: var(--paper-raised); font-size: 10px; font-weight: 600; color: var(--ink-muted); }
+  .status-seal i { width: 6px; height: 6px; border-radius: 50%; background: var(--cobalt); }
+  .home-tag { margin: 2px 0 0; font-size: 12.5px; font-weight: 600; color: var(--cobalt); }
+  .home h2 { margin: 2px 0 0; font-family: var(--display); font-size: 38px; font-weight: 700; letter-spacing: -0.052em; line-height: 0.98; }
+  .home-copy { margin: 4px 0 0; font-size: 12.5px; line-height: 1.42; color: var(--ink-muted); max-width: 290px; }
+  .instrument { margin-top: 3px; background: #0c0d0f; border-radius: 22px; padding: 10px; color: #f7f7f2; }
+  .inst-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 8px; }
+  .inst-head b { font-family: var(--display); font-size: 12.5px; font-weight: 600; }
+  .inst-head span { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: rgba(247,247,242,.62); }
+  .inst-head span i { width: 5px; height: 5px; border-radius: 50%; background: #7d93ff; }
+  .glass { height: 192px; border-radius: 14px; border: 1px solid rgba(247,247,242,.16); position: relative; overflow: hidden; background: radial-gradient(circle at 50% 50%, #272c39 0%, #12151b 55%, #090a0c 100%); display: grid; place-items: center; }
+  .glass::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(247,247,242,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(247,247,242,.055) 1px, transparent 1px); background-size: 28px 28px; }
+  .corner { position: absolute; width: 18px; height: 18px; border: 0 solid rgba(247,247,242,.72); }
+  .c-tl { left: 12px; top: 12px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 4px; }
+  .c-tr { right: 12px; top: 12px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 4px; }
+  .c-bl { left: 12px; bottom: 12px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 4px; }
+  .c-br { right: 12px; bottom: 12px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 4px; }
+  .ring { position: absolute; border-radius: 50%; border: 1px solid rgba(247,247,242,.28); }
+  .r1 { width: 154px; height: 154px; }
+  .r2 { width: 112px; height: 112px; border-color: rgba(247,247,242,.2); border-style: dashed; }
+  .r3 { width: 74px; height: 74px; border-color: rgba(247,247,242,.32); }
+  .ticks { position: absolute; width: 154px; height: 154px; border-radius: 50%; background: repeating-conic-gradient(from 12deg, rgba(255,90,20,.95) 0deg 7deg, transparent 7deg 60deg); -webkit-mask: radial-gradient(circle, transparent 0 67px, #000 67.5px 74px, transparent 74.5px); mask: radial-gradient(circle, transparent 0 67px, #000 67.5px 74px, transparent 74.5px); }
+  .cross-h { position: absolute; width: 200px; height: 1px; background: rgba(247,247,242,.16); }
+  .cross-v { position: absolute; width: 1px; height: 200px; background: rgba(247,247,242,.16); }
+  .sun { width: 36px; height: 36px; border-radius: 50%; background: var(--orange); border: 6px solid rgba(255,77,0,.22); position: relative; box-shadow: 0 0 24px rgba(255,77,0,.35); }
+  .sun::before { content: ''; position: absolute; left: 50%; top: 50%; width: 13px; height: 2px; background: var(--on-orange); transform: translate(-50%,-50%); border-radius: 1px; }
+  .sun::after { content: ''; position: absolute; left: 50%; top: 50%; width: 2px; height: 13px; background: var(--on-orange); transform: translate(-50%,-50%); border-radius: 1px; }
+  .glass-note { position: absolute; left: 34px; font-family: var(--mono); font-size: 8.5px; color: rgba(247,247,242,.62); }
+  .glass-note.top { top: 15px; }
+  .glass-note.bot { bottom: 14px; color: rgba(247,247,242,.78); }
+  .shutter { margin-top: 9px; height: 54px; border-radius: 12px; background: var(--orange); color: var(--on-orange); display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+  .shutter .glyph { width: 32px; height: 32px; border: 2px solid var(--on-orange); border-radius: 50%; display: grid; place-items: center; }
+  .shutter .glyph i { width: 13px; height: 13px; border-radius: 50%; background: var(--on-orange); display: block; }
+  .shutter b { font-family: var(--display); font-size: 17px; font-weight: 700; letter-spacing: -0.025em; display: block; line-height: 1.1; }
+  .shutter small { display: block; font-family: var(--sans); font-size: 10px; opacity: .68; margin-top: 1px; }
+  .shutter .ic { margin-left: auto; width: 20px; height: 20px; }
+  .library { height: 54px; border-radius: 12px; border: 1px solid var(--rule-strong); background: var(--paper-raised); display: flex; align-items: center; gap: 10px; padding: 0 11px; }
+  .library .lic { width: 34px; height: 34px; border-radius: 8px; background: var(--paper-sunken); display: grid; place-items: center; }
+  .library b { font-size: 13px; font-weight: 600; display: block; line-height: 1.2; }
+  .library small { display: block; font-size: 10px; color: var(--ink-muted); margin-top: 1px; }
+  .library .arr { margin-left: auto; color: var(--ink-muted); }
+  .orb-row { display: flex; align-items: center; gap: 9px; padding: 9px 6px 9px 9px; border-radius: 10px; background: var(--orange-wash); border-left: 3px solid var(--orange); }
+  .orb-row .mark-sm { width: 34px; height: 34px; }
+  .orb-row b { display: block; font-size: 13px; font-weight: 600; line-height: 1.2; }
+  .orb-row small { display: block; font-size: 10px; color: var(--ink-muted); line-height: 1.35; margin-top: 1px; }
+  .orb-row .on { margin-left: auto; color: var(--cobalt); font-size: 11.5px; font-weight: 600; }
+  .link-row { display: flex; align-items: center; gap: 9px; padding: 8px 9px 2px; }
+  .link-row .lic { width: 32px; height: 32px; display: grid; place-items: center; color: var(--ink-muted); }
+  .link-row b { font-size: 12.5px; font-weight: 600; display: block; }
+  .link-row small { display: block; font-size: 9.5px; color: var(--ink-muted); }
+  .link-row .act { margin-left: auto; color: var(--cobalt); font-size: 11px; font-weight: 600; }
+
+  /* Session / observation sheet */
+  .sess-head { display: flex; align-items: center; gap: 4px; padding: 4px 14px 9px; border-bottom: 1px solid var(--rule); flex: 0 0 auto; }
+  .sess-head .back { width: 34px; height: 34px; display: grid; place-items: center; }
+  .sess-head .sh-copy { flex: 1; min-width: 0; }
+  .sess-head .sh-copy small { display: block; font-size: 10px; font-weight: 600; color: var(--cobalt); }
+  .sess-head .sh-copy b { display: block; font-family: var(--display); font-size: 16px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sess-body { padding: 13px 18px 0; display: flex; flex-direction: column; gap: 11px; overflow: hidden; }
+  .evidence { border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--paper-raised); padding: 6px; position: relative; }
+  .evidence img { display: block; width: 100%; height: 196px; object-fit: cover; border-radius: 6px; }
+  .pin { position: absolute; top: 11px; left: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); border: 2px solid var(--paper-raised); }
+  .ev-cap { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--ink-muted); padding: 6px 2px 0; }
+  .ev-cap .ic { width: 13px; height: 13px; color: var(--orange); }
+  .qhead { display: flex; justify-content: space-between; align-items: center; margin-top: 1px; }
+  .qhead b { font-size: 10.5px; font-weight: 600; color: var(--cobalt); }
+  .qhead span { font-family: var(--mono); font-size: 9px; color: var(--ink-faint); }
+  .question { margin: 3px 0 0; padding-left: 11px; border-left: 2px solid var(--orange); font-family: var(--display); font-size: 19px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; }
+  .result-head { display: flex; align-items: center; gap: 7px; margin-top: 4px; }
+  .result-head .mark-sm { width: 23px; height: 23px; }
+  .result-head b { font-size: 13px; font-weight: 600; }
+  .local-seal { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--cobalt); border-radius: 5px; background: var(--cobalt-wash); color: var(--cobalt); padding: 1px 5px; font-family: var(--mono); font-size: 8px; }
+  .local-seal .ic { width: 10px; height: 10px; stroke-width: 2; }
+  .result-head time { margin-left: auto; font-family: var(--mono); font-size: 9px; color: var(--ink-faint); }
+  .answer { padding-left: 12px; border-left: 2px solid var(--cobalt); font-family: var(--display); font-size: 19.5px; font-weight: 500; letter-spacing: -0.022em; line-height: 1.4; }
+  .res-actions { display: flex; gap: 17px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 12px; font-weight: 600; color: var(--cobalt); }
+  .res-actions span { display: inline-flex; align-items: center; gap: 4px; }
+  .res-actions .ic { width: 14px; height: 14px; }
+  .follow { align-self: flex-start; display: inline-flex; align-items: center; gap: 9px; border: 1.5px solid var(--ink); border-radius: 11px; padding: 6px 15px 6px 7px; background: var(--paper-raised); font-family: var(--display); font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; margin-top: 1px; box-shadow: 2px 2px 0 var(--rule); }
+  .follow i { width: 27px; height: 27px; border-radius: 50%; background: var(--cobalt); color: var(--on-cobalt); display: grid; place-items: center; }
+  .follow .ic { width: 14px; height: 14px; stroke-width: 2.2; }
+
+  /* Orb overlay over another app */
+  .overlay-phone { background: #17202a; }
+  .app-under { position: absolute; inset: 0; background: linear-gradient(180deg, #e8e3d9 0%, #d5d0c6 100%); }
+  .app-under .app-top { padding: 38px 22px 12px; display: flex; justify-content: space-between; align-items: center; color: #1a232b; }
+  .app-under .app-top b { font-family: var(--display); font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+  .app-under .app-top span { font-size: 11px; opacity: .6; }
+  .app-under .care-photo { margin: 4px 18px; height: 250px; border-radius: 18px; overflow: hidden; box-shadow: 0 16px 30px rgba(12,13,15,.22); }
+  .app-under .care-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .app-under .under-copy { padding: 14px 22px; opacity: .75; }
+  .app-under .bar { height: 9px; border-radius: 5px; background: rgba(20,30,38,.24); margin-bottom: 8px; }
+  .app-under .bar.short { width: 56%; }
+  .dim { position: absolute; inset: 0; background: rgba(12,13,15,.47); }
+  .floating-orb { position: absolute; right: 18px; top: 130px; width: 60px; height: 60px; border-radius: 50%; background: #0c0d0f; display: grid; place-items: center; border: 1.5px solid rgba(247,247,242,.85); box-shadow: 0 0 0 5px rgba(247,247,242,.2), 0 12px 26px rgba(0,0,0,.36); }
+  .floating-orb .mark-sm { width: 40px; height: 40px; }
+  .overlay-note { position: absolute; right: 16px; top: 198px; font-family: var(--mono); font-size: 8.5px; color: #f7f7f2; background: rgba(12,13,15,.6); padding: 4px 6px; border-radius: 5px; }
+  .native-sheet { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 22px 22px 0 0; background: #f7f7f2; overflow: hidden; padding-bottom: 12px; box-shadow: 0 -18px 40px rgba(0,0,0,.28); }
+  .native-sheet .stripe { height: 3px; background: var(--orange); }
+  .native-sheet .handle { width: 36px; height: 4px; border-radius: 2px; background: var(--rule-strong); margin: 9px auto 6px; }
+  .ns-head { display: flex; align-items: center; gap: 8px; padding: 2px 16px 0 18px; }
+  .ns-head .mark-sm { width: 26px; height: 26px; }
+  .ns-head b { font-family: var(--display); font-size: 16px; font-weight: 600; color: var(--ink); }
+  .ns-head .ic { margin-left: auto; color: var(--ink-muted); }
+  .ns-answer { padding: 12px 22px 0; font-family: var(--display); font-size: 20px; font-weight: 500; line-height: 1.36; letter-spacing: -0.022em; color: var(--ink); }
+  .ns-actions { display: flex; align-items: center; gap: 10px; padding: 14px 20px 4px; }
+  .ns-copy { font-family: var(--display); font-size: 14px; font-weight: 700; color: var(--cobalt); padding: 0 4px; }
+  .ns-open { background: var(--cobalt); color: var(--on-cobalt); font-size: 12.5px; font-weight: 600; border-radius: 9px; padding: 9px 12px; }
+  .ns-privacy { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: var(--cobalt); }
+  .ns-privacy .ic { width: 12px; height: 12px; }
+
+  /* History contact sheet */
+  .hist { padding: 4px 18px 0; overflow: hidden; }
+  .hist-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 10px; }
+  .hist-head h2 { margin: 0; font-family: var(--display); font-size: 34px; font-weight: 700; letter-spacing: -0.05em; line-height: 0.95; }
+  .hist-head p { margin: 5px 0 0; font-size: 11.5px; color: var(--ink-muted); line-height: 1.35; max-width: 215px; }
+  .stamp { border: 1px solid var(--rule-strong); border-radius: 7px; background: var(--paper-raised); padding: 4px 7px; font-family: var(--mono); font-size: 9px; white-space: nowrap; margin-top: 3px; }
+  .cgrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; row-gap: 13px; }
+  .cprint { position: relative; height: 120px; border-radius: 8px; border: 1px solid var(--rule-strong); overflow: hidden; background: var(--paper-raised); box-shadow: 2px 2px 0 var(--rule); }
+  .cprint img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cprint .pin { top: 6px; left: auto; right: 6px; width: 7px; height: 7px; border-width: 1.5px; }
+  .cprint .idx { position: absolute; left: 5px; bottom: 4px; background: rgba(255,254,250,.92); border-radius: 3px; padding: 1px 4px; font-family: var(--mono); font-size: 8px; color: var(--ink-muted); }
+  .ccap { padding-top: 5px; }
+  .ccap b { display: block; font-family: var(--display); font-size: 14.5px; font-weight: 600; letter-spacing: -0.018em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ccap p { margin: 2px 0 0; font-size: 10.5px; line-height: 1.32; color: var(--ink-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 27px; }
+  .ccap small { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-family: var(--mono); font-size: 8px; color: var(--ink-faint); }
+  .ccap small i { width: 3px; height: 3px; border-radius: 50%; background: var(--rule-strong); }
+  .ccap small em { font-style: normal; color: var(--cobalt); font-family: var(--sans); font-weight: 600; font-size: 9px; }
+
+  /* Settings */
+  .settings { padding: 4px 18px 0; display: flex; flex-direction: column; gap: 11px; overflow: hidden; }
+  .set-head { display: flex; align-items: flex-start; justify-content: space-between; }
+  .set-head h2 { margin: 0; font-family: var(--display); font-size: 34px; font-weight: 700; letter-spacing: -0.05em; line-height: 0.95; }
+  .set-head p { margin: 5px 0 0; font-size: 11.5px; color: var(--ink-muted); }
+  .set-mark { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--rule); background: var(--paper-raised); display: grid; place-items: center; }
+  .set-sec { border-top: 1.5px solid var(--ink); padding-top: 7px; }
+  .set-sec > b { display: block; font-family: var(--display); font-size: 15.5px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .set-card { border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-raised); overflow: hidden; }
+  .set-row { display: flex; align-items: center; gap: 9px; padding: 9px 10px; }
+  .set-row + .set-row { border-top: 1px solid var(--rule); }
+  .set-ic { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--rule); background: var(--paper-sunken); display: grid; place-items: center; color: var(--ink-muted); flex: 0 0 auto; }
+  .set-ic.cobalt { background: var(--cobalt-wash); border-color: var(--cobalt-wash); color: var(--cobalt); }
+  .set-row b { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.2; }
+  .set-row small { display: block; font-size: 10px; color: var(--ink-muted); margin-top: 2px; line-height: 1.3; }
+  .pill { margin-left: auto; font-size: 9.5px; font-weight: 600; padding: 3px 7px; border-radius: 5px; border: 1px solid var(--cobalt); background: var(--cobalt-wash); color: var(--cobalt); }
+  .switch { margin-left: auto; width: 38px; height: 22px; border-radius: 11px; background: var(--cobalt); position: relative; flex: 0 0 auto; }
+  .switch::after { content: ''; position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--paper-raised); }
+  .ghost-btn { margin-left: auto; font-size: 10.5px; font-weight: 600; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--rule-strong); background: var(--paper-raised); color: var(--ink); }
+  .readout { border-radius: 15px; background: var(--ink); color: var(--paper); padding: 11px 12px 12px; }
+  .readout-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+  .readout-head b { font-size: 11.5px; font-weight: 600; }
+  .readout-head span { font-family: var(--mono); font-size: 8.5px; color: rgba(247,247,242,.6); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .stat { padding-left: 8px; border-left: 1px solid rgba(247,247,242,.16); }
+  .stat:first-child { padding-left: 0; border-left: 0; }
+  .stat b { display: block; font-family: var(--display); font-size: 20px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+  .stat span { display: block; font-size: 9px; color: rgba(247,247,242,.62); margin-top: 4px; }
+  .clear { color: var(--danger); font-size: 11px; font-weight: 600; padding: 3px 0 0; display: flex; align-items: center; gap: 5px; }
+  .clear .ic { width: 13px; height: 13px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="aperture" viewBox="0 0 64 64">
+    <path d="M45.7 15.4A21.5 21.5 0 1 0 53.3 38" fill="none" stroke="var(--mark-ring,#0c0d0f)" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="48.5" cy="17.5" r="7.2" fill="var(--mark-sun,#ff4d00)"/>
+    <path d="M20 39a13 13 0 0 1 19-19" fill="none" stroke="var(--mark-arc,#2447f5)" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3l1.4-2h7.2l1.4 2h3v10H4v-10Z"/><circle cx="12" cy="13.2" r="3.2"/></symbol>
+  <symbol id="i-images" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.4"/><path d="m4 17 5-5 4 4 2.5-2.5 4.5 4"/></symbol>
+  <symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="11" rx="1.8"/><path d="M8.5 20h7M12 15.5V20"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6.5V14A1.5 1.5 0 0 0 6 15.5h2"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.2"/><circle cx="17.5" cy="6" r="2.2"/><circle cx="17.5" cy="18" r="2.2"/><path d="m8 10.9 7.2-3.8M8 13.1l7.2 3.8"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4l10-10a2.1 2.1 0 0 0-3-3l-10 10v3ZM14 8l2 2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-aperture" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m12 3.5 3 5.2M20.5 12h-6M16.2 19.2 13.3 14M12 20.5l-3-5.2M3.5 12h6M7.8 4.8l2.9 5.2"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.7"/><path d="M4 4.5v4.2h4.2M12 8v4.5l3 1.8"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l1.8-1.4-1.8-3.1-2.2.8a7.5 7.5 0 0 0-2-1.2L14.3 3h-3.6l-.4 2.4a7.5 7.5 0 0 0-2 1.2l-2.2-.8-1.8 3.1 1.8 1.4a7 7 0 0 0 0 2.4l-1.8 1.4 1.8 3.1 2.2-.8a7.5 7.5 0 0 0 2 1.2l.4 2.4h3.6l.4-2.4a7.5 7.5 0 0 0 2-1.2l2.2.8 1.8-3.1-1.8-1.4c.1-.4.1-.8.1-1.2Z"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M19.5 9A8 8 0 0 0 5.6 7M4.5 15A8 8 0 0 0 18.4 17"/><path d="M19.5 4.5V9H15M4.5 19.5V15H9"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12h9.4l.8-12"/><path d="M10 10.5v5M14 10.5v5"/></symbol>
+</svg>
+
+<main class="board">
+  <header class="board-head">
+    <div>
+      <p class="board-eyebrow">LocalPilot Vision · Daylights Optics · Android</p>
+      <h1>An optical instrument, in your hand.</h1>
+      <p class="lede">The phone app opens as a daylight viewfinder: paper, ink, a signal-orange shutter and cobalt understanding. Results print as observation sheets; History is a contact sheet; the screen orb stays a lens over other apps.</p>
+    </div>
+    <div class="board-meta">
+      <strong>Board 02 — Mobile</strong>
+      390 × 844 layout language · shown at 360 × 786<br>
+      Real flows: camera / library / screen orb / result / History / Settings
+      <div class="swatches"><i style="background:#f7f7f2"></i><i style="background:#0c0d0f"></i><i style="background:#ff4d00"></i><i style="background:#2447f5"></i></div>
+    </div>
+  </header>
+
+  <div class="phones">
+    <!-- 01 HOME -->
+    <div class="phone-col">
+      <div class="phone-cap"><b>Viewfinder home</b><span>01 / capture</span></div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="pstatus"><span>9:41</span><span class="pstat-r"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="bat"></span></span></div>
+          <div class="home">
+            <div class="brand-row">
+              <svg class="mark-sm"><use href="#aperture"/></svg>
+              <b>LocalPilot Vision</b>
+              <span class="status-seal"><i></i>Ready locally</span>
+            </div>
+            <div>
+              <p class="home-tag">See it. Know it. Keep it local.</p>
+              <h2>What do you see?</h2>
+              <p class="home-copy">Point at anything, or scan your screen. Explained privately on this phone.</p>
+            </div>
+            <div class="instrument">
+              <div class="inst-head"><b>Viewfinder</b><span><i></i>Daylight optics</span></div>
+              <div class="glass">
+                <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
+                <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+                <span class="ticks"></span>
+                <span class="cross-h"></span><span class="cross-v"></span>
+                <span class="sun"></span>
+                <span class="glass-note top">Aperture open</span>
+                <span class="glass-note bot">Frame it. We explain it.</span>
+              </div>
+              <div class="shutter">
+                <span class="glyph"><i></i></span>
+                <span><b>Take photo</b><small>Tap the shutter, or pick an image below</small></span>
+                <svg class="ic"><use href="#i-camera"/></svg>
+              </div>
+            </div>
+            <div class="library">
+              <span class="lic"><svg class="ic" style="color:var(--ink)"><use href="#i-images"/></svg></span>
+              <span><b>Choose from library</b><small>Use a screenshot or photo already on this phone</small></span>
+              <svg class="ic arr"><use href="#i-arrow"/></svg>
+            </div>
+            <div class="orb-row">
+              <svg class="mark-sm" style="--mark-ring:#0c0d0f"><use href="#aperture"/></svg>
+              <span><b>Screen orb</b><small>On · tap the floating lens over any app.</small></span>
+              <span class="on">On</span>
+            </div>
+            <div class="link-row">
+              <span class="lic"><svg class="ic"><use href="#i-desktop"/></svg></span>
+              <span><b>Desktop link</b><small>Pair once to send sessions to your computer.</small></span>
+              <span class="act">Link</span>
+            </div>
+          </div>
+          <div class="tabs">
+            <div class="tab on"><svg class="ic"><use href="#i-aperture"/></svg>Assistant</div>
+            <div class="tab"><svg class="ic"><use href="#i-history"/></svg>History</div>
+            <div class="tab"><svg class="ic"><use href="#i-settings"/></svg>Settings</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02 RESULT -->
+    <div class="phone-col">
+      <div class="phone-cap"><b>Observation sheet</b><span>02 / result</span></div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="pstatus"><span>9:42</span><span class="pstat-r"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="bat"></span></span></div>
+          <div class="sess-head">
+            <span class="back"><svg class="ic" style="width:23px;height:23px"><use href="#i-back"/></svg></span>
+            <span class="sh-copy"><small>Observation sheet</small><b>Receipt at Field &amp; Grain</b></span>
+            <span class="back"><svg class="ic" style="width:20px;height:20px"><use href="#i-more"/></svg></span>
+          </div>
+          <div class="sess-body">
+            <div>
+              <div class="evidence">
+                <img src="../sample/receipt.svg" alt="">
+                <span class="pin"></span>
+              </div>
+              <div class="ev-cap"><svg class="ic"><use href="#i-images"/></svg>Evidence · receipt.jpg</div>
+            </div>
+            <div>
+              <div class="qhead"><b>You asked</b><span>09:42</span></div>
+              <p class="question">What does this receipt say I paid for?</p>
+            </div>
+            <div>
+              <div class="result-head">
+                <svg class="mark-sm"><use href="#aperture"/></svg>
+                <b>LocalPilot Vision</b>
+                <span class="local-seal"><svg class="ic"><use href="#i-lock"/></svg>Kept local</span>
+                <time>09:42</time>
+              </div>
+              <div class="answer" style="margin-top:8px">Three items: an oat latte (4.80), sourdough toast (7.50) and a filter coffee (3.20). The total is 15.50, paid by card ending 4821.</div>
+            </div>
+            <div class="res-actions">
+              <span><svg class="ic"><use href="#i-copy"/></svg>Copy</span>
+              <span><svg class="ic"><use href="#i-share"/></svg>Share</span>
+              <span><svg class="ic"><use href="#i-edit"/></svg>Edit</span>
+            </div>
+            <div class="follow"><i><svg class="ic"><use href="#i-plus"/></svg></i>Follow up on this image</div>
+            <div style="display:flex;gap:6px;align-items:center;padding:2px 2px 0;font-size:10px;color:var(--ink-faint)"><svg class="ic" style="width:12px;height:12px;color:var(--cobalt)"><use href="#i-lock"/></svg>Answered on this phone · saved in History</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03 ORB OVERLAY -->
+    <div class="phone-col">
+      <div class="phone-cap"><b>Screen orb over any app</b><span>03 / native overlay</span></div>
+      <div class="phone">
+        <div class="phone-screen overlay-phone">
+          <div class="app-under">
+            <div class="pstatus" style="position:relative;z-index:2"><span>9:44</span><span class="pstat-r"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="bat"></span></span></div>
+            <div class="app-top"><b>Wardrobe</b><span>Care guide</span></div>
+            <div class="care-photo"><img src="../sample/care-label.svg" alt=""></div>
+            <div class="under-copy">
+              <div class="bar" style="width:78%"></div>
+              <div class="bar short"></div>
+              <div class="bar" style="width:64%;margin-top:16px"></div>
+            </div>
+          </div>
+          <div class="dim"></div>
+          <div class="floating-orb"><svg class="mark-sm" style="--mark-ring:#f7f7f2;--mark-arc:#8ea2ff"><use href="#aperture"/></svg></div>
+          <div class="overlay-note">tap lens · scans once</div>
+          <div class="native-sheet">
+            <div class="stripe"></div>
+            <div class="handle"></div>
+            <div class="ns-head">
+              <svg class="mark-sm"><use href="#aperture"/></svg>
+              <b>Screen result</b>
+              <svg class="ic"><use href="#i-close"/></svg>
+            </div>
+            <div class="ns-answer">Machine wash warm at 40°C. Do not bleach. Line dry in shade — do not tumble dry; warm iron.</div>
+            <div class="ns-actions">
+              <span class="ns-copy">Copy</span>
+              <span class="ns-open">Open in LocalPilot</span>
+              <span class="ns-privacy"><svg class="ic"><use href="#i-lock"/></svg>Kept on this phone</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04 HISTORY -->
+    <div class="phone-col">
+      <div class="phone-cap"><b>History contact sheet</b><span>04 / archive</span></div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="pstatus"><span>9:46</span><span class="pstat-r"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="bat"></span></span></div>
+          <div class="hist">
+            <div class="hist-head">
+              <div><h2>History</h2><p>Contact sheet of observations kept on this phone.</p></div>
+              <span class="stamp" style="color:var(--ink)">04 frames</span>
+            </div>
+            <div class="cgrid">
+              <div>
+                <div class="cprint"><img src="../sample/receipt.svg" alt=""><span class="pin"></span><span class="idx">01</span></div>
+                <div class="ccap"><b>Receipt at Field &amp; Grain</b><p>Three items: latte, toast and filter coffee. Total 15.50.</p><small>2 min ago <i></i><em>Answer ready</em></small></div>
+              </div>
+              <div>
+                <div class="cprint"><img src="../sample/plant.svg" alt=""><span class="pin"></span><span class="idx">02</span></div>
+                <div class="ccap"><b>Identify this plant</b><p>Looks like a young Monstera. Bright indirect light.</p><small>Yesterday <i></i><em>Answer ready</em></small></div>
+              </div>
+              <div>
+                <div class="cprint"><img src="../sample/care-label.svg" alt=""><span class="pin"></span><span class="idx">03</span></div>
+                <div class="ccap"><b>Care label meaning</b><p>Wash at 40°C, skip bleach, line dry in shade.</p><small>Monday <i></i><em>Answer ready</em></small></div>
+              </div>
+              <div>
+                <div class="cprint"><img src="../sample/dialog.svg" alt=""><span class="pin"></span><span class="idx">04</span></div>
+                <div class="ccap"><b>Blocked sync dialog</b><p>Your edits are safe locally. Sign in again to resume sync.</p><small>Sunday <i></i><em>Answer ready</em></small></div>
+              </div>
+            </div>
+          </div>
+          <div class="tabs">
+            <div class="tab"><svg class="ic"><use href="#i-aperture"/></svg>Assistant</div>
+            <div class="tab on"><svg class="ic"><use href="#i-history"/></svg>History</div>
+            <div class="tab"><svg class="ic"><use href="#i-settings"/></svg>Settings</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 05 SETTINGS -->
+    <div class="phone-col">
+      <div class="phone-cap"><b>Settings</b><span>05 / instrument panel</span></div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="pstatus"><span>9:48</span><span class="pstat-r"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="bat"></span></span></div>
+          <div class="settings">
+            <div class="set-head">
+              <div><h2>Settings</h2><p>A private instrument, tuned on this phone.</p></div>
+              <span class="set-mark"><svg style="width:32px;height:32px"><use href="#aperture"/></svg></span>
+            </div>
+            <div class="set-sec">
+              <b>On-device AI</b>
+              <div class="set-card">
+                <div class="set-row">
+                  <span class="set-ic cobalt"><svg class="ic" style="width:17px;height:17px"><use href="#i-chip"/></svg></span>
+                  <span><b>Ready to answer</b><small>LocalPilot Vision answers on this phone, even offline.</small></span>
+                </div>
+              </div>
+            </div>
+            <div class="set-sec">
+              <b>Screen orb</b>
+              <div class="set-card">
+                <div class="set-row">
+                  <svg class="mark-sm" style="width:32px;height:32px"><use href="#aperture"/></svg>
+                  <span><b>Screen orb is on</b><small>Tap the floating lens over any app for a field-note answer.</small></span>
+                  <span class="pill">On</span>
+                </div>
+              </div>
+            </div>
+            <div class="set-sec">
+              <b>Devices &amp; sync</b>
+              <div class="set-card">
+                <div class="set-row">
+                  <span class="set-ic"><svg class="ic" style="width:17px;height:17px"><use href="#i-sync"/></svg></span>
+                  <span><b>Sync sessions</b><small>Text only. Photos stay on this phone.</small></span>
+                  <span class="switch"></span>
+                </div>
+                <div class="set-row">
+                  <span class="set-ic" style="color:var(--cobalt)"><svg class="ic" style="width:17px;height:17px"><use href="#i-desktop"/></svg></span>
+                  <span><b>Syncing across your devices</b><small>you@example.com</small></span>
+                  <span class="ghost-btn">Devices</span>
+                </div>
+              </div>
+            </div>
+            <div class="set-sec">
+              <b>Storage</b>
+              <div class="readout">
+                <div class="readout-head"><b>On this phone</b><span>Local only</span></div>
+                <div class="stats">
+                  <div class="stat"><b>12</b><span>Sessions</span></div>
+                  <div class="stat"><b>28</b><span>Entries</span></div>
+                  <div class="stat"><b>09</b><span>Photos</span></div>
+                  <div class="stat"><b>12.4</b><span>MB local</span></div>
+                </div>
+              </div>
+              <div class="clear"><svg class="ic"><use href="#i-trash"/></svg>Clear sessions and photos</div>
+            </div>
+            <div class="set-sec" style="padding-top:6px">
+              <div class="set-row" style="padding:0;gap:9px">
+                <svg style="width:28px;height:28px"><use href="#aperture"/></svg>
+                <span><b>LocalPilot Vision 0.4.0</b><small>See it. Know it. Keep it local. · VisionPsy2-850M · Apache-2.0</small></span>
+              </div>
+            </div>
+          </div>
+          <div class="tabs">
+            <div class="tab"><svg class="ic"><use href="#i-aperture"/></svg>Assistant</div>
+            <div class="tab"><svg class="ic"><use href="#i-history"/></svg>History</div>
+            <div class="tab on"><svg class="ic"><use href="#i-settings"/></svg>Settings</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="board-foot" style="margin-top:26px">
+    <span>LocalPilot Vision · Daylights Optics · Mobile board — sample frames are illustrative evidence for layout review</span>
+    <span>See it. Know it. Keep it local.</span>
+  </footer>
+</main>
+</body>
+</html>

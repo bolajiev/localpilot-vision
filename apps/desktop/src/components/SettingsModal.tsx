@@ -241,7 +241,7 @@ export function SettingsModal({
             <>
               <section className="settings-card">
                 <h3>Appearance</h3>
-                <p>Dark is the default. The light theme uses the same calm palette.</p>
+                <p>Light is Daylight Optics, the default. Dark is Night Optics with the same signal roles: orange captures, cobalt explains.</p>
                 <div className="theme-picker" role="group" aria-label="Theme">
                   <button
                     type="button"

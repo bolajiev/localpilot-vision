@@ -1,8 +1,12 @@
 # LocalPilot Vision — Screen Orb & On-Screen Answer Sheet
 
-The Screen Orb is a real Android floating button in the style of a monochrome
-Shazam button: a small draggable black orb with a white scan ring. Tap it while
-using any other app and the answer pops up **over that app** in a bottom sheet.
+> **Daylights Optics update (source):** the floating orb is now a **Daylight lens** (ink disc, paper open ring, signal-orange sun, cobalt arc) and the native result sheet is paper with an orange top stripe, ink text, cobalt `Open in LocalPilot` and `Kept on this phone`. The Kotlin source changes are in `OrbOverlayView.kt` / `ResultOverlayView.kt`; they have not been rebuilt into an APK or run on a physical device in this environment. All setup, capture-consent, drag/down-dismiss, copy/open and History behaviors below are unchanged.
+
+
+The Screen Orb is a real Android floating **Daylight lens**: a small draggable
+ink disc with a paper open ring, signal-orange sun and cobalt arc. Tap it while
+using any other app and the answer pops up **over that app** in a paper bottom
+sheet with an orange top stripe.
 You never have to switch back to LocalPilot Vision to read the answer. Pull the
 sheet down (or tap its chevron) to close it; the orb returns.
 
@@ -98,11 +102,12 @@ the app. Every scan is saved to **History** on this phone.
     **Turn off** broadcast action (`ScreenOrbActionReceiver`);
   - stops if the system ends projection, overlay permission is revoked, or JS
     tears down, removing orb, sheet and notification.
-- **`OrbOverlayView`** — custom canvas-drawn 64 dp touch target with a
-  black-lens radial gradient, monochrome outer ring, open white scan arc,
-  centre dot and scanning animation; tap to scan, drag to move with position
-  saved in SharedPreferences; accessible content description
-  `Scan this screen with LocalPilot Vision`.
+- **`OrbOverlayView`** — custom canvas-drawn 64 dp touch target with an ink
+  glass disc, paper halo and open ring, signal-orange sun, cobalt inner arc
+  and an orange dashed sighting tick while scanning; tap to scan, drag to move
+  with position saved in SharedPreferences; accessible content description
+  `Scan this screen with LocalPilot Vision`. (Daylights source update — native
+  APK rebuild/device verification pending.)
 - **`ScreenOrbRuntime`** — process-local state/listener bridge between module,
   service, Activity lifecycle and JS (`overlayVisible`, pending open session).
 

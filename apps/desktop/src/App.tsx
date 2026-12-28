@@ -25,7 +25,7 @@ import { ControlRail } from './components/ControlRail'
 import { HandoffDialog } from './components/HandoffDialog'
 import { HandoffInboxModal } from './components/HandoffInboxModal'
 import { HistoryView } from './components/HistoryView'
-import { Icon } from './components/Icons'
+import { ApertureMark, Icon } from './components/Icons'
 import { PairDeviceModal } from './components/PairDeviceModal'
 import { SafeActionDialog } from './components/SafeActionDialog'
 import { SessionView, type SessionSyncInfo } from './components/SessionView'
@@ -107,10 +107,11 @@ function LoadingScreen({ label }: { label: string }) {
     <div className="boot-screen" role="status" aria-live="polite">
       <div className="boot-card">
         <span className="boot-mark" aria-hidden="true">
-          <Icon name="aura" size={28} />
+          <ApertureMark size={58} />
         </span>
         <span className="boot-name">LocalPilot Vision</span>
-        <p>
+        <p className="boot-tagline">See it. Know it. Keep it local.</p>
+        <p className="boot-status">
           <span className="spinner" aria-hidden="true" /> {label}
         </p>
       </div>
@@ -283,7 +284,7 @@ export function App() {
 
   // --- Theme + document title ---------------------------------------------
   useEffect(() => {
-    const theme = data?.settings.theme ?? 'dark'
+    const theme = data?.settings.theme ?? 'light'
     document.documentElement.dataset.theme = theme
     void window.aura.quick.updateOverlay({ theme }).catch(() => undefined)
   }, [data?.settings.theme])
@@ -1659,7 +1660,7 @@ export function App() {
           <div className="lp-topbar-actions">
             <button
               type="button"
-              className="lp-quiet-btn"
+              className="lp-topbar-link"
               onClick={() => setShowPair(true)}
               title="Link your phone or open devices"
             >
@@ -1668,12 +1669,12 @@ export function App() {
             </button>
             <button
               type="button"
-              className="lp-solid-btn lp-topbar-scan"
+              className="lp-scan-button lp-topbar-scan"
               onClick={() => void triggerQuickScan()}
               disabled={observingScreen || Boolean(quickState?.scanInFlight)}
               title={`Quick scan (${quickState?.shortcut ?? 'Ctrl+Shift+Space'})`}
             >
-              <Icon name="scan" size={15} />
+              <span className="lp-scan-button-sun" aria-hidden="true" />
               <span>Quick scan</span>
               <kbd>{quickState?.shortcut ?? 'Ctrl+Shift+Space'}</kbd>
             </button>

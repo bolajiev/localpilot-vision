@@ -90,7 +90,7 @@ export function BottomTabs({
                 <Icon
                   name={selected ? tab.activeIcon : tab.icon}
                   size={21}
-                  color={selected ? c.text : c.textFaint}
+                  color={selected ? c.ink : c.textMuted}
                 />
                 {badge > 0 ? (
                   <View style={styles.badge}>
@@ -116,48 +116,46 @@ export function BottomTabs({
 
 const styles = StyleSheet.create({
   wrap: {
-    backgroundColor: c.canvas,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm
+    backgroundColor: c.paper,
+    paddingHorizontal: spacing.md
   },
   bar: {
     flexDirection: 'row',
     alignItems: 'stretch',
     gap: spacing.xxs,
-    padding: spacing.xs,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderSubtle,
-    borderRadius: radii.lg,
-    backgroundColor: c.surface
+    paddingHorizontal: spacing.xs,
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderColor: c.rule,
+    backgroundColor: c.paper
   },
   indicator: {
     position: 'absolute',
     left: spacing.xs,
-    top: spacing.xs,
-    bottom: spacing.xs,
-    borderRadius: radii.md,
-    backgroundColor: c.surfaceRaised
+    top: 0,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: c.orange
   },
   tab: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 56,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xxs,
-    borderRadius: radii.md,
     paddingVertical: spacing.xs
   },
-  tabLabelActive: { color: c.text },
+  tabLabelActive: { color: c.ink },
   iconWrap: { width: 34, height: 24, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
-    top: -3,
-    right: -2,
-    minWidth: 17,
-    height: 17,
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
     paddingHorizontal: spacing.xs,
-    borderRadius: radii.full,
-    backgroundColor: c.accent,
+    borderRadius: radii.sm,
+    backgroundColor: c.orange,
     alignItems: 'center',
     justifyContent: 'center'
   }

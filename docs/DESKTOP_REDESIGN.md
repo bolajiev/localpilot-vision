@@ -7,6 +7,26 @@ app, and an open, cardless desktop workspace. Existing local inference, capture
 cache, sync, handoff, model cache, safe-action, settings and History storage
 logic are kept.
 
+
+## 0. Daylights Optics pass (current source)
+
+The desktop surface now uses **Daylights Optics** — see
+[`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md). In brief: a 232px paper rail with
+orange *New capture* and a real local seal; a topbar with page title and orange
+*Quick scan*; a home built around one dark **instrument stage** (animated
+aperture viewfinder + orange shutter bar); framed capture-intake sheet;
+observation-sheet result view; 2-column contact-sheet History; open Activity
+log; and modal/settings overrides with paper sheets, ink borders and bundled
+Bricolage Grotesque + Instrument Sans. The 64px floating orb is redrawn as the
+Daylight lens, and the 436px popup is compact **Field notes**: captured frame
+pinned as a proof tile, orange→cobalt top rule, `You asked` / answer cobalt
+rules, local footer, Copy/Open in app, rotating iris while reading, and the
+same draggable header, non-focus-stealing `showInactive`, composer, Stop/Esc
+and quick-scan gates described below. Light (**Daylight**) is now the default
+for new stores; **Night Optics** is Dark in Settings → General. All behavior,
+IPC, focus rules, cache, storage, sync, safe actions and packaging below are
+unchanged.
+
 ## 1. Floating quick scan + non-focus-stealing screen chat
 
 - **Tray + global shortcut:** the app keeps a tray icon (Quick scan, Show

@@ -47,9 +47,16 @@ internal class ResultOverlayView(
   private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
   private val handler = Handler(Looper.getMainLooper())
 
-  private val ink = Color.rgb(245, 245, 243)
-  private val muted = Color.rgb(163, 163, 160)
-  private val faint = Color.rgb(118, 118, 114)
+  // Daylights Optics: paper sheet, black ink, signal orange for capture and cobalt for understanding.
+  private val paper = Color.rgb(247, 247, 242)
+  private val ink = Color.rgb(12, 13, 15)
+  private val muted = Color.rgb(91, 94, 98)
+  private val faint = Color.rgb(123, 126, 126)
+  private val orange = Color.rgb(255, 77, 0)
+  private val cobalt = Color.rgb(36, 71, 245)
+  private val rule = Color.rgb(213, 214, 205)
+  private val orangeWash = Color.rgb(255, 232, 222)
+  private val danger = Color.rgb(197, 54, 10)
 
   private val statusRow: LinearLayout
   private val spinner: ProgressBar
@@ -78,8 +85,8 @@ internal class ResultOverlayView(
     val content = LinearLayout(context).apply {
       orientation = LinearLayout.VERTICAL
       background = GradientDrawable().apply {
-        setColor(Color.rgb(11, 11, 11))
-        val top = dp(28).toFloat()
+        setColor(paper)
+        val top = dp(22).toFloat()
         cornerRadii = floatArrayOf(top, top, top, top, 0f, 0f, 0f, 0f)
       }
       setPadding(0, 0, 0, bottomInset + dp(10))
@@ -87,13 +94,13 @@ internal class ResultOverlayView(
     addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
     val topEdge = View(context).apply {
-      setBackgroundColor(Color.argb(34, 255, 255, 255))
+      setBackgroundColor(orange)
     }
-    content.addView(topEdge, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)))
+    content.addView(topEdge, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(3)))
 
     val handle = View(context).apply {
       background = GradientDrawable().apply {
-        setColor(Color.argb(92, 255, 255, 255))
+        setColor(rule)
         cornerRadius = dp(2).toFloat()
       }
     }
@@ -115,7 +122,7 @@ internal class ResultOverlayView(
       setColorFilter(ink)
     }
     header.addView(mark, LinearLayout.LayoutParams(dp(22), dp(22)))
-    val headerLabel = makeText(14f, ink, medium = true).apply {
+    val headerLabel = makeText(16f, ink, medium = true).apply {
       text = "Screen result"
     }
     header.addView(
@@ -126,7 +133,7 @@ internal class ResultOverlayView(
     )
     val closeButton = ImageView(context).apply {
       setImageResource(R.drawable.ic_orb_close)
-      setColorFilter(muted)
+      setColorFilter(ink)
       contentDescription = "Close result"
       isClickable = true
       isFocusable = true
@@ -143,11 +150,11 @@ internal class ResultOverlayView(
       setPadding(dp(24), dp(6), dp(24), 0)
     }
     spinner = ProgressBar(context, null, android.R.attr.progressBarStyleSmall).apply {
-      indeterminateTintList = ColorStateList.valueOf(ink)
+      indeterminateTintList = ColorStateList.valueOf(orange)
       isFocusable = false
     }
     statusRow.addView(spinner, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) })
-    statusTitle = makeText(17f, ink, medium = true).apply {
+    statusTitle = makeText(20f, ink, medium = true).apply {
       text = "Reading this screen"
     }
     statusRow.addView(statusTitle, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -175,11 +182,17 @@ internal class ResultOverlayView(
     }
     copyAction = makeAction("Copy").apply {
       contentDescription = "Copy result"
+      setTextColor(cobalt)
       setOnClickListener { copyCurrent() }
     }
     actionsRow.addView(copyAction, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
     openAction = makeAction("Open in LocalPilot").apply {
       visibility = View.GONE
+      setTextColor(paper)
+      background = GradientDrawable().apply {
+        setColor(cobalt)
+        cornerRadius = dp(9).toFloat()
+      }
       setOnClickListener {
         val sessionId = currentSessionId
         if (!sessionId.isNullOrEmpty()) onOpen(sessionId)
@@ -190,7 +203,7 @@ internal class ResultOverlayView(
       LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)).apply { marginStart = dp(8) }
     )
     actionsRow.addView(View(context), LinearLayout.LayoutParams(0, dp(1), 1f))
-    privacyLabel = makeText(12f, faint).apply { text = "On this phone" }
+    privacyLabel = makeText(12f, cobalt).apply { text = "Kept on this phone" }
     actionsRow.addView(privacyLabel)
     content.addView(actionsRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
@@ -207,6 +220,7 @@ internal class ResultOverlayView(
         statusRow.visibility = View.VISIBLE
         spinner.visibility = View.VISIBLE
         statusTitle.text = "Reading this screen"
+        statusTitle.setTextColor(ink)
         statusDetail.visibility = View.VISIBLE
         statusDetail.text = update.detail.ifEmpty { "Getting ready…" }
         answerText.visibility = View.GONE
@@ -239,6 +253,7 @@ internal class ResultOverlayView(
         statusRow.visibility = View.VISIBLE
         spinner.visibility = View.GONE
         statusTitle.text = "Could not finish"
+        statusTitle.setTextColor(danger)
         statusDetail.visibility = View.VISIBLE
         statusDetail.text = update.text.ifEmpty { update.detail.ifEmpty { "Something went wrong. Tap the orb and try again." } }
         answerText.visibility = View.GONE
@@ -371,7 +386,7 @@ internal class ResultOverlayView(
   }
 
   private fun rippleBackground(): RippleDrawable =
-    RippleDrawable(ColorStateList.valueOf(Color.argb(38, 255, 255, 255)), null, null)
+    RippleDrawable(ColorStateList.valueOf(Color.argb(30, 12, 13, 15)), null, null)
 
   private fun dp(value: Int): Int = (value * density).toInt()
 }

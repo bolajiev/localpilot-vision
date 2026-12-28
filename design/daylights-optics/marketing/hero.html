@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600">
+<title>LocalPilot Vision — See it. Know it. Keep it local.</title>
+<style>
+  @font-face { font-family: 'Bricolage Grotesque'; src: url('../fonts/BricolageGrotesque-Variable.ttf') format('truetype'); font-weight: 200 800; font-display: block; }
+  @font-face { font-family: 'Instrument Sans'; src: url('../fonts/InstrumentSans-Variable.ttf') format('truetype'); font-weight: 400 700; font-display: block; }
+  :root {
+    --paper: #f7f7f2; --raised: #fffefa; --ink: #0c0d0f; --muted: #5b5e62; --faint: #7b7e7e;
+    --rule: #d5d6cd; --rule-strong: #a6a99f; --orange: #ff4d00; --cobalt: #2447f5; --wash: #ffe8de;
+    --display: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; --sans: 'Instrument Sans', system-ui, sans-serif;
+    --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  }
+  body.dark {
+    --paper: #0c0d0f; --raised: #15171a; --ink: #f7f7f2; --muted: #a7aaa7; --faint: #7c8083;
+    --rule: #2e3238; --rule-strong: #484c54; --orange: #ff5a14; --cobalt: #8ea2ff; --wash: #3a2016;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1600px; height: 900px; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+  .hero { position: relative; width: 1600px; height: 900px; background: var(--paper); overflow: hidden; }
+  .hero::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(color-mix(in srgb, var(--ink) 4%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--ink) 4%, transparent) 1px, transparent 1px); background-size: 40px 40px; mask-image: linear-gradient(90deg, transparent, #000 45%, #000 76%, transparent); }
+  .rings { position: absolute; right: -150px; top: -220px; width: 760px; height: 760px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
+  .rings::before { content: ''; position: absolute; inset: 110px; border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--ink) 13%, transparent); }
+  .rings::after { content: ''; position: absolute; inset: 230px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+  .glow { position: absolute; left: -160px; bottom: -250px; width: 620px; height: 620px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--orange) 14%, transparent), transparent 68%); }
+  .top { position: absolute; left: 64px; right: 64px; top: 38px; display: flex; align-items: center; justify-content: space-between; z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 13px; }
+  .brand svg { width: 44px; height: 44px; }
+  .brand b { font-family: var(--display); font-size: 25px; font-weight: 700; letter-spacing: -0.03em; }
+  .top-right { display: flex; align-items: center; gap: 18px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .top-right span { display: inline-flex; align-items: center; gap: 7px; }
+  .top-right i { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); display: block; }
+  .copy { position: absolute; left: 64px; top: 154px; width: 590px; z-index: 4; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 20px; font-family: var(--display); font-size: 17px; font-weight: 600; color: var(--cobalt); }
+  .eyebrow i { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
+  h1 { margin: 0; font-family: var(--display); font-size: 104px; font-weight: 700; line-height: 0.86; letter-spacing: -0.06em; }
+  h1 span { color: var(--cobalt); }
+  .lede { margin: 28px 0 0; max-width: 470px; font-size: 19px; line-height: 1.5; color: var(--muted); }
+  .cta { display: flex; align-items: center; gap: 12px; margin-top: 34px; }
+  .btn { display: inline-flex; align-items: center; gap: 9px; border-radius: 12px; padding: 15px 20px; font-family: var(--display); font-size: 17px; font-weight: 700; letter-spacing: -0.015em; line-height: 1; }
+  .btn.orange { background: var(--orange); color: #0c0d0f; border: 1.5px solid #0c0d0f; box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 20%, transparent); }
+  .btn.line { background: color-mix(in srgb, var(--raised) 70%, transparent); color: var(--ink); border: 1.5px solid var(--rule-strong); }
+  .btn svg { width: 18px; height: 18px; }
+  .seal { display: inline-flex; align-items: center; gap: 9px; margin-top: 26px; padding: 8px 12px 8px 9px; border: 1px solid var(--rule-strong); border-radius: 9px; background: var(--raised); box-shadow: 2px 2px 0 var(--rule); font-weight: 600; font-size: 13.5px; color: var(--muted); }
+  .seal .dot { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--rule); display: grid; place-items: center; background: var(--paper); }
+  .seal b { color: var(--ink); font-family: var(--display); font-weight: 700; }
+  .seal svg { width: 19px; height: 19px; }
+
+  .visual { position: absolute; right: 44px; top: 150px; width: 920px; height: 700px; z-index: 3; }
+  .desktop-shot { position: absolute; right: 0; top: 30px; width: 846px; border-radius: 15px; overflow: hidden; border: 1.5px solid #0c0d0f; background: #f7f7f2; box-shadow: 0 34px 64px rgba(12,13,15,.22), 8px 8px 0 color-mix(in srgb, var(--ink) 12%, transparent); transform: rotate(-1.2deg); transform-origin: 50% 50%; }
+  body.dark .desktop-shot { border-color: #484c54; box-shadow: 0 34px 64px rgba(0,0,0,.5), 8px 8px 0 rgba(0,0,0,.36); }
+  .desktop-shot img { display: block; width: 100%; height: auto; }
+  .window-bar { height: 28px; background: #ecedE5; border-bottom: 1px solid #d5d6cd; display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+  .window-bar i { width: 8px; height: 8px; border-radius: 50%; background: #b9bbb2; display: block; }
+  .window-bar i:first-child { background: #ff5f57; } .window-bar i:nth-child(2) { background: #febc2e; } .window-bar i:nth-child(3) { background: #28c840; }
+  .window-bar span { margin-left: 12px; font-family: var(--mono); font-size: 8px; color: #7b7e7e; }
+  .phone-shot { position: absolute; left: 0; bottom: 0; width: 216px; border-radius: 30px; box-shadow: 0 28px 50px rgba(12,13,15,.32); transform: rotate(2.6deg); transform-origin: 50% 100%; background: #0c0d0f; }
+  .phone-shot img { display: block; width: 100%; height: auto; border-radius: 30px; }
+  .badge { position: absolute; right: 34px; bottom: 16px; display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 11px; border-radius: 12px; border: 1.5px solid #0c0d0f; background: #f7f7f2; color: #0c0d0f; box-shadow: 4px 4px 0 rgba(12,13,15,.16); z-index: 4; }
+  .badge .bmark { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #d5d6cd; display: grid; place-items: center; background: #fffefa; }
+  .badge b { display: block; font-family: var(--display); font-size: 14px; font-weight: 700; line-height: 1.15; }
+  .badge small { display: block; font-size: 11px; color: #5b5e62; margin-top: 1px; }
+  .foot { position: absolute; left: 64px; right: 64px; bottom: 28px; display: flex; justify-content: space-between; align-items: center; z-index: 6; font-size: 12px; color: var(--faint); }
+  .foot .features { display: flex; gap: 22px; }
+  .foot b { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="rings"></div>
+  <div class="glow"></div>
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 64 64"><path d="M45.7 15.4A21.5 21.5 0 1 0 53.3 38" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><circle cx="48.5" cy="17.5" r="7.2" fill="#ff5a14"/><path d="M20 39a13 13 0 0 1 19-19" fill="none" stroke="var(--cobalt)" stroke-width="4" stroke-linecap="round"/></svg>
+      <b>LocalPilot Vision</b>
+    </div>
+    <div class="top-right"><span><i></i>Private visual instrument</span><span>Android · Windows · Linux</span></div>
+  </div>
+
+  <div class="copy">
+    <p class="eyebrow"><i></i>The daylight optics edition</p>
+    <h1>See it.<br>Know it.<br><span>Keep it local.</span></h1>
+    <p class="lede">Point at anything, or scan your screen. Get a clear answer on your own device — then keep the frame, the answer and the conversation on your phone and computer.</p>
+    <div class="cta">
+      <span class="btn orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/></svg>Download for desktop</span>
+      <span class="btn line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M10.5 6h3M11 18h2"/></svg>Get the Android app</span>
+    </div>
+    <div class="seal"><span class="dot"><svg viewBox="0 0 64 64"><path d="M45.7 15.4A21.5 21.5 0 1 0 53.3 38" fill="none" stroke="#0c0d0f" stroke-width="5" stroke-linecap="round"/><circle cx="48.5" cy="17.5" r="7.2" fill="#ff4d00"/><path d="M20 39a13 13 0 0 1 19-19" fill="none" stroke="#2447f5" stroke-width="4" stroke-linecap="round"/></svg></span><b>Kept on this device.</b> VisionPsy2-850M runs locally — no cloud vision call.</div>
+  </div>
+
+  <div class="visual">
+    <div class="desktop-shot">
+      <div class="window-bar"><i></i><i></i><i></i><span>LocalPilot Vision — Assistant</span></div>
+      <img src="../../../evaluation/outputs/desktop-control.png" alt="LocalPilot Vision desktop app">
+    </div>
+    <div class="phone-shot"><img src="renders/mobile-home.png" alt="LocalPilot Vision on Android"></div>
+    <div class="badge">
+      <span class="bmark"><svg width="23" height="23" viewBox="0 0 64 64"><path d="M45.7 15.4A21.5 21.5 0 1 0 53.3 38" fill="none" stroke="#0c0d0f" stroke-width="5" stroke-linecap="round"/><circle cx="48.5" cy="17.5" r="7.2" fill="#ff4d00"/><path d="M20 39a13 13 0 0 1 19-19" fill="none" stroke="#2447f5" stroke-width="4" stroke-linecap="round"/></svg></span>
+      <span><b>Screen orb + field notes</b><small>One click over any app. The frame stays pinned.</small></span>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="features"><span><b>Local vision</b> on QVAC</span><span><b>Phone ↔ desktop</b> handoff</span><span><b>Contact-sheet</b> History</span><span><b>Safe actions</b> only</span></div>
+    <span>localpilot-vision · See it. Know it. Keep it local.</span>
+  </div>
+</div>
+</body>
+</html>

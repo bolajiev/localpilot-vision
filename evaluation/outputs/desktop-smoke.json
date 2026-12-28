@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-26T23:02:48.517Z",
-  "startedAt": "2026-12-26T23:02:09.547Z",
+  "generatedAt": "2026-12-28T01:21:50.417Z",
+  "startedAt": "2026-12-28T01:21:09.587Z",
   "ok": true,
   "mode": "electron-playwright (xvfb or display)",
   "environment": {
@@ -126,7 +126,7 @@
       "name": "explicit safe actions write only a note inside app data and reject multiline commands",
       "ok": true,
       "detail": {
-        "notePath": "<userData>/notes/Smoke-Note-2026-12-26T23-02-22-521Z.md",
+        "notePath": "<userData>/notes/Smoke-Note-2026-12-28T01-21-29-333Z.md",
         "noteMode": "0600",
         "multilineCommandCode": "VALIDATION_FAILED"
       }
@@ -162,9 +162,9 @@
       "detail": {
         "popupBounds": {
           "x": 1384,
-          "y": 835,
+          "y": 812,
           "width": 436,
-          "height": 221
+          "height": 244
         },
         "alwaysOnTop": true,
         "focusStolen": false,
@@ -221,17 +221,24 @@
       }
     },
     {
-      "name": "light theme switches to the monochrome paper palette and syncs the popup theme",
+      "name": "Daylights opens in light paper, switches to Night Optics and back, and syncs the popup theme",
       "ok": true,
       "detail": {
+        "initialTheme": "light",
+        "nightPalette": {
+          "theme": "dark",
+          "canvas": "#0c0d0f",
+          "accent": "#ff5a14",
+          "text": "#f7f7f2"
+        },
+        "nightOverlay": "dark",
         "lightPalette": {
           "theme": "light",
-          "canvas": "#f6f6f3",
-          "accent": "#0d0d0d",
-          "text": "#0b0b0b"
+          "canvas": "#f7f7f2",
+          "accent": "#ff4d00",
+          "text": "#0c0d0f"
         },
-        "overlayTheme": "light",
-        "restoredTheme": "dark"
+        "overlayTheme": "light"
       }
     },
     {
@@ -259,6 +266,7 @@
     "orb": "evaluation/outputs/desktop-orb.png",
     "popup": "evaluation/outputs/desktop-popup.png",
     "settings": "evaluation/outputs/desktop-settings.png",
-    "light": "evaluation/outputs/desktop-light.png"
+    "light": "evaluation/outputs/desktop-light.png",
+    "night": "evaluation/outputs/desktop-night.png"
   }
 }

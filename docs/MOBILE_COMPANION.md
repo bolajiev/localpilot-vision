@@ -1,5 +1,8 @@
 # LocalPilot Vision — Capture-First Mobile Companion
 
+> **Daylights Optics update (source):** mobile screens now follow the Daylights system — viewfinder home with tactile orange shutter, observation-sheet results with pinned evidence, 2-column contact-sheet History, open instrument Settings and the Daylights floating orb/native sheet. Fonts are bundled in `assets/fonts/`, app/adaptive icons in `assets/icon.png` / `assets/adaptive-icon.png`. Functional flows and limits below are unchanged; a new native build is required to ship the updated icon/native overlay colors.
+
+
 Scope: Expo / React Native phone app (`apps/mobile`). The redesign removes the
 chat-app interaction model while keeping all working capture, inference,
 streaming, edit/original, sync/handoff, pairing, model cache, storage and OTA

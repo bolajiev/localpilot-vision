@@ -1,0 +1,53 @@
+<template>
+  <style>
+    @font-face { font-family: 'Bricolage Grotesque'; src: url('assets/fonts/BricolageGrotesque-Variable.ttf') format('truetype'); font-weight: 200 800; font-display: block; }
+    @font-face { font-family: 'Instrument Sans'; src: url('assets/fonts/InstrumentSans-Variable.ttf') format('truetype'); font-weight: 400 700; font-display: block; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #121a22; color: #f7f7f2; font-family: 'Instrument Sans', sans-serif; }
+    .bg { position: absolute; inset: -3%; width: 106%; height: 106%; object-fit: cover; }
+    .veil { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7,11,16,.985) 0%, rgba(7,11,16,.965) 54%, rgba(8,13,19,.84) 100%); }
+    .copy { position: absolute; left: 104px; top: 122px; width: 860px; z-index: 3; }
+    .kicker { display: inline-flex; align-items: center; gap: 12px; margin: 0 0 22px; font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #8ea2ff; }
+    .kicker i { width: 14px; height: 14px; border-radius: 50%; background: #ff5a14; }
+    .mask { overflow: hidden; height: 96px; margin-bottom: 2px; }
+    h2 { margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 98px; font-weight: 700; line-height: 0.94; letter-spacing: -0.055em; color: #f7f7f2; white-space: nowrap; }
+    h2 .blue { color: #8ea2ff; }
+    .sub { margin: 32px 0 0 4px; max-width: 660px; font-size: 32px; line-height: 1.42; color: rgba(247,247,242,.74); }
+    .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 36px 0 0 4px; }
+    .tag { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border: 1.5px solid rgba(247,247,242,.42); border-radius: 12px; background: rgba(12,13,15,.58); font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 600; color: #f7f7f2; }
+    .tag i { width: 11px; height: 11px; border-radius: 50%; background: #ff5a14; }
+    .tag.blue i { background: #8ea2ff; }
+    .popup { position: absolute; left: 1080px; top: 136px; width: 772px; z-index: 4; }
+    .popup img { display: block; width: 100%; height: auto; }
+    .foot { position: absolute; left: 108px; bottom: 62px; z-index: 5; font-family: 'JetBrains Mono', monospace; font-size: 18px; color: rgba(247,247,242,.52); letter-spacing: 0.02em; }
+  </style>
+  <div id="root" data-composition-id="scene-notes" data-width="1920" data-height="1080">
+    <img id="fn-bg" class="bg" src="assets/img/dialog.svg" alt="" data-layout-ignore data-layout-allow-overflow>
+    <div class="veil"></div>
+    <div class="copy">
+      <p id="fn-kicker" class="kicker"><i></i>Field notes</p>
+      <div class="mask"><h2 id="fn-l1">The frame stays</h2></div>
+      <div class="mask"><h2 id="fn-l2"><span class="blue">pinned as proof.</span></h2></div>
+      <p id="fn-sub" class="sub">Multi-turn answers over any app. The captured screen stays as proof.</p>
+      <div id="fn-tags" class="tags">
+        <span class="tag"><i></i>Captured screen pinned</span>
+        <span class="tag blue"><i></i>Kept on this computer</span>
+      </div>
+    </div>
+    <div id="fn-popup" class="popup"><img src="assets/img/field-notes-overlay.png" alt="LocalPilot Vision Field notes over a sync dialog"></div>
+    <div id="fn-foot" class="foot" data-layout-ignore>field notes · multi-turn · local model</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo('#fn-bg', { scale: 1.07 }, { scale: 1, duration: 4.4, ease: 'none' }, 0);
+    tl.fromTo('#fn-kicker', { opacity: 0, x: -22 }, { opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' }, 0);
+    tl.fromTo('#fn-l1', { yPercent: 114 }, { yPercent: 0, duration: 0.58, ease: 'power4.out' }, 0);
+    tl.fromTo('#fn-l2', { yPercent: 114 }, { yPercent: 0, duration: 0.58, ease: 'power4.out' }, 0.08);
+    tl.fromTo('#fn-sub', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 0.32);
+    tl.fromTo('#fn-tags', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.46, ease: 'power3.out' }, 0.56);
+    tl.fromTo('#fn-popup', { opacity: 0, x: 150, y: 28, rotation: 2, scale: 0.96 }, { opacity: 1, x: 0, y: 0, rotation: 0, scale: 1, duration: 0.8, ease: 'power4.out' }, 0.04);
+    tl.to('#fn-popup', { y: -12, duration: 3.42, ease: 'sine.inOut' }, 0.86);
+    tl.fromTo('#fn-foot', { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' }, 0.86);
+    window.__timelines['scene-notes'] = tl;
+  </script>
+</template>

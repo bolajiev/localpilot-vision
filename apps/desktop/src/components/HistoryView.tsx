@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Attachment, Conversation, Message } from '@aura/schemas'
 import { formatRelative } from '../lib/format'
-import { Icon } from './Icons'
+import { ApertureMark, Icon } from './Icons'
 import { ScreenView } from './motion'
 
 function cleanSnippet(text: string | undefined, limit = 120): string {
@@ -35,23 +35,30 @@ export function HistoryView({
     <div className="lp-history">
       <aside className="lp-history-list" aria-label="Conversation history">
         <header className="lp-history-head">
-          <span className="lp-kicker">History</span>
-          <div className="lp-history-title-row">
-            <h1>Sessions</h1>
-            {conversations.length > 0 ? <span className="lp-count">{conversations.length}</span> : null}
+          <div>
+            <p className="lp-eyebrow">Contact sheet</p>
+            <div className="lp-history-title-row">
+              <h1>Sessions</h1>
+              {conversations.length > 0 ? (
+                <span className="lp-count" aria-label={`${conversations.length} sessions`}>
+                  {conversations.length}
+                </span>
+              ) : null}
+            </div>
           </div>
+          <p className="lp-history-lede">Every observed frame and answer, kept on this computer.</p>
         </header>
 
         {conversations.length === 0 ? (
           <div className="lp-history-empty">
             <span className="lp-history-empty-mark" aria-hidden="true">
-              <Icon name="history" size={22} />
+              <ApertureMark size={46} />
             </span>
             <p>Screen scans and analyzed captures appear here on this computer.</p>
           </div>
         ) : (
-          <nav className="lp-history-rows" aria-label="Saved conversations">
-            {conversations.map((conversation) => {
+          <nav className="lp-contact-sheet" aria-label="Saved conversations">
+            {conversations.map((conversation, index) => {
               const active = conversation.id === activeId
               const thread = messages
                 .filter((message) => message.conversationId === conversation.id)
@@ -71,26 +78,32 @@ export function HistoryView({
                 : undefined
               const thumbUrl = thumbAttachment ? imageUrls[thumbAttachment.id] : undefined
               return (
-                <article key={conversation.id} className={`lp-history-row${active ? ' lp-history-row-active' : ''}`}>
+                <article
+                  key={conversation.id}
+                  className={`lp-contact-card${active ? ' lp-contact-card-active' : ''}`}
+                >
                   <button
                     type="button"
-                    className="lp-history-main"
+                    className="lp-contact-main"
                     onClick={() => onSelect(conversation.id)}
                     aria-current={active ? 'page' : undefined}
                   >
-                    <span className="lp-history-thumb" aria-hidden="true">
+                    <span className={`lp-contact-print${thumbUrl ? ' has-image' : ''}`} aria-hidden="true">
                       {thumbUrl ? (
                         <img src={thumbUrl} alt="" draggable={false} />
                       ) : (
-                        <Icon name="scan" size={18} />
+                        <ApertureMark size={38} />
                       )}
+                      <span className="lp-contact-pin" />
+                      <span className="lp-contact-index">{String(index + 1).padStart(2, '0')}</span>
                     </span>
-                    <span className="lp-history-copy">
+                    <span className="lp-contact-caption">
                       <span className="lp-history-row-title">{conversation.title}</span>
                       <span className="lp-history-snippet">{snippet}</span>
                       <span className="lp-history-meta">
                         {formatRelative(conversation.updatedAt)}
-                        {latestMessage?.role === 'assistant' ? ' · Answer ready' : ' · Incomplete'}
+                        <span aria-hidden="true"> · </span>
+                        {latestMessage?.role === 'assistant' ? 'Answer ready' : 'Incomplete'}
                       </span>
                     </span>
                   </button>
@@ -125,10 +138,13 @@ export function HistoryView({
         <ScreenView screenKey={activeId ?? 'none'} className="lp-history-workspace-inner">
           {workspace ?? (
             <div className="lp-history-empty-workspace">
-              <span className="lp-kicker">Session</span>
+              <span className="lp-history-empty-art" aria-hidden="true">
+                <ApertureMark size={96} />
+              </span>
+              <p className="lp-eyebrow">Observation sheet</p>
               <h2>Select a session</h2>
               <p>
-                Open a saved screen scan or capture to review the instruction, image and answer. New
+                Open a saved screen scan or capture to review the evidence, instruction and answer. New
                 captures start from Assistant.
               </p>
             </div>

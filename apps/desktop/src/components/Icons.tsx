@@ -291,3 +291,43 @@ export function Icon({ name, size = 18, title }: { name: IconName; size?: number
     </svg>
   )
 }
+
+/**
+ * Daylights Optics brand mark — an open lens ring with a signal-orange sun in
+ * the gap and a cobalt arc of understanding inside. Shared by the rail, the
+ * quick popup, loading screens and the floating orb.
+ */
+export function ApertureMark({
+  size = 32,
+  ring = 'var(--lp-ink)',
+  sun = 'var(--lp-orange)',
+  arc = 'var(--lp-cobalt)',
+  className
+}: {
+  size?: number
+  ring?: string
+  sun?: string
+  arc?: string
+  className?: string
+}) {
+  return (
+    <svg
+      className={className ? `aperture-mark ${className}` : 'aperture-mark'}
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M45.7 15.4A21.5 21.5 0 1 0 53.3 38"
+        stroke={ring}
+        strokeWidth="5"
+        strokeLinecap="round"
+      />
+      <circle cx="48.5" cy="17.5" r="7.2" fill={sun} />
+      <path d="M20 39a13 13 0 0 1 19-19" stroke={arc} strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  )
+}

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>LocalPilot Vision — See it. Know it. Keep it local.</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #f7f7f2; }
+      #root { position: relative; width: 100%; height: 100%; background: #f7f7f2; overflow: hidden; }
+      #root > .scene-host { position: absolute; inset: 0; z-index: 1; }
+      .wipe { position: absolute; inset: 0; z-index: 50; pointer-events: none; will-change: transform; }
+      .wipe.orange { background: #ff4d00; }
+      .wipe.cobalt { background: #2447f5; }
+      .wipe.ink { background: #0c0d0f; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="24.8" data-width="1920" data-height="1080">
+      <div id="scene-opening" class="clip scene-host" data-composition-id="scene-opening" data-composition-src="compositions/opening.html" data-start="0" data-duration="4.0" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="scene-phone" class="clip scene-host" data-composition-id="scene-phone" data-composition-src="compositions/phone.html" data-start="4.0" data-duration="4.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="scene-desktop" class="clip scene-host" data-composition-id="scene-desktop" data-composition-src="compositions/desktop.html" data-start="8.2" data-duration="4.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="scene-notes" class="clip scene-host" data-composition-id="scene-notes" data-composition-src="compositions/field-notes.html" data-start="12.4" data-duration="4.4" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="scene-history" class="clip scene-host" data-composition-id="scene-history" data-composition-src="compositions/history.html" data-start="16.8" data-duration="4.0" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="scene-end" class="clip scene-host" data-composition-id="scene-end" data-composition-src="compositions/end.html" data-start="20.8" data-duration="4.0" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+
+      <div id="wipe-1" class="clip wipe orange" data-start="3.85" data-duration="0.30" data-track-index="2" data-layout-allow-overflow></div>
+      <div id="wipe-2" class="clip wipe cobalt" data-start="8.05" data-duration="0.30" data-track-index="2" data-layout-allow-overflow></div>
+      <div id="wipe-3" class="clip wipe ink" data-start="12.25" data-duration="0.30" data-track-index="2" data-layout-allow-overflow></div>
+      <div id="wipe-4" class="clip wipe orange" data-start="16.65" data-duration="0.30" data-track-index="2" data-layout-allow-overflow></div>
+      <div id="wipe-5" class="clip wipe ink" data-start="20.65" data-duration="0.30" data-track-index="2" data-layout-allow-overflow></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      function wipe(selector, at) {
+        tl.fromTo(selector, { xPercent: -101 }, { xPercent: 0, duration: 0.15, ease: 'power3.in' }, at);
+        tl.to(selector, { xPercent: 101, duration: 0.15, ease: 'power3.out' }, at + 0.15);
+      }
+      wipe('#wipe-1', 3.85);
+      wipe('#wipe-2', 8.05);
+      wipe('#wipe-3', 12.25);
+      wipe('#wipe-4', 16.65);
+      wipe('#wipe-5', 20.65);
+      window.__timelines = window.__timelines || {};
+      window.__timelines['main'] = tl;
+    </script>
+  </body>
+</html>

@@ -15,7 +15,7 @@ import type {
   VisionStatusPayload
 } from '../../electron/shared/ipc'
 import { formatDuration, getErrorInfo } from '../lib/format'
-import { Icon } from './Icons'
+import { ApertureMark, Icon } from './Icons'
 
 const EMPTY_OVERLAY: QuickOverlayState = {
   phase: 'loading',
@@ -33,7 +33,7 @@ const EMPTY_OVERLAY: QuickOverlayState = {
   modelId: null,
   durationMs: null,
   startedAt: null,
-  theme: 'dark',
+  theme: 'light',
   turns: []
 }
 
@@ -295,29 +295,32 @@ export function QuickPopup() {
       >
         {turn.question ? (
           <div className="quick-turn-question">
-            <span className="quick-turn-speaker">You</span>
+            <span className="quick-turn-speaker">You asked</span>
             <p>{turn.question}</p>
           </div>
         ) : null}
 
         {turn.phase === 'loading' ? (
           <div className="quick-turn-loading" role="status" aria-live="polite" id={turnTitleId}>
-            <h2>Reading this screen</h2>
-            <p className="quick-state-line">
-              <span className="spinner spinner-small" aria-hidden="true" />
-              {isLast ? loadingMessage : 'Understanding image…'}
-            </p>
-            {isLast && modelLoading && typeof progress === 'number' && progress > 0 && progress < 100 ? (
-              <div className="quick-progress" aria-label="Local model loading progress">
-                <div className="progress">
-                  <div
-                    className="progress-fill"
-                    style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
-                  />
+            <span className="quick-iris" aria-hidden="true" />
+            <div className="quick-loading-copy">
+              <h2>Reading this screen</h2>
+              <p className="quick-state-line">
+                <span className="spinner spinner-small" aria-hidden="true" />
+                {isLast ? loadingMessage : 'Understanding image…'}
+              </p>
+              {isLast && modelLoading && typeof progress === 'number' && progress > 0 && progress < 100 ? (
+                <div className="quick-progress" aria-label="Local model loading progress">
+                  <div className="progress">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+                    />
+                  </div>
+                  <span>{Math.round(progress)}%</span>
                 </div>
-                <span>{Math.round(progress)}%</span>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </div>
         ) : null}
 
@@ -374,13 +377,16 @@ export function QuickPopup() {
           >
             <span className={`quick-popup-mark${thumbnail ? ' has-thumb' : ''}`} aria-hidden="true">
               {thumbnail ? (
-                <img src={thumbnail} alt="" draggable={false} />
+                <>
+                  <img src={thumbnail} alt="" draggable={false} />
+                  <span className="quick-proof-pin" />
+                </>
               ) : (
-                <Icon name="scan" size={15} />
+                <ApertureMark size={28} />
               )}
             </span>
             <div className="quick-popup-title">
-              <span className="quick-popup-kicker">Screen chat</span>
+              <span className="quick-popup-kicker">Field notes</span>
               <span className="quick-popup-source" title={sourceLabel ?? undefined}>
                 {sourceLabel ?? (showStandaloneError ? 'Capture unavailable' : 'Current screen')}
               </span>
@@ -428,11 +434,14 @@ export function QuickPopup() {
           {showStandaloneLoading ? (
             <div className="quick-thread quick-thread-standalone">
               <div className="quick-turn-loading" role="status" aria-live="polite">
-                <h2>Reading this screen</h2>
-                <p className="quick-state-line">
-                  <span className="spinner spinner-small" aria-hidden="true" />
-                  Capturing a fresh frame…
-                </p>
+                <span className="quick-iris" aria-hidden="true" />
+                <div className="quick-loading-copy">
+                  <h2>Reading this screen</h2>
+                  <p className="quick-state-line">
+                    <span className="spinner spinner-small" aria-hidden="true" />
+                    Capturing a fresh frame…
+                  </p>
+                </div>
               </div>
             </div>
           ) : null}

@@ -1,11 +1,12 @@
 # LocalPilot Vision
 
-**One desktop-resident visual AI assistant, linked to your phone.** LocalPilot Vision (the repository uses `AURA` / `@aura` internally for stable data paths and packages) is a local-first
-visual assistant built for the **[VisionPsy Hackathon: Build Agents That See](https://dorahacks.io/hackathon/visionpsy/detail)**
-(Tether, online 11–17 January 2027) — **Track 01 · Everyday apps**. It runs
-**QVAC VisionPsy2-850M** locally for image understanding, document reading, and
-screenshot help, and carries a conversation — with explicit consent over images
-— between Android and Windows/Linux desktop.
+[![LocalPilot Vision — See it. Know it. Keep it local.](design/daylights-optics/marketing/hero-light.png)](design/daylights-optics/marketing/hero-light.png)
+
+**See it. Know it. Keep it local.** LocalPilot Vision (the repository uses `AURA` / `@aura` internally for stable data paths and packages) is a **private optical instrument for your screen and surroundings** — an Android app and desktop app built for the **[VisionPsy Hackathon: Build Agents That See](https://dorahacks.io/hackathon/visionpsy/detail)** (Tether, online 11–17 January 2027), **Track 01 · Everyday apps**.
+
+The **Daylights Optics** design turns everyday visual help into a viewfinder, an observation sheet and a contact sheet: signal orange for capture, cobalt for understanding, paper and ink for everything else. Real **QVAC VisionPsy2-850M** inference runs locally through `@qvac/sdk@0.27.0` for image understanding, document reading and screenshot help, and conversations can move between Android and Windows/Linux desktop with explicit consent over images.
+
+> **Design:** [Daylights Optics design system](docs/DESIGN_SYSTEM.md) · [identity board](design/daylights-optics/boards/brand-board.png) · [mobile board](design/daylights-optics/boards/mobile-board.png) · [desktop board](design/daylights-optics/boards/desktop-board.png) · [marketing kit](design/daylights-optics/marketing/)
 
 Submission alignment, the ready-to-paste project blurb, a two-minute demo
 storyboard, and remaining user actions (public repo link + demo video upload)
@@ -13,6 +14,8 @@ are in **[docs/HACKATHON.md](docs/HACKATHON.md)** and the short
 **[RESULTS.md](RESULTS.md)**.
 
 ## Download the desktop app
+
+> **Where Daylights Optics lives right now:** the redesign is in source and verified locally (lint/typecheck/tests/build + Electron Xvfb smoke). The public `desktop-v0.1.1` installers and published preview mobile OTA still carry the previous UI. A new desktop release, mobile OTA or APK will be published only after explicit approval; see [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) and [docs/UPDATES.md](docs/UPDATES.md).
 
 **GitHub repository:** <https://github.com/bolajiev/localpilot-vision>  
 **Desktop release `desktop-v0.1.1` (slim build):** <https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.1>  
@@ -60,68 +63,10 @@ The AI model is **not bundled**: on first run, download the pinned VisionPsy2-85
   and copy a single-line suggested command **without executing it**. Every
   action is previewed and confirmed; there is no shell execution, UI automation,
   form submission, or destructive action.
-- **Mobile capture-first companion** — the phone app is no longer laid out as
-  chat: bottom tabs are Assistant / History / Settings; Assistant is a capture
-  workspace with Take photo / Choose image, capture type (Photo / Document /
-  Screen), Desktop link card and recent result cards; sessions are structured
-  Evidence → Instruction → Result cards with a live processing card and Stop;
-  follow-ups open a bottom-sheet instruction form instead of a persistent
-  composer; History shows thumbnails + result snippets. Desktop linking opens
-  the QR scanner directly for signed-in configured devices. See
-  [docs/MOBILE_COMPANION.md](docs/MOBILE_COMPANION.md).
-- **Android Screen orb + on-screen answer sheet** — a real floating
-  Shazam-style bubble over other apps: allow **Display over other apps** and
-  screen capture once, leave LocalPilot Vision, then tap the draggable
-  monochrome orb while viewing any app. **The answer pops up right over that
-  app** in a native bottom sheet (no switching back to LocalPilot): real
-  `Reading this screen` / model-loading state, streamed local VisionPsy2
-  answer, **Copy**, **Open in LocalPilot**, and **drag down or tap the chevron
-  to close** (Shazam-style). The sheet is one open monochrome surface, not a
-  chat/card stack. Every scan is saved to **History**. Setup, status and
-  **Turn off** live in **Assistant / Settings → Screen orb** and the
-  persistent notification. This requires the `0.4.0` APK (new native result
-  overlay); `0.3.0` falls back to opening the app, and older binaries show an
-  honest unavailable notice. See [docs/SCREEN_ORB.md](docs/SCREEN_ORB.md).
-- **Desktop quick-scan orb + non-focus-stealing screen chat** — the Electron
-  app now matches the phone's quick-scan idea on the PC. A tiny draggable,
-  always-on-top **floating orb** sits over other apps (with a tray menu and
-  global `Ctrl+Shift+Space` shortcut). Tap it and a small **screen chat** opens
-  beside it over the current app: real `Reading this screen` / model-loading
-  state, streamed local VisionPsy2 answer, **Copy**, **Open in app**, real
-  errors/retry, and Esc/Stop collapse back to the orb. It is a multi-turn chat
-  that opens with `showInactive` and never steals keyboard focus while you keep
-  working in other apps; the composer stays ready to send follow-ups (and lets
-  you draft the next question while the current answer streams), prior turns
-  stay visible, the header drags the panel with remembered position, a captured
-  thumbnail shows the source, and **Scan screen again** starts a fresh capture.
-  Scans are saved to History as `Screen scan` sessions; closing the main window
-  keeps the app in the tray. The main window is now an open, cardless workspace:
-  slim navigation rail, `What do you see?` home with one large Quick scan
-  circle and quiet screen-orb/phone/local-model rows, a preview-first capture
-  intake without a permanent composer, an editorial session/result view, an
-  open History list and a hairline Activity feed. No visible `Understand / Read
-  / Work` tags or boxed chat dashboard; the 16×16 screen-diff cache, persistent
-  model cache, sync/handoff and safe actions are preserved. Desktop OTA uses an
-  `electron-updater` HTTPS feed + signed installer (not live yet — see
-  [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md) §3).
-- **Polished, everyday-user UI** — black-and-white design system shared by
-  desktop and mobile: a single mobile token file (type ramp, 4-pt spacing,
-  radii, layout, motion, elevation), Ionicons throughout, grouped lists instead
-  of card stacks, shared bottom-sheet system with safe-area insets, native
-  Switch and interaction states. The phone app is a capture-first companion,
-  not a chat client: **Assistant / History / Settings** bottom bar, an open
-  editorial Assistant (big circular **Take photo**, quiet library action,
-  borderless Screen orb / Desktop link rows — **no Recent results** and **no
-  Photo/Document/Screen tags**), a cardless open-result session view (no
-  chat bubbles, no boxed Instruction/Result cards, quiet actions and a
-  follow-up bottom sheet), and an open **History** list. It keeps
-  plain-language labels, concise answers (≤60 words) and the compact mobile
-  speed budget (`512` vision tokens, `160` max new tokens). See
-  [docs/MOBILE_COMPANION.md](docs/MOBILE_COMPANION.md),
-  [docs/SCREEN_ORB.md](docs/SCREEN_ORB.md),
-  [docs/UI_AUDIT.md](docs/UI_AUDIT.md) and
-  [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md).
-
+- **Mobile Daylights companion** — the phone app opens as a daylight **viewfinder**, not a chat client: bottom tabs are Assistant / History / Settings; the Assistant is an optical stage with an ink viewfinder, concentric rings and an orange reticle, a tactile orange **Take photo** shutter bar, a ruled **Choose from library** action, an orange-wash **Screen orb** row and a **Desktop link** row. Results are **observation sheets** with the evidence print always pinned at the top, `You asked` + question, the answer under a cobalt rule with a `Kept local` seal, safe copy/share/edit actions, and follow-up in a bottom sheet. **History** is a 2-column contact sheet of evidence prints. **Settings** is an open ruled instrument panel with an ink local-storage readout. VisionPsy2 runs on the phone via QVAC; model, screen-orb, sync, updates and storage controls are unchanged. See [docs/MOBILE_COMPANION.md](docs/MOBILE_COMPANION.md).
+- **Android Screen orb + on-screen answer sheet** — a real floating **Daylight lens** over other apps: allow **Display over other apps** and screen capture once, leave LocalPilot Vision, then tap the draggable lens while viewing any app. **The answer pops up right over that app** in a native bottom sheet (no switching back to LocalPilot): ink disc with a paper open ring, signal-orange sun and cobalt arc; the paper result sheet carries an orange top stripe, real `Reading this screen` / model-loading state, streamed local VisionPsy2 answer, **Copy**, cobalt **Open in LocalPilot**, `Kept on this phone`, and drag-down or chevron close. Every scan is saved to **History**. Setup, status and **Turn off** live in **Assistant / Settings → Screen orb** and the persistent notification. The native result sheet requires the `0.4.0` APK; `0.3.0` falls back to opening the app and older binaries show an honest unavailable notice. The Kotlin overlay source now draws the Daylights lens and sheet, but native runtime behavior still needs physical-device verification. See [docs/SCREEN_ORB.md](docs/SCREEN_ORB.md).
+- **Desktop floating lens + Field notes over any app** — the Electron app has a 64×64 draggable, always-on-top **Daylight lens** (ink disc, paper open ring, orange sun, cobalt arc) with a tray menu and global `Ctrl+Shift+Space` shortcut. Tap it and a compact paper **Field notes** card opens beside it over the current app: the captured screen stays **pinned as proof** in the header, loading turns the orange/cobalt iris while the local model reads, answers stream in Bricolage Grotesque with a cobalt rule, and real errors, retry, follow-up, Copy / Open in app, header drag, Scan again, and Stop/Esc collapse all work as before. It opens with `showInactive` and never steals keyboard focus while you keep working in another app; the follow-up composer stays ready and draftable while busy. History keeps multi-turn `Screen scan` sessions; closing the main window returns the orb from the tray. The main window is now a paper workspace: 232px rail, topbar with orange **Quick scan**, a single dark **instrument stage** with animated viewfinder on the home page, a framed capture-intake sheet, cardless observation-sheet results, a **contact-sheet History** and an open Activity feed. Light is the default **Daylight** theme; **Night Optics** is in Settings → General. No visible `Understand / Read / Work` tags, dark dashboard cards, pill buttons or Lens/Shazam-style big circle clone; the 16×16 screen-diff cache, persistent model cache, sync/handoff and safe actions are preserved. Desktop OTA stays manual GitHub Releases until an HTTPS feed + signed installer are configured (see [docs/DESKTOP_REDESIGN.md](docs/DESKTOP_REDESIGN.md) §3).
+- **One deliberate design system — Daylights Optics** — paper `#F7F7F2`, ink `#0C0D0F`, signal orange `#FF4D00` only for capture, cobalt `#2447F5` only for understanding and local trust, with Night Optics swapping surfaces without changing signal meaning. **Bricolage Grotesque** (display + answers) and **Instrument Sans** (UI/body) are bundled locally under the SIL OFL; system mono is reserved for real measurements. The open-ring / orange-sun / cobalt-arc **Daylight Sight** mark carries the identity from app icons and tray mark to the rail, answers and native overlay. Mobile keeps one token entry point ([apps/mobile/src/theme.ts](apps/mobile/src/theme.ts)), compact speed budget (`512` vision tokens, `160` max new tokens) and plain-language answers (≤60 words). Desktop maps legacy `--aura-*` variables onto new `--lp-*` tokens so dialogs stay on-system. Motion is one signature: the aperture closes to scan and opens with the answer, fully disabled under reduced motion. See [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), [docs/UI_AUDIT.md](docs/UI_AUDIT.md) and [docs/TEST_PROTOCOL.md](docs/TEST_PROTOCOL.md).
 ## Repository layout
 
 ```text
@@ -134,7 +79,7 @@ aura/
 │   ├── core/           Prompts, presets, conversation/message rules, consent, safety, errors
 │   ├── ai/             VisionProvider interface, QVAC VisionPsy2 provider, VisionService, model catalog
 │   ├── sync/           Sync envelopes, conflict merge, outbox, Supabase client/service
-│   └── ui-tokens/      Shared monochrome black-and-white design tokens (dark + light)
+│   └── ui-tokens/      Daylights Optics tokens (paper/ink/orange/cobalt, Daylight + Night)
 ├── supabase/
 │   ├── migrations/     Postgres tables, RLS, pairing/edit/delete RPCs, private storage bucket
 │   ├── seed.sql        No demo secrets/accounts
@@ -142,7 +87,8 @@ aura/
 ├── evaluation/         Synthetic cases, real model outputs, RESULTS.md, artifacts
 ├── scripts/            run-evaluation.ts, desktop-smoke.mjs, generate-eval-images.py
 ├── tests/              Vitest + Testing Library suite
-├── docs/               HACKATHON, ARCHITECTURE, DECISIONS, AI_PIPELINE, SECURITY, TEST_PROTOCOL, POST_HACKATHON
+├── design/             Daylights Optics boards, app icon/mark assets, marketing kit + launch film
+├── docs/               DESIGN_SYSTEM, HACKATHON, ARCHITECTURE, DECISIONS, AI_PIPELINE, SECURITY, TEST_PROTOCOL, POST_HACKATHON
 ├── RESULTS.md          Short DoraHacks results entry (links to evaluation/RESULTS.md)
 ├── evaluation/RESULTS.md  Full three-case report with images, outputs, corrections, metrics
 ├── .env.example        Placeholder-only environment template
@@ -408,8 +354,9 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 | Real local VisionPsy2-850M inference | **Verified on Linux x64 CPU** | `evaluation/outputs/qvac-eval.json`, `RESULTS.md` |
 | Shared schemas, core logic, safety/consent, sync merge/outbox, QVAC provider adapter, Supabase SQL/RLS invariants, desktop UI and app flows | **Verified by automated tests** | `npm run test` (Vitest) |
 | Desktop production build | **Verified (Vite + esbuild)** | `npm run build` |
-| Desktop quick-scan orb, non-focus-stealing screen chat + open cardless Assistant/History/Activity | **Verified on Linux under Xvfb — 19/19 smoke checks; tests 17 files / 130 tests** | `docs/DESKTOP_REDESIGN.md`, `evaluation/outputs/desktop-{control,result,history,orb,popup,settings,light}.png`, `tests/desktop-quick.test.tsx`, `tests/desktop-app.test.tsx`, `tests/desktop-control-centre.test.tsx`, `tests/screen-diff.test.ts` |
-| Desktop Electron launch, renderer/IPC/store/diagnostics/quick-scan smoke | **Verified on Linux under Xvfb — 19/19 checks** | `evaluation/outputs/desktop-smoke.json`, dark + light screenshots; Windows-native tray/transparency/hotkey pending hardware |
+| Daylights Optics redesign (Android + desktop source) | **Implemented + verified locally** | Boards/kit `design/daylights-optics/`; spec `docs/DESIGN_SYSTEM.md`; `npm run verify` (lint, typecheck, 17 files / 130 tests, build); Android JS export with 8 bundled fonts; Electron Xvfb smoke 19/19; launch film 24.8 s |
+| Desktop quick-scan lens, non-focus-stealing Field notes + open cardless Assistant/History/Activity | **Verified on Linux under Xvfb — 19/19 smoke checks; tests 17 files / 130 tests** | `docs/DESKTOP_REDESIGN.md`, `evaluation/outputs/desktop-{control,result,intake,history,activity,orb,popup,settings,night,light}.png`, `tests/desktop-quick.test.tsx`, `tests/desktop-app.test.tsx`, `tests/desktop-control-centre.test.tsx`, `tests/screen-diff.test.ts` |
+| Desktop Electron launch, renderer/IPC/store/diagnostics/quick-scan smoke | **Verified on Linux under Xvfb — 19/19 checks** | `evaluation/outputs/desktop-smoke.json`, Daylight + Night Optics screenshots; Windows-native tray/transparency/hotkey pending hardware |
 | Model cache manager (one-time download, SHA-256, reuse across updates) | **Verified by unit tests** | `tests/model-manager.test.ts` |
 | Desktop auto-update feed (packaged feed download/install) | **Not verified here** — needs hosted feed/code-signing/Windows host | mechanism + docs in `docs/UPDATES.md`; dev smoke verifies disabled state |
 | Mobile TypeScript typecheck | **Verified** | `npm run typecheck -w @aura/mobile` |
@@ -427,6 +374,8 @@ Key real measurements from the committed runner on Linux x64 CPU-only:
 
 ## Documentation
 
+- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — Daylights Optics identity, tokens, components, motion, voice and marketing kit
+- [design/daylights-optics/README.md](design/daylights-optics/README.md) — boards, icon/mark assets, marketing stills, launch copy and HyperFrames launch film
 - [docs/HACKATHON.md](docs/HACKATHON.md) — VisionPsy Hackathon track alignment, judging map, demo script, submission checklist
 - [docs/SCREEN_ORB.md](docs/SCREEN_ORB.md) — Android floating Screen orb + MediaProjection capture, permissions, rendered setup/result screens and phone checklist
 - [docs/MOBILE_COMPANION.md](docs/MOBILE_COMPANION.md) — capture-first mobile companion redesign, structured session cards, follow-up sheet and RN Web renders

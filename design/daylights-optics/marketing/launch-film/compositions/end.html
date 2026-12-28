@@ -1,0 +1,63 @@
+<template>
+  <style>
+    @font-face { font-family: 'Bricolage Grotesque'; src: url('assets/fonts/BricolageGrotesque-Variable.ttf') format('truetype'); font-weight: 200 800; font-display: block; }
+    @font-face { font-family: 'Instrument Sans'; src: url('assets/fonts/InstrumentSans-Variable.ttf') format('truetype'); font-weight: 400 700; font-display: block; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #f7f7f2; color: #0c0d0f; font-family: 'Instrument Sans', sans-serif; }
+    .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(12,13,15,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(12,13,15,.04) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: radial-gradient(circle at 50% 40%, #000, transparent 72%); mask-image: radial-gradient(circle at 50% 40%, #000, transparent 72%); }
+    .glow { position: absolute; left: 50%; top: 350px; width: 1000px; height: 1000px; margin: -500px 0 0 -500px; border-radius: 50%; background: radial-gradient(circle, rgba(36,71,245,.10), rgba(255,77,0,.06) 38%, transparent 68%); }
+    .ring { position: absolute; left: 50%; top: 360px; border-radius: 50%; border: 1.5px solid rgba(12,13,15,.12); transform: translate(-50%, -50%); }
+    .ring.big { width: 860px; height: 860px; border-style: dashed; }
+    .ring.mid { width: 560px; height: 560px; border-color: rgba(255,77,0,.2); }
+    .lockup { position: absolute; left: 50%; top: 238px; width: 1140px; margin-left: -570px; display: flex; align-items: center; justify-content: center; gap: 34px; }
+    .mark-wrap { position: relative; width: 176px; height: 176px; flex: 0 0 auto; }
+    .mark-wrap svg { position: relative; display: block; width: 176px; height: 176px; z-index: 2; }
+    .pulse { position: absolute; inset: 22px; border-radius: 50%; border: 3px solid #ff4d00; z-index: 1; }
+    .word-mask { overflow: hidden; height: 136px; width: 920px; }
+    .word { display: block; font-family: 'Bricolage Grotesque', sans-serif; font-size: 122px; font-weight: 700; line-height: 1.05; letter-spacing: -0.06em; white-space: nowrap; }
+    .tagline { position: absolute; left: 0; right: 0; top: 472px; text-align: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 51px; font-weight: 600; letter-spacing: -0.035em; color: #2447f5; }
+    .rule { position: absolute; left: 50%; top: 574px; width: 170px; height: 4px; margin-left: -85px; border-radius: 2px; background: #0c0d0f; }
+    .cta { position: absolute; left: 0; right: 0; top: 640px; display: flex; align-items: center; justify-content: center; gap: 16px; }
+    .btn { display: inline-flex; align-items: center; gap: 10px; padding: 18px 24px; border-radius: 13px; font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+    .btn.orange { background: #ff4d00; border: 1.5px solid #0c0d0f; color: #0c0d0f; box-shadow: 4px 4px 0 rgba(12,13,15,.2); }
+    .btn.line { border: 1.5px solid #a6a99f; background: #fffefa; color: #0c0d0f; }
+    .url { margin-left: 10px; font-family: 'JetBrains Mono', monospace; font-size: 28px; color: #5b5e62; }
+    .foot { position: absolute; left: 0; right: 0; bottom: 64px; display: flex; align-items: center; justify-content: center; gap: 22px; font-size: 28px; color: #5b5e62; }
+    .foot b { color: #5b5e62; font-weight: 600; }
+    .foot i { width: 6px; height: 6px; border-radius: 50%; background: #d5d6cd; display: block; }
+  </style>
+  <div id="root" data-composition-id="scene-end" data-width="1920" data-height="1080">
+    <div class="glow" data-layout-ignore data-layout-allow-overflow></div>
+    <div class="grid"></div>
+    <div id="end-ring" class="ring big" data-layout-ignore data-layout-allow-overflow></div>
+    <div id="end-ring2" class="ring mid" data-layout-ignore data-layout-allow-overflow></div>
+    <div class="lockup">
+      <div class="mark-wrap" data-layout-ignore data-layout-allow-overflow>
+        <div id="end-pulse" class="pulse"></div>
+        <svg id="end-mark" viewBox="0 0 64 64"><path d="M45.7 15.4A21.5 21.5 0 1 0 53.3 38" fill="none" stroke="#0c0d0f" stroke-width="5" stroke-linecap="round"/><circle cx="48.5" cy="17.5" r="7.2" fill="#ff4d00"/><path d="M20 39a13 13 0 0 1 19-19" fill="none" stroke="#2447f5" stroke-width="4" stroke-linecap="round"/></svg>
+      </div>
+      <div class="word-mask"><span id="end-word" class="word">LocalPilot Vision</span></div>
+    </div>
+    <div id="end-tag" class="tagline">See it. Know it. Keep it local.</div>
+    <div id="end-rule" class="rule"></div>
+    <div id="end-cta" class="cta">
+      <span class="btn orange">Download for desktop</span>
+      <span class="btn line">Get the Android app</span>
+      <span class="url">github.com/bolajiev/localpilot-vision</span>
+    </div>
+    <div id="end-foot" class="foot"><b>VisionPsy2-850M</b> runs locally<i></i>No cloud vision call<i></i><b>Android · Windows · Linux</b></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo('#end-ring', { opacity: 0, scale: 0.86, rotation: 0 }, { opacity: 1, scale: 1, rotation: 20, duration: 1.6, ease: 'power3.out' }, 0);
+    tl.fromTo('#end-ring2', { opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1, duration: 1.2, ease: 'power3.out' }, 0.06);
+    tl.fromTo('#end-mark', { opacity: 0, scale: 0.55, rotation: -34 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.8, ease: 'back.out(1.7)' }, 0.05);
+    tl.fromTo('#end-pulse', { opacity: 0.9, scale: 0.6 }, { opacity: 0, scale: 2.1, duration: 0.9, ease: 'power2.out' }, 0.22);
+    tl.fromTo('#end-word', { xPercent: -105 }, { xPercent: 0, duration: 0.8, ease: 'power4.out' }, 0.22);
+    tl.fromTo('#end-tag', { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.54, ease: 'power3.out' }, 0.64);
+    tl.fromTo('#end-rule', { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 0.4, ease: 'power3.out' }, 0.84);
+    tl.fromTo('#end-cta', { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.52, ease: 'power3.out' }, 0.96);
+    tl.fromTo('#end-foot', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.48, ease: 'power3.out' }, 1.18);
+    window.__timelines['scene-end'] = tl;
+  </script>
+</template>

@@ -8,7 +8,7 @@ import {
   formatDuration
 } from '../lib/format'
 import type { SafeActionRequest } from '../types'
-import { Icon } from './Icons'
+import { ApertureMark, Icon } from './Icons'
 
 interface MessageItemProps {
   message: Message
@@ -99,9 +99,13 @@ export function MessageItem({
         {isAssistant ? (
           <>
             <span className="lp-msg-mark" aria-hidden="true">
-              <Icon name="aura" size={15} />
+              <ApertureMark size={21} />
             </span>
             <span className="lp-msg-author">LocalPilot Vision</span>
+            <span className="lp-msg-local-seal">
+              <Icon name="lock" size={11} />
+              Local
+            </span>
             {message.modelId ? <span className="lp-msg-meta">{message.modelId}</span> : null}
             {typeof message.durationMs === 'number' ? (
               <span className="lp-msg-meta" title="Time spent analysing locally">
@@ -111,7 +115,7 @@ export function MessageItem({
             {wasEdited ? <span className="lp-msg-edited">Edited · original kept</span> : null}
           </>
         ) : (
-          <span className="lp-msg-kicker">Instruction</span>
+          <span className="lp-msg-kicker">You asked</span>
         )}
         <time className="lp-msg-time" dateTime={message.createdAt} title={new Date(message.createdAt).toLocaleString()}>
           {formatClock(message.createdAt)}

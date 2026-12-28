@@ -4,6 +4,8 @@ This document explains how to build AURA with Expo, ship updates without a full
 rebuild, and avoid re-downloading VisionPsy2 model files on every update — for
 both the Android app and the desktop app.
 
+> **Daylights Optics source state (28 Dec 2026):** the redesign is implemented in source (new viewfinder UI, bundled Bricolage Grotesque / Instrument Sans in `apps/mobile/assets/fonts/`, new app/adaptive icons, Daylights native overlay Kotlin). **No new OTA or APK has been published yet** — the latest published preview OTA and `0.4.0` APK still carry the previous UI. Publishing a JS-only OTA requires explicit approval and a rerun of `npm run eas:update:preview -w @aura/mobile` (one bundle per runtime `0.1.0`–`0.4.0`), then verification on a physical device. The new app icon and native overlay palette only appear in a new native build. `app.json` now sets `userInterfaceStyle: "light"` and points at the new icons for that next build.
+
 ## TL;DR
 
 | Question | Answer |

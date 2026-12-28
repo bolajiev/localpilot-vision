@@ -40,7 +40,7 @@ const TONE_COLORS: Record<TextTone, string> = {
   accent: c.accent,
   inverted: c.onAccent,
   danger: c.danger,
-  success: c.local
+  success: c.cobalt
 }
 
 export function AppText({
@@ -62,7 +62,7 @@ export function AppText({
 /* Buttons                                                                    */
 /* -------------------------------------------------------------------------- */
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerGhost'
+export type ButtonVariant = 'primary' | 'capture' | 'answer' | 'secondary' | 'ghost' | 'danger' | 'dangerGhost'
 export type ButtonSize = 'sm' | 'md'
 
 const BUTTON_VARIANTS: Record<
@@ -70,14 +70,26 @@ const BUTTON_VARIANTS: Record<
   { backgroundColor: string; borderColor: string; color: string; pressedBackground: string }
 > = {
   primary: {
-    backgroundColor: c.accent,
-    borderColor: c.accent,
-    color: c.onAccent,
-    pressedBackground: c.accentHover
+    backgroundColor: c.ink,
+    borderColor: c.ink,
+    color: c.onInk,
+    pressedBackground: c.inkSoft
+  },
+  capture: {
+    backgroundColor: c.orange,
+    borderColor: c.ink,
+    color: c.onOrange,
+    pressedBackground: c.orangePressed
+  },
+  answer: {
+    backgroundColor: c.cobalt,
+    borderColor: c.cobalt,
+    color: c.onCobalt,
+    pressedBackground: c.cobaltPressed
   },
   secondary: {
-    backgroundColor: c.surfaceRaised,
-    borderColor: c.borderStrong,
+    backgroundColor: c.paperRaised,
+    borderColor: c.ruleStrong,
     color: c.text,
     pressedBackground: c.surfaceHover
   },
@@ -89,14 +101,14 @@ const BUTTON_VARIANTS: Record<
   },
   danger: {
     backgroundColor: 'transparent',
-    borderColor: c.borderAccent,
-    color: c.text,
-    pressedBackground: c.surfaceHover
+    borderColor: c.danger,
+    color: c.danger,
+    pressedBackground: c.dangerMuted
   },
   dangerGhost: {
     backgroundColor: 'transparent',
     borderColor: 'transparent',
-    color: c.textMuted,
+    color: c.danger,
     pressedBackground: c.dangerMuted
   }
 }
@@ -131,7 +143,7 @@ export function AppButton({
   const compact = size === 'sm'
   const iconSize = compact ? 15 : 17
   const mutedDisabled = disabled && !loading
-  const surfaceDisabled = variant === 'primary' || variant === 'secondary'
+  const surfaceDisabled = variant === 'primary' || variant === 'capture' || variant === 'answer' || variant === 'secondary'
   const colorsForState = mutedDisabled
     ? {
         backgroundColor: surfaceDisabled ? c.surfaceRaised : 'transparent',
@@ -270,7 +282,7 @@ export function SectionHeader({
   return (
     <View style={[styles.sectionHeader, style]}>
       <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-        <AppText variant="caption" tone="secondary" style={styles.sectionHeaderTitle}>
+        <AppText variant="subheading" style={styles.sectionHeaderTitle}>
           {title}
         </AppText>
         {subtitle ? <AppText variant="footnote">{subtitle}</AppText> : null}
@@ -339,12 +351,12 @@ export function Separator({ inset = spacing.lg }: { inset?: number }) {
 export type BadgeTone = 'local' | 'accent' | 'muted' | 'danger' | 'info' | 'offline'
 
 const BADGE_PALETTE: Record<BadgeTone, { bg: string; fg: string }> = {
-  local: { bg: c.localMuted, fg: c.local },
-  accent: { bg: c.accentMuted, fg: c.accent },
-  muted: { bg: c.surfaceHover, fg: c.textMuted },
+  local: { bg: c.cobaltWash, fg: c.cobalt },
+  accent: { bg: c.orangeWash, fg: c.ink },
+  muted: { bg: c.paperSunken, fg: c.textMuted },
   danger: { bg: c.dangerMuted, fg: c.danger },
-  info: { bg: c.surfaceHover, fg: c.info },
-  offline: { bg: c.surfaceHover, fg: c.textMuted }
+  info: { bg: c.cobaltWash, fg: c.cobalt },
+  offline: { bg: c.paperSunken, fg: c.textMuted }
 }
 
 export function Badge({ label, tone = 'muted' }: { label: string; tone?: BadgeTone }) {
@@ -362,10 +374,10 @@ const BANNER_META: Record<
   'info' | 'success' | 'warning' | 'danger',
   { icon: IconName; iconColor: string; background: string; border: string }
 > = {
-  info: { icon: 'information-circle-outline', iconColor: c.textMuted, background: c.surface, border: c.borderSubtle },
-  success: { icon: 'checkmark-circle-outline', iconColor: c.local, background: c.surface, border: c.borderSubtle },
-  warning: { icon: 'warning-outline', iconColor: c.warning, background: c.surface, border: c.borderSubtle },
-  danger: { icon: 'alert-circle-outline', iconColor: c.danger, background: c.dangerMuted, border: c.borderAccent }
+  info: { icon: 'information-circle-outline', iconColor: c.cobalt, background: c.paperRaised, border: c.rule },
+  success: { icon: 'checkmark-circle-outline', iconColor: c.cobalt, background: c.paperRaised, border: c.rule },
+  warning: { icon: 'warning-outline', iconColor: c.orange, background: c.paperRaised, border: c.rule },
+  danger: { icon: 'alert-circle-outline', iconColor: c.danger, background: c.dangerMuted, border: c.danger }
 }
 
 export function Banner({
@@ -542,9 +554,9 @@ export function ProgressBar({ progress, tone = 'accent' }: { progress?: number; 
 /* -------------------------------------------------------------------------- */
 
 const TOAST_META: Record<ToastKind, { icon: IconName; color: string; label: string }> = {
-  info: { icon: 'information-circle-outline', color: c.info, label: 'Info' },
-  success: { icon: 'checkmark-circle-outline', color: c.local, label: 'Done' },
-  warning: { icon: 'warning-outline', color: c.warning, label: 'Notice' },
+  info: { icon: 'information-circle-outline', color: c.cobalt, label: 'Info' },
+  success: { icon: 'checkmark-circle-outline', color: c.cobalt, label: 'Done' },
+  warning: { icon: 'warning-outline', color: c.orange, label: 'Notice' },
   error: { icon: 'alert-circle-outline', color: c.danger, label: 'Problem' }
 }
 
@@ -814,7 +826,7 @@ export function PresetBar({
 const styles = StyleSheet.create({
   button: {
     borderRadius: radii.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -822,20 +834,20 @@ const styles = StyleSheet.create({
   },
   buttonMd: { minHeight: layout.controlMinHeight + 2, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
   buttonSm: { minHeight: layout.smallControlMinHeight, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.sm },
-  buttonPressed: { transform: [{ scale: 0.985 }] },
+  buttonPressed: { transform: [{ scale: 0.985 }], opacity: 0.9 },
   buttonDisabled: { opacity: 0.42 },
 
   iconButton: { alignItems: 'center', justifyContent: 'center' },
-  iconButtonSurface: { backgroundColor: c.surfaceRaised, borderWidth: StyleSheet.hairlineWidth, borderColor: c.borderSubtle },
-  iconButtonDanger: { backgroundColor: c.dangerMuted },
+  iconButtonSurface: { backgroundColor: c.paperRaised, borderWidth: 1, borderColor: c.rule },
+  iconButtonDanger: { backgroundColor: c.dangerMuted, borderWidth: 1, borderColor: c.danger },
   iconButtonPressed: { backgroundColor: c.surfaceHover },
 
   screenHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.md,
-    paddingHorizontal: layout.screen,
-    paddingBottom: spacing.lg
+    paddingHorizontal: 0,
+    paddingBottom: spacing.sm
   },
   screenHeaderTrailing: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs },
 
@@ -843,17 +855,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: 0,
+    paddingTop: spacing.md,
     minHeight: 28
   },
-  sectionHeaderTitle: { textTransform: 'uppercase' },
+  sectionHeaderTitle: { color: c.text },
   sectionHeaderTrailing: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
 
   group: {
-    backgroundColor: c.surface,
+    backgroundColor: c.paperRaised,
     borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderSubtle,
+    borderWidth: 1,
+    borderColor: c.rule,
     overflow: 'hidden'
   },
   row: {
@@ -862,16 +875,18 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     minHeight: layout.rowMinHeight,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md
+    paddingVertical: spacing.md + 2
   },
-  rowPressed: { backgroundColor: c.surfacePressed },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: c.borderSubtle },
+  rowPressed: { backgroundColor: c.paperSunken },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: c.rule },
 
   badge: {
     alignSelf: 'flex-start',
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs - 1,
-    borderRadius: radii.full
+    paddingVertical: 3,
+    borderRadius: radii.xs + 2,
+    borderWidth: 1,
+    borderColor: 'rgba(12, 13, 15, 0.14)'
   },
 
   banner: {
@@ -879,25 +894,25 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.md,
     padding: spacing.md,
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth
+    borderRadius: radii.md,
+    borderWidth: 1
   },
 
   input: {
     minHeight: layout.controlMinHeight + 2,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    borderRadius: radii.md,
+    borderRadius: radii.sm + 2,
     borderWidth: 1,
-    borderColor: c.borderStrong,
-    backgroundColor: c.surfaceSunken,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.paper,
     color: c.text,
     fontSize: textStyles.body.fontSize,
     lineHeight: 21
   },
-  inputFocused: { borderColor: c.accent },
+  inputFocused: { borderColor: c.ink, backgroundColor: c.paperRaised },
 
-  progressTrack: { height: 6, borderRadius: radii.full, backgroundColor: c.surfaceHover, overflow: 'hidden' },
+  progressTrack: { height: 4, borderRadius: radii.full, backgroundColor: c.paperSunken, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: radii.full },
   progressIndeterminate: { width: '38%' },
 
@@ -912,10 +927,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: c.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderAccent,
-    borderRadius: radii.lg,
+    backgroundColor: c.paperRaised,
+    borderWidth: 1.5,
+    borderColor: c.ink,
+    borderRadius: radii.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     minHeight: layout.rowMinHeight,
@@ -928,21 +943,21 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end'
   },
   sheet: {
-    backgroundColor: c.surface,
+    backgroundColor: c.paperRaised,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: c.borderAccent,
+    borderTopWidth: 1.5,
+    borderColor: c.ink,
     paddingTop: spacing.sm,
     maxHeight: '92%',
     boxShadow: elevation.sheet
   },
   sheetHandle: {
     alignSelf: 'center',
-    width: 36,
+    width: 40,
     height: 4,
     borderRadius: radii.full,
-    backgroundColor: c.borderStrong,
+    backgroundColor: c.ruleStrong,
     marginBottom: spacing.sm
   },
   sheetHeader: {
@@ -968,15 +983,17 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.sm,
     backgroundColor: c.dangerMuted,
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
+    borderLeftWidth: 3,
+    borderLeftColor: c.danger,
     padding: spacing.md
   },
 
   presetRow: {
     flexDirection: 'row',
-    backgroundColor: c.surfaceSunken,
-    borderColor: c.borderSubtle,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: c.paperSunken,
+    borderColor: c.rule,
+    borderWidth: 1,
     borderRadius: radii.md,
     padding: 3, // optical inset around the active segment
     gap: spacing.xxs
@@ -991,6 +1008,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm + 1,
     paddingHorizontal: spacing.sm
   },
-  presetButtonActive: { backgroundColor: c.surfaceRaised }
+  presetButtonActive: { backgroundColor: c.paperRaised }
 })
 
