@@ -91,7 +91,7 @@ Star / download: https://github.com/bolajiev/localpilot-vision
 - Android icon, adaptive icon and desktop app icon/tray mark updated.
 - No model, sync, storage or safety behavior changed.
 
-> Public binaries remain the previous release (`desktop-v0.1.1` and the current preview OTA) until the new Daylights build is approved and published.
+> Status: the Android Daylights preview OTA is live for the installed preview app (`0.1.0`–`0.4.0` runtimes; JS-only, so the new icon/native overlay palette await an APK rebuild). The public desktop release (`desktop-v0.1.1`) remains the previous UI until the desktop Daylights build is approved and published.
 
 ## Social snippets
 

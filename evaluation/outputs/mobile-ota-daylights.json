@@ -1,0 +1,55 @@
+{
+  "publishedAt": "2026-12-28T10:38:36.819Z",
+  "branch": "preview",
+  "platform": "android",
+  "message": "Daylights Optics — viewfinder, observation sheets, contact sheet, bundled fonts",
+  "projectId": "0a872acd-9d05-4718-96ed-36bc68568912",
+  "owner": "lintonsui",
+  "sourceBaseCommit": "344a2898243f574f9205d626cb8852dfb0e9b1ed",
+  "bundle": "_expo/static/js/android/index-0d0cee97e393a62c08af0e4c2ba049ca.hbc",
+  "assetCount": 9,
+  "assetsNote": "8 bundled Bricolage Grotesque / Instrument Sans fonts + Ionicons; installed binaries unchanged",
+  "runtimes": [
+    {
+      "runtimeVersion": "0.1.0",
+      "updateGroupId": "9dc54020-ef31-4364-b818-2afa6b0a2f3c",
+      "androidUpdateId": "01a2bc28-baa3-782b-a01a-d293be6b1e17",
+      "manifestUrl": "https://u.expo.dev/update/01a2bc28-baa3-782b-a01a-d293be6b1e17",
+      "manifestHttp": 200
+    },
+    {
+      "runtimeVersion": "0.2.0",
+      "updateGroupId": "f451a4a2-39a6-4347-a892-ef38a493f7d4",
+      "androidUpdateId": "01a2bc2f-4b03-7700-8673-c8f152b58ef3",
+      "manifestUrl": "https://u.expo.dev/update/01a2bc2f-4b03-7700-8673-c8f152b58ef3",
+      "manifestHttp": 200
+    },
+    {
+      "runtimeVersion": "0.3.0",
+      "updateGroupId": "68c6f3c1-546e-4fbe-b871-c435a26b5082",
+      "androidUpdateId": "01a2bc35-84b6-7ad2-b36a-d86802ecbe8c",
+      "manifestUrl": "https://u.expo.dev/update/01a2bc35-84b6-7ad2-b36a-d86802ecbe8c",
+      "manifestHttp": 200
+    },
+    {
+      "runtimeVersion": "0.4.0",
+      "updateGroupId": "8de7911f-e4ec-4e38-94a5-72a36284b3b8",
+      "androidUpdateId": "01a2bc3b-0f13-7027-9512-05b80390c9f7",
+      "manifestUrl": "https://u.expo.dev/update/01a2bc3b-0f13-7027-9512-05b80390c9f7",
+      "manifestHttp": 200
+    }
+  ],
+  "manifestChecks": {
+    "previewChannelEndpoint": "https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912",
+    "http": 200,
+    "allRuntimeHeadersMatched": true,
+    "branchName": "preview",
+    "assetsPerManifest": 9,
+    "fontAssetsPerManifest": 9,
+    "appName": "LocalPilot Vision"
+  },
+  "limits": [
+    "JS-only OTA: native orb/result-overlay palette changes and new app/adaptive icons still require a new native APK build.",
+    "No physical Android device was attached in this environment; on-device fetch/load remains for the user's phone test."
+  ]
+}

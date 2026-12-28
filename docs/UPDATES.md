@@ -4,7 +4,7 @@ This document explains how to build AURA with Expo, ship updates without a full
 rebuild, and avoid re-downloading VisionPsy2 model files on every update — for
 both the Android app and the desktop app.
 
-> **Daylights Optics source state (28 Dec 2026):** the redesign is implemented in source (new viewfinder UI, bundled Bricolage Grotesque / Instrument Sans in `apps/mobile/assets/fonts/`, new app/adaptive icons, Daylights native overlay Kotlin). **No new OTA or APK has been published yet** — the latest published preview OTA and `0.4.0` APK still carry the previous UI. Publishing a JS-only OTA requires explicit approval and a rerun of `npm run eas:update:preview -w @aura/mobile` (one bundle per runtime `0.1.0`–`0.4.0`), then verification on a physical device. The new app icon and native overlay palette only appear in a new native build. `app.json` now sets `userInterfaceStyle: "light"` and points at the new icons for that next build.
+> **Daylights Optics — Android preview OTA is live (28 Dec 2026):** after explicit approval, a JS-only EAS Update was published to the `preview` branch for runtimes **0.1.0, 0.2.0, 0.3.0 and 0.4.0** (same bundle; 8 bundled fonts + Ionicons; IDs in the live-results section and `evaluation/outputs/mobile-ota-daylights.json`). All four manifest lookups returned HTTP 200 with matching `expo-update-id`. Open LocalPilot Vision on the installed preview APK (Settings → App updates → Check for updates, or relaunch) to test. **No new APK was built**, so the new app/adaptive icon and the Daylights native orb/result-sheet palette are still source-only until a future native build; existing `0.4.0` shows the new Daylights JS UI over its current native overlay. Physical-device load remains for your phone test. Desktop Daylights is intentionally deferred — public `desktop-v0.1.1` still carries the previous UI.
 
 ## TL;DR
 
@@ -47,7 +47,10 @@ both the Android app and the desktop app.
   orb unavailable notice; `0.3.0` uses the older open-the-app fallback.
 - `apps/mobile/scripts/publish-ota.mjs` is wired to
   `npm run eas:update:preview -w @aura/mobile` and
-  `npm run eas:update:production -w @aura/mobile`. It publishes the same
+  `npm run eas:update:production -w @aura/mobile`; it passes `--environment preview`
+  (or `production`) for current EAS CLI non-interactive mode and, when
+  `EXPO_TOKEN` is unset, reads a server-side `~/.config/aura/expo.env` (mode
+  0600, never committed; override path with `AURA_EXPO_ENV`). It publishes the same
   committed JS bundle once per runtime in `otaRuntimes` (override with
   `AURA_OTA_RUNTIMES=...`), passing `AURA_RUNTIME_VERSION=<runtime>` and
   `--platform android` by default. No manual dual run or APK reinstall is
@@ -283,6 +286,17 @@ Executed after these changes:
   and the `expo-updates` plugin).
 - `cd apps/mobile && npx expo export --platform android` — exit 0: Hermes
   bundle (~19 MB) plus `Ionicons.ttf` (390 KB) with `expo-updates` included.
+
+### Live EAS cloud results — Daylights Optics OTA (2026-12-28)
+
+Approved by the user (“OTA android let me test that one now we do PC later”); no PC release was touched and no APK was rebuilt. Published from source commit `344a289` plus the `--environment` support in `scripts/publish-ota.mjs`, branch `preview`, Android, message “Daylights Optics — viewfinder, observation sheets, contact sheet, bundled fonts”:
+
+- runtime `0.1.0`: update `01a2bc28-baa3-782b-a01a-d293be6b1e17`, group `9dc54020-ef31-4364-b818-2afa6b0a2f3c`
+- runtime `0.2.0`: update `01a2bc2f-4b03-7700-8673-c8f152b58ef3`, group `f451a4a2-39a6-4347-a892-ef38a493f7d4`
+- runtime `0.3.0`: update `01a2bc35-84b6-7ad2-b36a-d86802ecbe8c`, group `68c6f3c1-546e-4fbe-b871-c435a26b5082`
+- runtime `0.4.0`: update `01a2bc3b-0f13-7027-9512-05b80390c9f7`, group `8de7911f-e4ec-4e38-94a5-72a36284b3b8`
+
+Bundle `_expo/static/js/android/index-0d0cee97e393a62c08af0e4c2ba049ca.hbc` (1,159 modules) with 9 Android font assets (Bricolage Grotesque 500–800, Instrument Sans 400–700, Ionicons). Manifest checks: direct update URLs and preview-channel endpoint `https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912` returned HTTP 200 for all four runtimes, headers matched, multipart manifests reported the right `runtimeVersion`, `branchName: preview`, 9 `font/ttf` assets and `LocalPilot Vision`. Record: `evaluation/outputs/mobile-ota-daylights.json`. On-device fetch/open remains for the user's phone test; kotlin overlay/icon changes are not part of this JS OTA.
 
 ### Live EAS cloud results (2026-12-20 — current release 0.4.0 on-screen result sheet)
 

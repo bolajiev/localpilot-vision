@@ -140,4 +140,4 @@ One idea: **the aperture closes to scan and opens with the answer.**
 - `launch-copy.md` — launch post, short/long descriptions, social posts and release notes copy.
 - `launch-film/` — 20-second launch film rendered from actual app captures + Daylights motion with HyperFrames.
 
-**Publishing status:** this repository now contains the Daylights redesign in source. The public `desktop-v0.1.1` installers and published `preview` OTA still carry the previous UI. Publishing a new desktop release, mobile OTA or APK requires an explicit go-ahead; see `docs/UPDATES.md`.
+**Publishing status:** the **Android Daylights OTA is live on the `preview` branch** for runtimes `0.1.0`–`0.4.0` (published 28 Dec 2026 after approval; IDs in `docs/UPDATES.md` and `evaluation/outputs/mobile-ota-daylights.json`). It is JS-only — the app icon and native overlay palette still need a new APK. The public `desktop-v0.1.1` installers still carry the previous UI; the desktop Daylights release is deferred until after the Android test.

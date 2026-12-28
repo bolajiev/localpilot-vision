@@ -695,3 +695,24 @@ why, the trade-off, and the current verification status.
   silent (no music source; documented in `launch-film/REVIEW.md`).
   Android native Gradle compile, physical-device behavior, Windows-native
   behavior, new APK/OTA and desktop re-release are **not** verified/published.
+
+
+### D28 addendum — Android preview OTA approved and published; PC deferred
+
+- On 28 Dec 2026 the user approved testing Android first (“OTA android let me
+  test that one now we do PC later”). A JS-only **Daylights** EAS Update was
+  published to the `preview` branch for runtimes `0.1.0`–`0.4.0`: `0.1.0`
+  `01a2bc28-baa3-782b-a01a-d293be6b1e17`; `0.2.0`
+  `01a2bc2f-4b03-7700-8673-c8f152b58ef3`; `0.3.0`
+  `01a2bc35-84b6-7ad2-b36a-d86802ecbe8c`; `0.4.0`
+  `01a2bc3b-0f13-7027-9512-05b80390c9f7`. All four update manifests returned
+  HTTP 200, 9 font assets (8 bundled OFL fonts + Ionicons), branch `preview`.
+  Record: `evaluation/outputs/mobile-ota-daylights.json`.
+- `publish-ota.mjs` now passes `--environment preview|production` for current
+  EAS CLI non-interactive mode, and optionally loads a server-only credential
+  file `~/.config/aura/expo.env` (mode 0600, gitignored, never committed) when
+  `EXPO_TOKEN` is unset. The token is not stored in the repository.
+- **Still not published:** no new APK (native overlay palette + new app icon
+  remain source-only; existing `0.4.0` shows Daylights JS UI over its current
+  native orb/sheet) and no new desktop release (PC follows later after approval;
+  public `desktop-v0.1.1` stays on the previous UI).

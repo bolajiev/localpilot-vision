@@ -48,5 +48,5 @@ Production copies: `apps/mobile/assets/icon.png`, `apps/mobile/assets/adaptive-i
 - Desktop shots are real Xvfb Electron renders on Linux; Windows-native window behavior is not verified.
 - The launch film has no audio track because no music/TTS source was available in this environment;
   `launch-film/REVIEW.md` explains how to add a music bed.
-- Public `desktop-v0.1.1` and the current preview OTA still carry the previous UI until a new release is
-  explicitly approved.
+- The Android Daylights preview OTA is live (runtimes `0.1.0`–`0.4.0`, JS-only; no APK rebuild yet).
+- Public `desktop-v0.1.1` still carries the previous UI; the desktop Daylights release is deferred.

@@ -3,12 +3,34 @@
 // (`expo.extra.aura.otaRuntimes`). A single EAS Update targets one
 // runtimeVersion, so older binaries kept compatible through the safe-area
 // adapter still receive updates alongside the current version.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
+import { homedir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const mobileRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+// Optional server-side credential file for repeat publishes (never committed):
+// ~/.config/aura/expo.env with EXPO_TOKEN=... (mode 0600). An explicit
+// EXPO_TOKEN in the process environment always wins.
+function loadLocalExpoEnv() {
+  if (process.env.EXPO_TOKEN) return
+  const envFile = process.env.AURA_EXPO_ENV || resolve(homedir(), '.config', 'aura', 'expo.env')
+  if (!existsSync(envFile)) return
+  for (const line of readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*?)\s*$/)
+    if (!match) continue
+    const key = match[1]
+    let value = match[2]
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1)
+    }
+    if (key && !process.env[key]) process.env[key] = value
+  }
+}
+
+loadLocalExpoEnv()
 
 function parseArgs(argv) {
   const options = {}
@@ -30,7 +52,7 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2))
 if (args.help) {
-  console.log(`Usage: node scripts/publish-ota.mjs [--branch preview] [--platform android|ios|all] [--message text]
+  console.log(`Usage: node scripts/publish-ota.mjs [--branch preview] [--environment preview] [--platform android|ios|all] [--message text]
 
 Publishes the current JS/UI bundle with EAS Update once per runtime listed in
 app.json expo.extra.aura.otaRuntimes (or AURA_OTA_RUNTIMES=a,b). Requires
@@ -43,6 +65,12 @@ const config = appJson.expo ?? {}
 const branch = typeof args.branch === 'string' ? args.branch : 'preview'
 const platform = typeof args.platform === 'string' ? args.platform : 'android'
 const message = typeof args.message === 'string' ? args.message : 'AURA OTA update'
+const environment =
+  typeof args.environment === 'string'
+    ? args.environment
+    : branch === 'production'
+      ? 'production'
+      : 'preview'
 const envRuntimes = (process.env.AURA_OTA_RUNTIMES ?? '')
   .split(',')
   .map((value) => value.trim())
@@ -68,6 +96,8 @@ for (const runtime of runtimes) {
       'update',
       '--branch',
       branch,
+      '--environment',
+      environment,
       '--platform',
       platform,
       '--message',
