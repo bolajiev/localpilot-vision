@@ -4,6 +4,7 @@ import { BrandMark } from './components/BrandMark'
 import { Icon } from './components/Icon'
 import { AppScreen, screenDraft, type ScreenCtx } from './components/AppScreens'
 import {
+  ARTBOARD,
   SCREENS,
   STORAGE_KEY,
   buildBrief,
@@ -45,7 +46,7 @@ function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 function screenWidth(screen: ScreenDef): number {
-  return screen.platform === 'mobile' ? 390 : 1280
+  return screen.platform === 'mobile' ? ARTBOARD.mobile.width : ARTBOARD.desktop.width
 }
 
 function exportStem(screen: ScreenDef): string {
@@ -219,7 +220,7 @@ export default function App() {
         height,
         pixelRatio: active.platform === 'mobile' ? 3 : 1.5,
         cacheBust: true,
-        backgroundColor: '#F7F7F2',
+        backgroundColor: active.platform === 'mobile' ? '#0A0B0D' : '#F7F7F2',
         filter: (node) =>
           !(node instanceof HTMLElement && (node.dataset.exportIgnore === 'true' || node.classList.contains('edit-ui')))
       })

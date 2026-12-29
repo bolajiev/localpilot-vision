@@ -25,7 +25,14 @@ export interface StudioState {
   screens: Record<string, ScreenDraft>
 }
 
-export const STORAGE_KEY = 'lp-app-ui-studio-v1'
+export const STORAGE_KEY = 'lp-app-ui-studio-v2'
+
+export const ARTBOARD = {
+  mobile: { width: 360, height: 760 },
+  desktop: { width: 1280, height: 860 }
+} as const
+
+const MOBILE_TABS = { tab1: 'Assistant', tab2: 'History', tab3: 'Settings' } as const
 
 export const DESKTOP_BASE_PARTS: PartDef[] = [
   { id: 'rail_brand', label: 'Rail — brand' },
@@ -64,33 +71,6 @@ export function desktopChromeTexts(pageTitle: string): Record<string, string> {
     'rail.modelSub': 'VisionPsy2-850M ready',
     'rail.saved': 'Saved on this computer'
   }
-}
-
-const mobileHomeTexts: Record<string, string> = {
-  brand: 'LocalPilot Vision',
-  status: 'Ready locally',
-  tagline: 'See it. Know it. Keep it local.',
-  title: 'What do you see?',
-  heroBody: 'Point at anything, or scan your screen. Explained privately on this phone.',
-  instrumentTitle: 'Viewfinder',
-  instrumentStatus: 'Daylight optics',
-  glassTop: 'Aperture open',
-  glassBottom: 'Frame it. We explain it.',
-  shutterTitle: 'Take photo',
-  shutterBody: 'Tap the shutter, or pick an image below',
-  libraryTitle: 'Choose from library',
-  libraryBody: 'Use a screenshot or photo already on this phone',
-  orbTitle: 'Screen orb',
-  orbBody: 'On · tap the floating lens over any app.',
-  orbAction: 'On',
-  desktopTitle: 'Desktop link',
-  desktopBody: 'Pair once to send sessions to your computer.',
-  desktopAction: 'Link',
-  privacyTitle: 'Kept on this phone',
-  privacyBody: 'Photos, answers and screen frames stay on this device.',
-  tab1: 'Assistant',
-  tab2: 'History',
-  tab3: 'Settings'
 }
 
 const desktopAssistantTexts: Record<string, string> = {
@@ -133,25 +113,128 @@ const desktopAssistantParts: PartDef[] = [
 
 export const SCREENS: ScreenDef[] = [
   /* ------------------------------------------------------------------ */
-  /* ANDROID                                                             */
+  /* ANDROID — LocalPilot Vision dark instrument UI                      */
   /* ------------------------------------------------------------------ */
   {
     id: 'm-home',
     platform: 'mobile',
     label: 'Home',
-    caption: 'Viewfinder home · capture',
+    caption: 'Photo scanner · capture',
     parts: [
-      { id: 'header', label: 'Brand header + local status' },
-      { id: 'hero', label: 'Tagline, heading + intro' },
-      { id: 'instrument', label: 'Viewfinder stage' },
-      { id: 'shutter', label: 'Take photo shutter bar' },
-      { id: 'library', label: 'Library button' },
-      { id: 'orb_row', label: 'Screen orb row' },
+      { id: 'header', label: 'Brand header + On-device pill' },
+      { id: 'title', label: 'Photo scanner heading' },
+      { id: 'scan', label: 'Scan photo button' },
+      { id: 'import', label: 'Import from library button' },
+      { id: 'orb_row', label: 'Screen orb toggle row' },
       { id: 'desktop_row', label: 'Desktop link row' },
-      { id: 'privacy', label: 'Privacy seal' },
+      { id: 'recent', label: 'Recent scans + empty state' },
       { id: 'tabs', label: 'Bottom tabs' }
     ],
-    texts: mobileHomeTexts
+    texts: {
+      brand: 'LocalPilot Vision',
+      badge: 'On-device',
+      title: 'Photo scanner',
+      scan: 'Scan photo',
+      import: 'Import from library',
+      orbTitle: 'Screen orb',
+      desktopTitle: 'Desktop link',
+      recentTitle: 'Recent scans',
+      empty: 'No scans yet',
+      ...MOBILE_TABS
+    }
+  },
+  {
+    id: 'm-chat',
+    platform: 'mobile',
+    label: 'Chat',
+    caption: 'New capture · photo, question, answer + composer',
+    parts: [
+      { id: 'header', label: 'New capture header' },
+      { id: 'photo', label: 'Captured photo' },
+      { id: 'question', label: 'Question bubble' },
+      { id: 'answer', label: 'Local answer' },
+      { id: 'actions', label: 'Copy / Share / Edit row' },
+      { id: 'composer', label: 'Follow-up composer' }
+    ],
+    texts: {
+      title: 'New capture',
+      question: 'What this?',
+      author: 'LocalPilot Vision',
+      authorMeta: 'On-device',
+      answer:
+        'This is a close-up photo of a hand, appearing dirty and blurred, with fingers spread out. The background shows a cluttered indoor setting with yellow patterned fabric and dark surroundings. Since the image is blurry and dark, details are hard to see clearly. Can you tell more about what this might show?',
+      copy: 'Copy',
+      share: 'Share',
+      edit: 'Edit',
+      placeholder: 'Ask about this photo'
+    }
+  },
+  {
+    id: 'm-history',
+    platform: 'mobile',
+    label: 'History',
+    caption: 'Recent scans grouped Today / Yesterday',
+    parts: [
+      { id: 'header', label: 'History heading' },
+      { id: 'today', label: 'Today group + two scan cards' },
+      { id: 'yesterday', label: 'Yesterday group + scan card' },
+      { id: 'tabs', label: 'Bottom tabs' }
+    ],
+    texts: {
+      title: 'History',
+      today: 'Today',
+      c1Title: 'What this',
+      c1Preview: 'Waiting for result',
+      c1Meta: 'Incomplete · 1h ago',
+      c2Title: 'New capture',
+      c2Preview: 'This is a close-up photo of a hand, appearing dirty and blurred',
+      c2Meta: '1h ago',
+      yesterday: 'Yesterday',
+      c3Title: 'What this?',
+      c3Preview: 'This is a close-up photo of a hand, appearing dirty and blurred',
+      c3Meta: '1d ago',
+      ...MOBILE_TABS
+    }
+  },
+  {
+    id: 'm-settings',
+    platform: 'mobile',
+    label: 'Settings',
+    caption: 'Local AI, orb, sync, storage + updates',
+    parts: [
+      { id: 'header', label: 'Settings heading' },
+      { id: 'ai_row', label: 'On-device AI row + Set up pill' },
+      { id: 'orb_row', label: 'Screen orb toggle row' },
+      { id: 'sync_row', label: 'Sync sessions toggle row' },
+      { id: 'desktop_row', label: 'Desktop link row' },
+      { id: 'storage', label: 'Storage stats + clear action' },
+      { id: 'updates', label: 'Check for updates row' },
+      { id: 'footer', label: 'Version line' },
+      { id: 'tabs', label: 'Bottom tabs' }
+    ],
+    texts: {
+      title: 'Settings',
+      aiTitle: 'On-device AI',
+      aiSub: 'Not set up',
+      aiAction: 'Set up',
+      orbTitle: 'Screen orb',
+      syncTitle: 'Sync sessions',
+      syncSub: 'Text only',
+      desktopTitle: 'Desktop link',
+      desktopSub: 'Not set up',
+      stat1Value: '1',
+      stat1Label: 'Sessions',
+      stat2Value: '2',
+      stat2Label: 'Entries',
+      stat3Value: '1',
+      stat3Label: 'Photos',
+      stat4Value: '1.6 MB',
+      stat4Label: 'Used',
+      clear: 'Clear sessions and photos',
+      update: 'Check for updates',
+      version: 'LocalPilot Vision 0.4.0 · VisionPsy2-850M · Apache-2.0',
+      ...MOBILE_TABS
+    }
   },
   {
     id: 'm-welcome',
@@ -160,7 +243,7 @@ export const SCREENS: ScreenDef[] = [
     caption: 'First-run welcome',
     parts: [
       { id: 'brand', label: 'Brand row' },
-      { id: 'instrument', label: 'Optical signet panel' },
+      { id: 'instrument', label: 'Lens panel' },
       { id: 'title', label: 'Headline' },
       { id: 'body', label: 'Intro copy' },
       { id: 'start', label: 'Start button' },
@@ -168,7 +251,7 @@ export const SCREENS: ScreenDef[] = [
     ],
     texts: {
       brand: 'LocalPilot Vision',
-      noteTop: 'Daylight optics',
+      noteTop: 'On-device',
       noteBottom: 'On this phone',
       title: 'See it. Know it.\nKeep it local.',
       body: 'Take a photo, choose an image, or scan your screen. Get a clear answer on this phone, privately.',
@@ -177,45 +260,13 @@ export const SCREENS: ScreenDef[] = [
     }
   },
   {
-    id: 'm-result',
-    platform: 'mobile',
-    label: 'Observation sheet',
-    caption: 'Session result · evidence + answer',
-    parts: [
-      { id: 'header', label: 'Session header' },
-      { id: 'evidence', label: 'Evidence print' },
-      { id: 'question', label: 'You asked block' },
-      { id: 'answer', label: 'Answer block' },
-      { id: 'actions', label: 'Answer actions' },
-      { id: 'followup', label: 'Follow-up button' },
-      { id: 'footer', label: 'Footer note' }
-    ],
-    texts: {
-      sheet: 'Observation sheet',
-      title: 'Receipt at Field & Grain',
-      evidenceCaption: 'Evidence · receipt.jpg',
-      asked: 'You asked',
-      time: '09:42',
-      question: 'What does this receipt say I paid for?',
-      author: 'LocalPilot Vision',
-      seal: 'Kept local',
-      answer:
-        'Three items: an oat latte (4.80), sourdough toast (7.50) and a filter coffee (3.20). The total is 15.50, paid by card ending 4821.',
-      copy: 'Copy',
-      share: 'Share',
-      edit: 'Edit',
-      followup: 'Follow up on this image',
-      footer: 'Answered on this phone · saved in History'
-    }
-  },
-  {
     id: 'm-orb',
     platform: 'mobile',
     label: 'Screen orb',
-    caption: 'Floating lens + native result sheet',
+    caption: 'Floating lens + result sheet',
     parts: [
       { id: 'background', label: 'App underneath + dim' },
-      { id: 'orb', label: 'Floating Daylights lens' },
+      { id: 'orb', label: 'Floating lens' },
       { id: 'sheet_header', label: 'Result sheet header' },
       { id: 'sheet_answer', label: 'Result sheet answer' },
       { id: 'sheet_actions', label: 'Result sheet actions + privacy' }
@@ -230,98 +281,6 @@ export const SCREENS: ScreenDef[] = [
       copy: 'Copy',
       open: 'Open in LocalPilot',
       privacy: 'Kept on this phone'
-    }
-  },
-  {
-    id: 'm-history',
-    platform: 'mobile',
-    label: 'History',
-    caption: 'Contact sheet of observations',
-    parts: [
-      { id: 'header', label: 'History header' },
-      { id: 'card1', label: 'Frame 01 — Receipt' },
-      { id: 'card2', label: 'Frame 02 — Plant' },
-      { id: 'card3', label: 'Frame 03 — Care label' },
-      { id: 'card4', label: 'Frame 04 — Sync dialog' },
-      { id: 'tabs', label: 'Bottom tabs' }
-    ],
-    texts: {
-      title: 'History',
-      subtitle: 'Contact sheet of observations kept on this phone.',
-      count: '04 frames',
-      card1Index: '01',
-      card1Title: 'Receipt at Field & Grain',
-      card1Snippet: 'Three items: latte, toast and filter coffee. Total 15.50.',
-      card1Meta: '2 min ago · Answer ready',
-      card2Index: '02',
-      card2Title: 'Identify this plant',
-      card2Snippet: 'Looks like a young Monstera. Bright indirect light.',
-      card2Meta: 'Yesterday · Answer ready',
-      card3Index: '03',
-      card3Title: 'Care label meaning',
-      card3Snippet: 'Wash at 40°C, skip bleach, line dry in shade.',
-      card3Meta: 'Monday · Answer ready',
-      card4Index: '04',
-      card4Title: 'Blocked sync dialog',
-      card4Snippet: 'Your edits are safe locally. Sign in again to resume sync.',
-      card4Meta: 'Sunday · Answer ready',
-      tab1: 'Assistant',
-      tab2: 'History',
-      tab3: 'Settings'
-    }
-  },
-  {
-    id: 'm-settings',
-    platform: 'mobile',
-    label: 'Settings',
-    caption: 'Instrument settings + local storage',
-    parts: [
-      { id: 'header', label: 'Settings header' },
-      { id: 'ai_section', label: 'On-device AI section' },
-      { id: 'orb_section', label: 'Screen orb section' },
-      { id: 'devices_section', label: 'Devices & sync section' },
-      { id: 'storage_section', label: 'Storage readout' },
-      { id: 'updates_section', label: 'App updates section' },
-      { id: 'about_section', label: 'About block' },
-      { id: 'tabs', label: 'Bottom tabs' }
-    ],
-    texts: {
-      title: 'Settings',
-      subtitle: 'A private instrument, tuned on this phone.',
-      aiTitle: 'On-device AI',
-      aiHead: 'Ready to answer',
-      aiBody: 'LocalPilot Vision answers on this phone, even offline.',
-      orbTitle: 'Screen orb',
-      orbHead: 'Screen orb is on',
-      orbBody: 'Tap the floating lens over any app for a field-note answer.',
-      orbBadge: 'On',
-      devTitle: 'Devices & sync',
-      syncHead: 'Sync sessions',
-      syncBody: 'Text only. Photos stay on this phone.',
-      deviceHead: 'Syncing across your devices',
-      deviceBody: 'you@example.com',
-      deviceAction: 'Devices',
-      storageTitle: 'Storage',
-      storageHead: 'On this phone',
-      storageTag: 'Local only',
-      stat1Value: '12',
-      stat1Label: 'Sessions',
-      stat2Value: '28',
-      stat2Label: 'Entries',
-      stat3Value: '09',
-      stat3Label: 'Photos',
-      stat4Value: '12.4',
-      stat4Label: 'MB local',
-      clear: 'Clear sessions and photos',
-      updatesTitle: 'App updates',
-      updatesHead: 'Keep LocalPilot Vision up to date',
-      updatesBody: 'Updates install over the air. Your sessions and AI stay.',
-      updatesAction: 'Check for updates',
-      aboutTitle: 'LocalPilot Vision 0.4.0',
-      aboutBody: 'See it. Know it. Keep it local. · VisionPsy2-850M · Apache-2.0',
-      tab1: 'Assistant',
-      tab2: 'History',
-      tab3: 'Settings'
     }
   },
 
