@@ -66,7 +66,7 @@ export async function pickImagesFromLibrary(remaining: number): Promise<PendingI
     mediaTypes: ['images'],
     allowsMultipleSelection: true,
     selectionLimit: remaining,
-    quality: 0.9,
+    quality: 0.7,
     exif: false
   })
   if (result.canceled) return []
@@ -81,7 +81,7 @@ export async function capturePhoto(): Promise<PendingImage | null> {
   }
   const result = await ImagePicker.launchCameraAsync({
     mediaTypes: ['images'],
-    quality: 0.9,
+    quality: 0.7,
     exif: false
   })
   if (result.canceled) return null

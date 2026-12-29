@@ -13,15 +13,29 @@ import {
 const ROOT = resolve(process.cwd(), 'apps/mobile/src')
 
 describe('mobile everyday-user chat and inference budget', () => {
-  it('keeps inference concise so a loaded model answers quickly', () => {
-    expect(MOBILE_MODEL_CONFIG.contextSize).toBeLessThanOrEqual(4096)
-    expect(MOBILE_MODEL_CONFIG.imageMaxTokens).toBeLessThanOrEqual(512)
-    expect(MOBILE_MODEL_CONFIG.predictTokens).toBeLessThanOrEqual(160)
+  it('keeps inference concise and fast on a phone (budget, threads, GPU with CPU fallback)', () => {
+    expect(MOBILE_MODEL_CONFIG.contextSize).toBeLessThanOrEqual(2048)
+    expect(MOBILE_MODEL_CONFIG.imageMaxTokens).toBeLessThanOrEqual(128)
+    expect(MOBILE_MODEL_CONFIG.predictTokens).toBeLessThanOrEqual(64)
+    expect(MOBILE_MODEL_CONFIG.threads).toBeGreaterThanOrEqual(4)
+    expect(MOBILE_MODEL_CONFIG.timeoutMs).toBeLessThanOrEqual(300_000)
     expect(CONCISE_ANSWER_INSTRUCTION).toMatch(/short sentences/i)
-    expect(CONCISE_ANSWER_INSTRUCTION).toMatch(/60 words/i)
+    expect(CONCISE_ANSWER_INSTRUCTION).toMatch(/25 words/i)
     const vision = readFileSync(resolve(ROOT, 'services/vision.ts'), 'utf8')
     expect(vision).toContain('MOBILE_MODEL_CONFIG.imageMaxTokens')
     expect(vision).toContain('MOBILE_MODEL_CONFIG.predictTokens')
+    expect(vision).toContain("device: Platform.OS === 'android' ? 'gpu' : 'cpu'")
+    expect(vision).toContain('threads: MOBILE_MODEL_CONFIG.threads')
+    expect(vision).toContain('threadsBatch: MOBILE_MODEL_CONFIG.threads')
+    expect(vision).toContain('openclCacheDir: openclCacheDir()')
+    const provider = readFileSync(resolve(process.cwd(), 'packages/ai/src/qvac/qvac-provider.ts'), 'utf8')
+    expect(provider).toContain('baseModelConfig.threads')
+    expect(provider).toContain('baseModelConfig.threadsBatch')
+    expect(provider).toContain('baseModelConfig.openclCacheDir')
+    expect(provider).toContain("device: 'cpu'")
+    const hook = readFileSync(resolve(ROOT, 'hooks/useAuraMobile.ts'), 'utf8')
+    expect(hook).toContain('Warm the local model')
+    expect(hook).toContain('void prepareVision()')
   })
 
   it('sends only a tiny follow-up history and none when a new photo is attached', () => {
@@ -71,7 +85,10 @@ describe('mobile everyday-user chat and inference budget', () => {
     expect(bubble).toContain('· On-device')
     expect(bubble).toContain('Copy')
     expect(bubble).toContain('Share')
-    expect(bubble).toContain('Edit')
+    expect(bubble).not.toContain('label="Edit"')
+    expect(session).toContain('onPreviewAttachment')
+    expect(session).toContain('Photo preview')
+    expect(session).toContain('resizeMode="contain"')
   })
 
   it('keeps technical model jargon out of the capture-first mobile screens', () => {

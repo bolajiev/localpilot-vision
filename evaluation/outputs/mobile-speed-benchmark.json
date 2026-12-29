@@ -1,0 +1,58 @@
+{
+  "recordedAt": "2026-12-29T21:29:51.252Z",
+  "host": "headless Linux x64 VPS, AMD EPYC, 6 vCPU, CPU-only (no GPU visible); GPU path falls back to CPU here",
+  "baseline": {
+    "source": "evaluation/outputs/qvac-eval.json case A (pre-fix, full evaluation question)",
+    "modelLoadMs": 18300,
+    "runMs": 247311,
+    "timeToFirstTokenMs": 92294,
+    "promptTokens": 668,
+    "generatedTokens": 98,
+    "tokensPerSecond": 0.634,
+    "promptTokensPerSecond": 7.238,
+    "backendDevice": "cpu",
+    "config": {
+      "contextSize": 8192,
+      "imageMaxTokens": 512,
+      "predictTokens": 180,
+      "threads": "default"
+    }
+  },
+  "optimized": {
+    "source": "local benchmark 2026-12-29 with app config + compact mobile prompt (same case A image)",
+    "modelLoadMs": 18414,
+    "runMs": 23592,
+    "timeToFirstTokenMs": 13597,
+    "promptTokens": 169,
+    "generatedTokens": 22,
+    "tokensPerSecond": 2.203,
+    "promptTokensPerSecond": 12.822,
+    "backendDevice": "cpu",
+    "output": "This is a blue board labeled \"AURA DEV BOARD\" featuring an MCU chip and USB-C connection ports.",
+    "config": {
+      "contextSize": 2048,
+      "imageMaxTokens": 96,
+      "predictTokens": 48,
+      "threads": 4,
+      "deviceRequested": "gpu"
+    }
+  },
+  "improvement": {
+    "totalRunSpeedup": 10.48,
+    "firstTokenSpeedup": 6.79,
+    "promptTokenReduction": 3.95,
+    "generatedTokenReduction": 4.45
+  },
+  "codeChanges": [
+    "Mobile passes device gpu on Android (Vulkan/OpenCL); provider retries CPU if GPU load fails.",
+    "Android openclCacheDir points at app cache/qvac-opencl so OpenCL kernels are cached across launches.",
+    "CPU threads/threadsBatch set to 4 (previously runtime default) — ~4-5x faster decode on this host.",
+    "Image token cap 512 -> 96, max predict 160 -> 48, context 4096 -> 2048.",
+    "Compact mobile system prompts and 25-word answer instruction.",
+    "Model preloads at app startup after onboarding so load time is hidden while choosing a photo."
+  ],
+  "limits": [
+    "No Android device/GPU in this environment; GPU acceleration and actual phone latency remain unverified until the user tests the OTA.",
+    "Benchmark compares baseline full evaluation case A to the optimized app prompt/case A; both used the same image and VisionPsy2-850M model on CPU."
+  ]
+}

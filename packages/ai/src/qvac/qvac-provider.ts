@@ -25,6 +25,12 @@ export interface QvacVisionProviderOptions {
   imageMinTokens?: number
   imageMaxTokens?: number
   imageMaxMegapixels?: number
+  /** CPU generation threads (also used for CPU fallback when GPU load fails). */
+  threads?: number
+  /** CPU prompt/batch threads. */
+  threadsBatch?: number
+  /** Writable OpenCL kernel cache directory on Android for fast GPU startup. */
+  openclCacheDir?: string
   predict?: number
   timeoutMs?: number
   /** Human-readable device label recorded with every result. */
@@ -136,9 +142,10 @@ export class QvacVisionProvider implements VisionProvider {
       const projectionModelSrc =
         this.options.projectionModelSrc ?? sdk[this.spec.sdkProjectionConstant] ?? this.spec.sdkProjectionConstant
 
-      const modelConfig: Record<string, unknown> = {
+      const requestedDevice = this.options.device ?? 'cpu'
+      const baseModelConfig: Record<string, unknown> = {
         projectionModelSrc,
-        device: this.options.device ?? 'cpu',
+        device: requestedDevice,
         ctxSize: this.options.ctxSize ?? DEFAULT_CTX_SIZE,
         imageMinTokens: this.options.imageMinTokens ?? 64,
         imageMaxTokens: this.options.imageMaxTokens ?? DEFAULT_IMAGE_MAX_TOKENS,
@@ -146,25 +153,50 @@ export class QvacVisionProvider implements VisionProvider {
         imageTileMode: 'disabled',
         verbosity: sdk.VERBOSITY?.ERROR ?? 0
       }
+      if (this.options.threads !== undefined) baseModelConfig.threads = this.options.threads
+      if (this.options.threadsBatch !== undefined) baseModelConfig.threadsBatch = this.options.threadsBatch
+      if (this.options.openclCacheDir) baseModelConfig.openclCacheDir = this.options.openclCacheDir
 
-      const modelHandle = await sdk.loadModel({
-        modelSrc,
-        modelType: 'llamacpp-completion',
-        modelConfig,
-        onProgress: (progress: { percentage?: number; downloaded?: number; total?: number }) => {
-          const percent = typeof progress.percentage === 'number' ? Math.max(0, Math.min(100, progress.percentage)) : undefined
-          this.emit({
-            phase: 'loading',
-            message:
-              percent !== undefined && percent < 100
-                ? `Preparing ${this.spec.id} locally (${percent.toFixed(0)}%)…`
-                : `Loading ${this.spec.id} locally…`,
-            local: true,
-            modelId: this.spec.id,
-            progress: percent
-          })
-        }
-      })
+      const onProgress = (progress: { percentage?: number; downloaded?: number; total?: number }) => {
+        const percent = typeof progress.percentage === 'number' ? Math.max(0, Math.min(100, progress.percentage)) : undefined
+        this.emit({
+          phase: 'loading',
+          message:
+            percent !== undefined && percent < 100
+              ? `Preparing ${this.spec.id} locally (${percent.toFixed(0)}%)…`
+              : `Loading ${this.spec.id} locally…`,
+          local: true,
+          modelId: this.spec.id,
+          progress: percent
+        })
+      }
+
+      // Prefer GPU (Vulkan/OpenCL on Android, Metal/CUDA/Vulkan on desktop).
+      // If GPU initialization fails, retry the same model on CPU so a device
+      // with an unsupported driver still gets a local answer instead of an error.
+      let modelHandle: string
+      try {
+        modelHandle = await sdk.loadModel({
+          modelSrc,
+          modelType: 'llamacpp-completion',
+          modelConfig: baseModelConfig,
+          onProgress
+        })
+      } catch (gpuError) {
+        if (requestedDevice !== 'gpu') throw gpuError
+        this.emit({
+          phase: 'loading',
+          message: `GPU unavailable — loading ${this.spec.id} on CPU…`,
+          local: true,
+          modelId: this.spec.id
+        })
+        modelHandle = await sdk.loadModel({
+          modelSrc,
+          modelType: 'llamacpp-completion',
+          modelConfig: { ...baseModelConfig, device: 'cpu' },
+          onProgress
+        })
+      }
 
       if (typeof modelHandle !== 'string' || !modelHandle) {
         throw new Error('QVAC loadModel did not return a model handle')

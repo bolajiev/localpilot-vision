@@ -81,6 +81,7 @@ export function SessionScreen({
   const [shareError, setShareError] = useState<string | null>(null)
   const [sharingId, setSharingId] = useState<string | null>(null)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
+  const [previewTarget, setPreviewTarget] = useState<{ uri: string; title: string } | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const scrollRef = useRef<ScrollViewInstance>(null)
@@ -308,12 +309,18 @@ export function SessionScreen({
             <Reveal key={draft.images[0]?.id ?? 'intake'} style={styles.previewList}>
               {draft.images.map((image) => (
                 <View key={image.id} style={styles.previewFrame}>
-                  <Image
-                    source={{ uri: image.uri }}
-                    style={styles.previewImage}
-                    resizeMode="cover"
-                    accessibilityLabel={`Evidence photo ${image.name}`}
-                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Preview ${image.name}`}
+                    onPress={() => setPreviewTarget({ uri: image.uri, title: image.name })}
+                  >
+                    <Image
+                      source={{ uri: image.uri }}
+                      style={styles.previewImage}
+                      resizeMode="contain"
+                      accessibilityLabel={`Evidence photo ${image.name}`}
+                    />
+                  </Pressable>
                   <IconButton
                     icon="close"
                     accessibilityLabel={`Remove ${image.name}`}
@@ -376,7 +383,7 @@ export function SessionScreen({
               sharingId={sharingId}
               downloadingId={downloadingId}
               onCopied={(label) => aura.pushToast('success', label)}
-              onSaveEdit={(target, content) => aura.saveMessageEdit(target, content)}
+              onPreviewAttachment={(uri, title) => setPreviewTarget({ uri, title })}
               onShareAttachment={handleShareRequest}
               onDownloadAttachment={(attachment) => void handleDownload(attachment)}
             />
@@ -478,12 +485,18 @@ export function SessionScreen({
           >
             {draft.images.map((image) => (
               <View key={image.id} style={styles.pendingCard}>
-                <Image
-                  source={{ uri: image.uri }}
-                  style={styles.pendingImage}
-                  resizeMode="cover"
-                  accessibilityLabel={`Attached photo ${image.name}`}
-                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Preview ${image.name}`}
+                  onPress={() => setPreviewTarget({ uri: image.uri, title: image.name })}
+                >
+                  <Image
+                    source={{ uri: image.uri }}
+                    style={styles.pendingImage}
+                    resizeMode="cover"
+                    accessibilityLabel={`Attached photo ${image.name}`}
+                  />
+                </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${image.name}`}
@@ -506,7 +519,7 @@ export function SessionScreen({
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Add photos"
-            disabled={sending || draft.images.length >= 4}
+            disabled={sending || Boolean(runHere) || draft.images.length >= 4}
             onPress={() => void aura.pickImages(conversationId)}
             scaleTo={0.92}
             style={styles.composerPlus}
@@ -542,6 +555,22 @@ export function SessionScreen({
           </PressableScale>
         </View>
       </View>
+
+      <BottomSheet
+        visible={Boolean(previewTarget)}
+        onClose={() => setPreviewTarget(null)}
+        title={previewTarget?.title ?? 'Photo preview'}
+        scrollable={false}
+      >
+        {previewTarget ? (
+          <Image
+            source={{ uri: previewTarget.uri }}
+            style={styles.previewFull}
+            resizeMode="contain"
+            accessibilityLabel={`Preview ${previewTarget.title}`}
+          />
+        ) : null}
+      </BottomSheet>
 
       <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)} title="Session options">
         <Group>
@@ -711,7 +740,13 @@ const styles = StyleSheet.create({
   },
   previewImage: {
     width: '100%',
-    height: 200,
+    height: 220,
+    borderRadius: radii.lg,
+    backgroundColor: c.surfaceRaised
+  },
+  previewFull: {
+    width: '100%',
+    height: 440,
     borderRadius: radii.lg,
     backgroundColor: c.paperRaised
   },

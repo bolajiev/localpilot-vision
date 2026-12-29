@@ -20,8 +20,18 @@ export class VisionService {
   private readonly provider: VisionProvider
   private lastStatus: VisionStatus | null = null
 
-  constructor(provider: VisionProvider, options: { onStatus?: (status: VisionStatus) => void } = {}) {
+  private readonly promptBuilder: (preset: CapabilityPreset, question: string) => string
+
+  constructor(
+    provider: VisionProvider,
+    options: {
+      onStatus?: (status: VisionStatus) => void
+      /** Optional platform-specific prompt builder (defaults to the shared full prompts). */
+      promptBuilder?: (preset: CapabilityPreset, question: string) => string
+    } = {}
+  ) {
     this.provider = provider
+    this.promptBuilder = options.promptBuilder ?? buildPrompt
     const listener = options.onStatus
     if (listener) {
       this.attachStatusListener((status) => {
@@ -92,7 +102,7 @@ export class VisionService {
     if (request.signal?.aborted) {
       throw new AuraError('INFERENCE_CANCELLED', 'Analysis was cancelled while loading the model', 'Analysis was cancelled.')
     }
-    const prompt = buildPrompt(request.preset, request.question)
+    const prompt = this.promptBuilder(request.preset, request.question)
     const input: VisionInput = {
       imageUris: request.imageUris,
       prompt,

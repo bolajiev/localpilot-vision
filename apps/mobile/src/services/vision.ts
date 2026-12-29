@@ -1,4 +1,5 @@
 import { Platform } from 'react-native'
+import { Directory, Paths } from 'expo-file-system'
 import {
   MODEL_CATALOG,
   PRIMARY_MODEL_ID,
@@ -8,7 +9,7 @@ import {
   type AuraModelId,
   type VisionStatus
 } from '@aura/ai'
-import { MOBILE_MODEL_CONFIG } from '../lib/vision-config'
+import { buildMobilePrompt, MOBILE_MODEL_CONFIG } from '../lib/vision-config'
 
 const MODEL_CONTEXT_SIZE = MOBILE_MODEL_CONFIG.contextSize
 const IMAGE_MAX_TOKENS = MOBILE_MODEL_CONFIG.imageMaxTokens
@@ -34,7 +35,20 @@ function emit(status: VisionStatus): void {
 }
 
 function deviceLabel(): string {
-  return Platform.OS === 'android' ? `android-${String(Platform.Version)}-cpu` : `${Platform.OS}-cpu`
+  return Platform.OS === 'android' ? `android-${String(Platform.Version)}` : `${Platform.OS}-cpu`
+}
+
+/** Android needs a writable kernel cache dir so OpenCL does not recompile on every launch. */
+function openclCacheDir(): string | undefined {
+  if (Platform.OS !== 'android') return undefined
+  try {
+    const dir = new Directory(Paths.cache, 'qvac-opencl')
+    if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
+    const uri = dir.uri
+    return decodeURIComponent(uri.startsWith('file://') ? uri.slice('file://'.length) : uri)
+  } catch {
+    return undefined
+  }
 }
 
 /**
@@ -45,18 +59,23 @@ export function getVisionService(): VisionService {
   if (service) return service
   provider = new QvacVisionProvider({
     modelId: ACTIVE_MODEL_ID,
-    device: 'cpu',
+    // Android ships Vulkan/OpenCL backends in the fabric prebuild; QVAC falls
+    // back to CPU automatically and the provider retries CPU on a GPU failure.
+    device: Platform.OS === 'android' ? 'gpu' : 'cpu',
     ctxSize: MODEL_CONTEXT_SIZE,
     imageMinTokens: 64,
     imageMaxTokens: IMAGE_MAX_TOKENS,
     imageMaxMegapixels: 1000,
+    threads: MOBILE_MODEL_CONFIG.threads,
+    threadsBatch: MOBILE_MODEL_CONFIG.threads,
+    openclCacheDir: openclCacheDir(),
     predict: PREDICT_TOKENS,
     timeoutMs: INFERENCE_TIMEOUT_MS,
     deviceLabel: deviceLabel(),
     runtimeVersion: MOBILE_RUNTIME_LABEL,
     onStatus: emit
   })
-  service = new VisionService(provider)
+  service = new VisionService(provider, { promptBuilder: buildMobilePrompt })
   return service
 }
 

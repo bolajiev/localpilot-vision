@@ -144,14 +144,16 @@ function AppContent() {
   const [orbSheetOpen, setOrbSheetOpen] = useState(false)
   const scanConsumeBusyRef = useRef(false)
   const captureBusyRef = useRef(false)
+  const auraDataRef = useRef(aura.data)
+  auraDataRef.current = aura.data
 
   // A tap saves one frame in the foreground service. On 0.4.0+ the native
   // result sheet stays over the current app and JS only runs local inference;
   // older binaries open LocalPilot Vision into a fresh Screen scan session.
   useEffect(() => {
-    if (!orb.supported || aura.loading || !aura.data) return
+    if (!orb.supported || aura.loading || !auraDataRef.current) return
     if (!orb.overlayResultSupported && !orb.appActive) return
-    if (scanConsumeBusyRef.current) return
+    if (captureBusyRef.current || scanConsumeBusyRef.current) return
     scanConsumeBusyRef.current = true
     void consumePendingScreenScan()
       .then((pending) => {
@@ -180,16 +182,20 @@ function AppContent() {
       .finally(() => {
         scanConsumeBusyRef.current = false
       })
-  }, [orb.signal, orb.supported, orb.appActive, orb.overlayResultSupported, aura.loading, aura.data])
+    // Deliberately keyed to native orb/app lifecycle events, not every data write.
+  }, [orb.signal, orb.supported, orb.appActive, orb.overlayResultSupported, aura.loading])
 
   // "Open in LocalPilot" on the native result sheet opens that saved Screen scan.
+  // Only consume it on a native foreground event (or initial load), never on
+  // ordinary conversation updates while a fresh capture is in progress.
   useEffect(() => {
-    if (!orb.supported || !orb.appActive || aura.loading || !aura.data) return
+    if (!orb.supported || !orb.appActive || aura.loading || !auraDataRef.current) return
+    if (captureBusyRef.current) return
     let cancelled = false
     void consumePendingOpenScreenSession()
       .then((conversationId) => {
-        if (cancelled || !conversationId) return
-        const exists = aura.data?.conversations.some(
+        if (cancelled || !conversationId || captureBusyRef.current) return
+        const exists = auraDataRef.current?.conversations.some(
           (conversation) => conversation.id === conversationId && !conversation.deletedAt
         )
         if (!exists) return
@@ -200,7 +206,7 @@ function AppContent() {
     return () => {
       cancelled = true
     }
-  }, [orb.signal, orb.supported, orb.appActive, aura.loading, aura.data])
+  }, [orb.signal, orb.supported, orb.appActive, aura.loading])
 
   const goBackToTabs = useCallback(() => {
     setNav((previous) =>
@@ -238,23 +244,20 @@ function AppContent() {
 
   const startSession = useCallback(
     async (preset: CapabilityPreset, capture?: 'camera' | 'library') => {
-      if (capture && captureBusyRef.current) return
-      const id = aura.startConversation(preset)
-      if (!id) return
       if (!capture) {
-        setNav({ view: 'session', conversationId: id, returnTab: 'assistant' })
+        const id = aura.startConversation(preset)
+        if (id) setNav({ view: 'session', conversationId: id, returnTab: 'assistant' })
         return
       }
-      // Keep Assistant on screen while the system camera/library is open. Only
-      // move into the session once an image actually arrives; cancelling leaves
-      // no blank session flash and no empty "New capture" row behind.
+      if (captureBusyRef.current) return
+      // Keep Assistant on screen while the system camera/library is open. The
+      // conversation is created only after an image actually arrives, so a
+      // fresh scan always opens a new session with its preview attached.
       captureBusyRef.current = true
+      void consumePendingOpenScreenSession().catch(() => undefined)
       try {
-        const added = capture === 'camera' ? await aura.takePhoto(id) : await aura.pickImages(id)
-        if (!added) {
-          aura.discardNewConversation(id)
-          return
-        }
+        const id = await aura.startCapture(preset, capture)
+        if (!id) return
         setNav({ view: 'session', conversationId: id, returnTab: 'assistant' })
       } finally {
         captureBusyRef.current = false
@@ -292,6 +295,7 @@ function AppContent() {
     <WelcomeScreen aura={aura} onStart={() => void startSession('understand', 'camera')} />
   ) : nav.view === 'session' ? (
     <SessionScreen
+      key={nav.conversationId}
       aura={aura}
       conversationId={nav.conversationId}
       onBack={goBackToTabs}

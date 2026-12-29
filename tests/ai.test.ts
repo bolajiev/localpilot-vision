@@ -176,6 +176,44 @@ describe('QvacVisionProvider with a fake SDK boundary', () => {
     })
   })
 
+  it('passes mobile speed settings and falls back from GPU to CPU when GPU load fails', async () => {
+    const loadModel = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('GPU driver unavailable'))
+      .mockResolvedValueOnce('cpu-handle')
+    const sdk = fakeSdk({ loadModel: loadModel as unknown as QvacSdkLike['loadModel'] })
+    const statuses: VisionStatus[] = []
+    const provider = new QvacVisionProvider({
+      modelSrc: '/m.gguf',
+      projectionModelSrc: '/p.gguf',
+      device: 'gpu',
+      ctxSize: 2048,
+      imageMaxTokens: 96,
+      predict: 48,
+      threads: 4,
+      threadsBatch: 4,
+      openclCacheDir: '/cache/qvac-opencl',
+      sdk,
+      onStatus: (status) => statuses.push(status)
+    })
+    await provider.initialize()
+    expect(provider.isReady()).toBe(true)
+    expect(loadModel).toHaveBeenCalledTimes(2)
+    const first = loadModel.mock.calls[0]?.[0] as { modelConfig: Record<string, unknown> }
+    expect(first.modelConfig).toMatchObject({
+      device: 'gpu',
+      ctxSize: 2048,
+      imageMaxTokens: 96,
+      threads: 4,
+      threadsBatch: 4,
+      openclCacheDir: '/cache/qvac-opencl'
+    })
+    const second = loadModel.mock.calls[1]?.[0] as { modelConfig: Record<string, unknown> }
+    expect(second.modelConfig.device).toBe('cpu')
+    expect(statuses.some((status) => status.message.includes('CPU'))).toBe(true)
+    expect(statuses.at(-1)?.phase).toBe('ready')
+  })
+
   it('rejects analyze before initialization and while another request is active', async () => {
     const provider = new QvacVisionProvider({ sdk: fakeSdk() })
     await expect(provider.analyze({ imageUris: ['/a.png'], prompt: 'x' })).rejects.toMatchObject({

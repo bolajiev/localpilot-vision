@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Image, Pressable, Share, StyleSheet, TextInput, View } from 'react-native'
+import { Image, Pressable, Share, StyleSheet, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import type { Attachment, Message } from '@aura/schemas'
-import { colors, fonts, radii, spacing, textStyles } from '../theme'
+import { colors, fonts, radii, spacing } from '../theme'
 import { Icon, type IconName } from './icon'
 import { AppButton, AppText, IconButton } from './ui'
 
@@ -38,7 +38,7 @@ export function MessageBubble({
   sharingId,
   downloadingId,
   onCopied,
-  onSaveEdit,
+  onPreviewAttachment,
   onShareAttachment,
   onDownloadAttachment
 }: {
@@ -48,12 +48,10 @@ export function MessageBubble({
   sharingId: string | null
   downloadingId: string | null
   onCopied: (label: string) => void
-  onSaveEdit: (message: Message, content: string) => void
+  onPreviewAttachment?: (uri: string, title: string) => void
   onShareAttachment: (attachment: Attachment) => void
   onDownloadAttachment: (attachment: Attachment) => void
 }) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(message.content)
   const [showOriginal, setShowOriginal] = useState(false)
 
   const isAssistant = message.role === 'assistant'
@@ -74,19 +72,6 @@ export function MessageBubble({
     }
   }
 
-  const startEdit = () => {
-    setDraft(message.content)
-    setShowOriginal(false)
-    setEditing(true)
-  }
-
-  const saveEdit = () => {
-    const trimmed = draft.trim()
-    if (!trimmed) return
-    onSaveEdit(message, trimmed)
-    setEditing(false)
-  }
-
   const attachmentBlock =
     attachments.length > 0 ? (
       <View style={{ gap: spacing.sm }}>
@@ -99,6 +84,11 @@ export function MessageBubble({
             downloading={downloadingId === attachment.id}
             onShare={() => onShareAttachment(attachment)}
             onDownload={() => onDownloadAttachment(attachment)}
+            onPreview={
+              attachment.localUri && onPreviewAttachment
+                ? () => onPreviewAttachment(attachment.localUri!, attachment.filename)
+                : undefined
+            }
           />
         ))}
       </View>
@@ -133,37 +123,9 @@ export function MessageBubble({
         </AppText>
       </View>
 
-      {editing ? (
-        <View style={{ gap: spacing.sm }}>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            multiline
-            autoFocus
-            style={styles.editInput}
-            selectionColor={c.cobalt}
-            placeholderTextColor={c.textFaint}
-            accessibilityLabel="Edit result"
-          />
-          <AppText variant="footnote">Saved on this phone. The original result is kept.</AppText>
-          <View style={styles.editActions}>
-            <AppButton
-              label="Cancel"
-              variant="ghost"
-              size="sm"
-              onPress={() => {
-                setDraft(message.content)
-                setEditing(false)
-              }}
-            />
-            <AppButton label="Save" variant="answer" size="sm" onPress={saveEdit} disabled={!draft.trim()} />
-          </View>
-        </View>
-      ) : (
-        <AppText variant="answer" selectable>
-          {message.content}
-        </AppText>
-      )}
+      <AppText variant="answer" selectable>
+        {message.content}
+      </AppText>
 
       {hasDistinctOriginal ? (
         <View style={styles.originalWrap}>
@@ -196,13 +158,10 @@ export function MessageBubble({
         </View>
       ) : null}
 
-      {!editing ? (
-        <View style={styles.actionRow}>
-          <QuietAction icon="copy-outline" label="Copy" onPress={() => void copyText()} />
-          <QuietAction icon="share-outline" label="Share" onPress={() => void shareText()} />
-          <QuietAction icon="create-outline" label="Edit" onPress={startEdit} />
-        </View>
-      ) : null}
+      <View style={styles.actionRow}>
+        <QuietAction icon="copy-outline" label="Copy" onPress={() => void copyText()} />
+        <QuietAction icon="share-outline" label="Share" onPress={() => void shareText()} />
+      </View>
     </View>
   )
 }
@@ -213,7 +172,8 @@ export function AttachmentCard({
   sharing,
   downloading,
   onShare,
-  onDownload
+  onDownload,
+  onPreview
 }: {
   attachment: Attachment
   signedIn: boolean
@@ -221,17 +181,33 @@ export function AttachmentCard({
   downloading: boolean
   onShare: () => void
   onDownload: () => void
+  onPreview?: () => void
 }) {
   const hasLocal = Boolean(attachment.localUri)
   if (hasLocal) {
     return (
       <View style={styles.attachmentImageWrap}>
-        <Image
-          source={{ uri: attachment.localUri }}
-          style={styles.attachmentImage}
-          resizeMode="cover"
-          accessibilityLabel={`Evidence photo ${attachment.filename}`}
-        />
+        {onPreview ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Preview photo ${attachment.filename}`}
+            onPress={onPreview}
+          >
+            <Image
+              source={{ uri: attachment.localUri }}
+              style={styles.attachmentImage}
+              resizeMode="cover"
+              accessibilityLabel={`Evidence photo ${attachment.filename}`}
+            />
+          </Pressable>
+        ) : (
+          <Image
+            source={{ uri: attachment.localUri }}
+            style={styles.attachmentImage}
+            resizeMode="cover"
+            accessibilityLabel={`Evidence photo ${attachment.filename}`}
+          />
+        )}
         {signedIn && !attachment.sharedAcrossDevices ? (
           <IconButton
             icon="share-outline"
@@ -304,20 +280,6 @@ const styles = StyleSheet.create({
     color: c.text,
     fontFamily: fonts.bodyBold
   },
-  editInput: {
-    minHeight: 124,
-    maxHeight: 260,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: c.ruleStrong,
-    backgroundColor: c.paperRaised,
-    color: c.text,
-    padding: spacing.md,
-    fontSize: textStyles.body.fontSize,
-    lineHeight: textStyles.body.lineHeight,
-    textAlignVertical: 'top'
-  },
-  editActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
   originalWrap: { gap: spacing.xs },
   originalToggle: {
     flexDirection: 'row',

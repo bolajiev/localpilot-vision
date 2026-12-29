@@ -247,6 +247,17 @@ export function useAuraMobile() {
     }
   }, [pushToast])
 
+  // Warm the local model as soon as the app has an onboarded store, so the
+  // first scan does not also pay the model-load wait. Failures stay in Settings;
+  // no startup toast spam.
+  useEffect(() => {
+    if (!data?.settings.onboarded) return
+    if (visionReady) return
+    const phase = visionStatus?.phase
+    if (phase === 'loading' || phase === 'checking' || phase === 'error') return
+    void prepareVision().catch(() => undefined)
+  }, [data?.settings.onboarded, visionReady, visionStatus?.phase])
+
   // --- Sync configuration ---------------------------------------------------
   const [override, setOverride] = useState<SyncOverride | null>(null)
   const envConfigured = Boolean(ENV_SYNC_URL && ENV_SYNC_ANON_KEY)
@@ -988,7 +999,7 @@ export function useAuraMobile() {
             modelId: 'VisionPsy2-850M',
             runtimeVersion: '@qvac/sdk@0.27.0+expo',
             devicePlatform: devicePlatform(),
-            deviceModel: `${Platform.OS}-cpu`,
+            deviceModel: `${Platform.OS}-local`,
             durationMs: Math.max(0, Date.now() - startedAt),
             success: false,
             errorCode: code,
@@ -1334,6 +1345,35 @@ export function useAuraMobile() {
     [update]
   )
 
+  /**
+   * Capture-first new scan: wait for the camera/library, then create a fresh
+   * conversation carrying that image. Avoids a blank holder conversation and
+   * guarantees the session opened after capture is brand new.
+   */
+  const startCapture = useCallback(
+    async (preset: CapabilityPreset, capture: 'camera' | 'library'): Promise<string | null> => {
+      let images: PendingImage[] = []
+      try {
+        if (capture === 'camera') {
+          const photo = await capturePhoto()
+          if (!photo) return null
+          images = [photo]
+        } else {
+          images = await pickImagesFromLibrary(MAX_IMAGES_PER_QUESTION)
+          if (images.length === 0) return null
+        }
+      } catch (error) {
+        pushToast('error', errorInfo(error).message)
+        return null
+      }
+      const id = startConversation(preset)
+      if (!id) return null
+      addPendingImages(id, images)
+      return id
+    },
+    [addPendingImages, pushToast, startConversation]
+  )
+
   const pendingImageFromScan = (scan: PendingScreenScan) => ({
     id: newId(),
     uri: scan.uri,
@@ -1615,6 +1655,7 @@ export function useAuraMobile() {
     conversations,
     attachmentMap,
     startConversation,
+    startCapture,
     discardNewConversation,
     startScreenScan,
     startScreenOrbScan,
