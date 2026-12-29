@@ -1,8 +1,16 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  View
+} from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
 import { isAuraError } from '@aura/core'
-import { colors, layout, radii, spacing, textStyles } from '../theme'
+import { colors, fonts, radii, spacing } from '../theme'
 import { formatBytes } from '../lib/format'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { ACTIVE_MODEL } from '../services/vision'
@@ -12,17 +20,8 @@ import {
   reloadAfterUpdate,
   type MobileUpdateInfo
 } from '../services/updates'
-import { Icon, type IconName } from '../components/icon'
-import { BrandMark } from '../components/BrandMark'
-import {
-  AppButton,
-  AppText,
-  Badge,
-  Banner,
-  ConfirmSheet,
-  ProgressBar,
-  ScreenHeader
-} from '../components/ui'
+import { Icon } from '../components/icon'
+import { AppText, Banner, ConfirmSheet, ProgressBar } from '../components/ui'
 
 const c = colors
 const APP_VERSION = '0.4.0'
@@ -33,74 +32,16 @@ function errorText(error: unknown, fallback: string): string {
   return fallback
 }
 
-function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
+function StatCell({ label, value, grow = 1 }: { label: string; value: string; grow?: number }) {
   return (
-    <View style={styles.section}>
-      <AppText variant="subheading" style={styles.sectionTitle}>
-        {title}
+    <View style={[styles.statCell, { flex: grow }]}>
+      <AppText variant="statValue" numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
+        {value}
       </AppText>
-      {children}
+      <AppText variant="meta" style={styles.statLabel} numberOfLines={1}>
+        {label}
+      </AppText>
     </View>
-  )
-}
-
-function SettingsRow({
-  icon,
-  iconTint = c.inkMuted,
-  title,
-  detail,
-  trailing,
-  onPress,
-  accessibilityLabel
-}: {
-  icon: IconName
-  iconTint?: string
-  title: string
-  detail: string
-  trailing?: ReactNode
-  onPress?: () => void
-  accessibilityLabel?: string
-}) {
-  const content = (
-    <>
-      <View style={styles.leadingMark}>
-        <Icon name={icon} size={19} color={iconTint} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-        <AppText variant="headline">{title}</AppText>
-        <AppText variant="footnote">{detail}</AppText>
-      </View>
-      {trailing}
-    </>
-  )
-  if (onPress) {
-    return (
-      <AppPressableRow onPress={onPress} accessibilityLabel={accessibilityLabel ?? title}>
-        {content}
-      </AppPressableRow>
-    )
-  }
-  return <View style={styles.row}>{content}</View>
-}
-
-function AppPressableRow({
-  children,
-  onPress,
-  accessibilityLabel
-}: {
-  children: ReactNode
-  onPress: () => void
-  accessibilityLabel: string
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.paperSunken }]}
-    >
-      {children}
-    </Pressable>
   )
 }
 
@@ -183,241 +124,246 @@ export function SettingsScreen({
     }
   }
 
+  const aiDetail = aura.visionReady
+    ? 'Ready on this phone'
+    : loadingModel
+      ? 'Setting up…'
+      : 'Not set up'
+  const linkDetail = !aura.syncConfigured
+    ? 'Not set up'
+    : !signedIn
+      ? 'Not signed in'
+      : aura.auth.email ?? 'Signed in'
+  const updateDisabled = !otaReady && (!updateInfo.enabled || otaBusy)
+  const updateHint = otaReady
+    ? 'Downloaded. Restart to apply.'
+    : !updateInfo.enabled
+      ? 'Updates are not set up in this build.'
+      : otaBusy
+        ? 'Checking for an update…'
+        : null
+
   return (
     <View style={{ flex: 1, backgroundColor: c.canvas }}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + spacing.lg, paddingBottom: spacing.lg }
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.head}>
-          <ScreenHeader title="Settings" subtitle="A private instrument, tuned on this phone." />
-          <View style={styles.headMark}>
-            <BrandMark size={38} />
-          </View>
-        </View>
+        <AppText variant="title" accessibilityRole="header">
+          Settings
+        </AppText>
 
-        <SettingsSection title="On-device AI">
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <View style={[styles.leadingMark, { backgroundColor: c.cobaltWash, borderColor: c.cobaltWash }]}>
-                <Icon name="hardware-chip-outline" size={19} color={c.cobalt} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                <AppText variant="headline">
-                  {aura.visionReady ? 'Ready to answer' : loadingModel ? 'Getting ready…' : 'Not set up yet'}
-                </AppText>
-                <AppText variant="footnote">
-                  {aura.visionReady
-                    ? 'LocalPilot Vision answers on this phone, even offline.'
-                    : loadingModel
-                      ? 'Preparing the on-device AI.'
-                      : 'Downloads once the first time you ask.'}
-                </AppText>
-              </View>
-              {!aura.visionReady && !loadingModel ? (
-                <AppButton
-                  label="Set up"
-                  variant="capture"
-                  size="sm"
-                  onPress={() => void aura.prepareLocalModel()}
-                />
-              ) : null}
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <View style={styles.leading}>
+              <Icon name="hardware-chip-outline" size={21} color={c.cobalt} />
             </View>
-            {loadingModel ? (
-              <View style={styles.paddedBlock}>
-                <ProgressBar progress={status?.progress} />
-              </View>
+            <View style={styles.rowCopy}>
+              <AppText variant="rowTitle">On-device AI</AppText>
+              <AppText variant="footnote" style={styles.rowDetail}>
+                {aiDetail}
+              </AppText>
+            </View>
+            {!aura.visionReady && !loadingModel ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Set up on-device AI"
+                onPress={() => void aura.prepareLocalModel()}
+                style={({ pressed }) => [styles.pillButton, pressed && { opacity: 0.82 }]}
+              >
+                <AppText variant="buttonSmall" style={styles.pillLabel}>
+                  Set up
+                </AppText>
+              </Pressable>
             ) : null}
-            {aura.visionError ? (
-              <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
-                <Banner tone="danger" title="Could not set up" message={aura.visionError} />
-              </View>
-            ) : null}
+            {loadingModel ? <ActivityIndicator size="small" color={c.cobalt} /> : null}
+            {aura.visionReady ? <Icon name="checkmark-circle" size={20} color={c.cobalt} /> : null}
           </View>
-        </SettingsSection>
+          {loadingModel ? (
+            <View style={styles.rowBlock}>
+              <ProgressBar progress={status?.progress} />
+            </View>
+          ) : null}
+          {aura.visionError ? (
+            <View style={styles.rowBlock}>
+              <Banner tone="danger" title="Could not set up" message={aura.visionError} />
+            </View>
+          ) : null}
 
-        {Platform.OS === 'android' || orbSupported ? (
-          <SettingsSection title="Screen orb">
-            <View style={styles.card}>
-              <SettingsRow
-                icon="scan-outline"
-                iconTint={orbActive ? c.orange : c.inkMuted}
-                title={orbActive ? 'Screen orb is on' : 'Screen orb'}
-                detail={
-                  orbActive
-                    ? 'Tap the floating lens over any app. The answer pops up there.'
-                    : orbSupported
-                      ? 'Turn on a floating lens with on-screen answers.'
-                      : 'Available in the latest Android app build.'
-                }
-                accessibilityLabel="Screen orb settings"
+          {Platform.OS === 'android' || orbSupported ? (
+            <>
+              <View style={styles.divider} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Screen orb settings, ${orbActive ? 'on' : 'off'}`}
                 onPress={onOpenScreenOrb}
-                trailing={
-                  <View style={styles.rowTrailing}>
-                    {orbSupported ? (
-                      <Badge label={orbActive ? 'On' : 'Off'} tone={orbActive ? 'local' : 'muted'} />
-                    ) : null}
-                    <Icon name="chevron-forward" size={17} color={c.textFaint} />
-                  </View>
-                }
-              />
-            </View>
-          </SettingsSection>
-        ) : null}
-
-        <SettingsSection title="Devices & sync">
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <View style={styles.leadingMark}>
-                <Icon name="sync-outline" size={19} color={c.inkMuted} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                <AppText variant="headline">Sync sessions</AppText>
-                <AppText variant="footnote">Text only. Photos stay on this phone.</AppText>
-              </View>
-              <Switch
-                accessibilityLabel="Sync sessions"
-                value={syncEnabled}
-                disabled={!aura.syncConfigured}
-                onValueChange={aura.setSyncEnabled}
-                trackColor={{ false: c.rule, true: c.cobalt }}
-                thumbColor={c.paperRaised}
-                ios_backgroundColor={c.rule}
-              />
-            </View>
-            <View style={styles.rowDivider} />
-            <View style={styles.row}>
-              <View style={styles.leadingMark}>
-                <Icon
-                  name={
-                    !aura.syncConfigured
-                      ? 'cloud-offline-outline'
-                      : signedIn
-                        ? 'cloud-done-outline'
-                        : 'cloud-outline'
-                  }
-                  size={19}
-                  color={signedIn && aura.syncConfigured ? c.cobalt : c.inkMuted}
+                style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.surfaceRaised }]}
+              >
+                <View style={styles.leading}>
+                  <Icon name="scan-circle-outline" size={21} color={c.cobalt} />
+                </View>
+                <View style={styles.rowCopy}>
+                  <AppText variant="rowTitle">Screen orb</AppText>
+                  {!orbSupported ? (
+                    <AppText variant="footnote" style={styles.rowDetail}>
+                      Available in the latest Android build
+                    </AppText>
+                  ) : null}
+                </View>
+                <Switch
+                  accessibilityLabel="Screen orb"
+                  value={orbActive}
+                  disabled={!orbSupported}
+                  onValueChange={() => onOpenScreenOrb()}
+                  trackColor={{ false: c.trackOff, true: c.orange }}
+                  thumbColor={c.toggleThumb}
+                  ios_backgroundColor={c.trackOff}
                 />
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                <AppText variant="calloutStrong">
-                  {!aura.syncConfigured
-                    ? 'Not set up'
-                    : !signedIn
-                      ? 'Not signed in'
-                      : signedIn && syncEnabled
-                        ? 'Syncing across your devices'
-                        : 'Sync is paused'}
-                </AppText>
-                <AppText variant="footnote">
-                  {!aura.syncConfigured
-                    ? 'Use Devices to connect your computer.'
-                    : signedIn
-                      ? aura.auth.email ?? 'Signed in'
-                      : 'Sign in on Devices to turn sync on.'}
-                </AppText>
-              </View>
-              <AppButton
-                label={!aura.syncConfigured ? 'Set up' : signedIn ? 'Devices' : 'Sign in'}
-                variant="secondary"
-                size="sm"
-                onPress={onOpenDevices}
-              />
-            </View>
-          </View>
-        </SettingsSection>
+              </Pressable>
+            </>
+          ) : null}
 
-        <SettingsSection title="Storage">
-          <View style={styles.readout}>
-            <View style={styles.readoutHead}>
-              <AppText variant="subheadStrong" style={{ color: c.onInk }}>
-                On this phone
-              </AppText>
-              <AppText variant="mono" style={{ color: c.onInkMuted }}>
-                Local only
+          <View style={styles.divider} />
+          <View style={styles.row}>
+            <View style={styles.leading}>
+              <Icon name="sync-outline" size={21} color={c.cobalt} />
+            </View>
+            <View style={styles.rowCopy}>
+              <AppText variant="rowTitle">Sync sessions</AppText>
+              <AppText variant="footnote" style={styles.rowDetail}>
+                Text only
               </AppText>
             </View>
-            <View style={styles.statsRow}>
-              <StatCell label="Sessions" value={String(stats.conversations)} first />
-              <StatCell label="Entries" value={String(stats.messages)} />
-              <StatCell label="Photos" value={String(stats.attachments)} />
-              <StatCell label="Local" value={formatBytes(stats.localBytes)} />
-            </View>
-          </View>
-          <View style={styles.storageFoot}>
-            {aura.saveError ? <Banner tone="warning" title="Save needs attention" message={aura.saveError} /> : null}
-            {activeRun ? (
-              <AppText variant="footnote">Stop the running answer before clearing data.</AppText>
-            ) : null}
-            <AppButton
-              label="Clear sessions and photos"
-              icon="trash-outline"
-              variant="dangerGhost"
-              size="sm"
-              disabled={activeRun}
-              onPress={() => {
-                setClearError(null)
-                setClearOpen(true)
-              }}
-              style={{ alignSelf: 'flex-start' }}
+            <Switch
+              accessibilityLabel="Sync sessions"
+              value={syncEnabled}
+              disabled={!aura.syncConfigured}
+              onValueChange={aura.setSyncEnabled}
+              trackColor={{ false: c.trackOff, true: c.orange }}
+              thumbColor={c.toggleThumb}
+              ios_backgroundColor={c.trackOff}
             />
           </View>
-        </SettingsSection>
 
-        <SettingsSection title="App updates">
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <View style={styles.leadingMark}>
-                <Icon name="cloud-download-outline" size={19} color={c.inkMuted} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                <AppText variant="headline">Keep LocalPilot Vision up to date</AppText>
-                <AppText variant="footnote">
-                  {updateInfo.enabled
-                    ? 'Updates install over the air. Your sessions and AI stay.'
-                    : 'Updates are not set up in this build.'}
-                </AppText>
-              </View>
+          <View style={styles.divider} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Desktop link, ${linkDetail}`}
+            onPress={onOpenDevices}
+            style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.surfaceRaised }]}
+          >
+            <View style={styles.leading}>
+              <Icon name="desktop-outline" size={21} color={c.cobalt} />
             </View>
-            <View style={styles.paddedBlock}>
-              {otaMessage ? (
-                <AppText variant="subhead" tone={otaReady ? 'primary' : 'secondary'}>
-                  {otaMessage}
-                </AppText>
-              ) : null}
-              {otaError ? (
-                <View style={styles.inlineError} accessibilityRole="alert">
-                  <Icon name="alert-circle-outline" size={18} color={c.danger} />
-                  <AppText variant="subhead" tone="danger" style={{ flex: 1 }} selectable>
-                    {otaError}
-                  </AppText>
-                </View>
-              ) : null}
-              <AppButton
-                label={otaReady ? 'Restart to update' : 'Check for updates'}
-                icon={otaReady ? 'refresh-outline' : 'cloud-download-outline'}
-                variant={otaReady ? 'answer' : 'secondary'}
-                loading={otaBusy}
-                disabled={!otaReady && !updateInfo.enabled}
-                onPress={() => void (otaReady ? applyUpdate() : checkUpdates())}
-                style={{ alignSelf: 'flex-start' }}
+            <View style={styles.rowCopy}>
+              <AppText variant="rowTitle">Desktop link</AppText>
+              <AppText variant="footnote" style={styles.rowDetail} numberOfLines={1}>
+                {linkDetail}
+              </AppText>
+            </View>
+            <Icon name="chevron-forward" size={18} color={c.textFaint} />
+          </Pressable>
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.statsRow}>
+            <StatCell label="Sessions" value={String(stats.conversations)} />
+            <StatCell label="Entries" value={String(stats.messages)} />
+            <StatCell label="Photos" value={String(stats.attachments)} />
+            <StatCell label="Used" value={formatBytes(stats.localBytes)} grow={1.35} />
+          </View>
+          <View style={styles.fullDivider} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear sessions and photos"
+            accessibilityState={{ disabled: activeRun }}
+            disabled={activeRun}
+            onPress={() => {
+              setClearError(null)
+              setClearOpen(true)
+            }}
+            style={({ pressed }) => [
+              styles.clearRow,
+              pressed && !activeRun && { opacity: 0.72 },
+              activeRun && { opacity: 0.45 }
+            ]}
+          >
+            <Icon name="trash-outline" size={19} color={c.danger} />
+            <AppText variant="calloutStrong" style={{ color: c.danger }}>
+              Clear sessions and photos
+            </AppText>
+          </Pressable>
+        </View>
+        {activeRun ? (
+          <AppText variant="footnote" style={styles.helper}>
+            Stop the running answer before clearing data.
+          </AppText>
+        ) : null}
+        {aura.saveError ? <Banner tone="warning" title="Save needs attention" message={aura.saveError} /> : null}
+
+        <View style={styles.card}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={otaReady ? 'Restart to update' : 'Check for updates'}
+            accessibilityState={{ disabled: updateDisabled, busy: otaBusy }}
+            disabled={updateDisabled}
+            onPress={() => void (otaReady ? applyUpdate() : checkUpdates())}
+            style={({ pressed }) => [
+              styles.row,
+              pressed && !updateDisabled && { backgroundColor: c.surfaceRaised },
+              updateDisabled && { opacity: 0.55 }
+            ]}
+          >
+            <View style={styles.leading}>
+              <Icon
+                name={otaReady ? 'refresh-outline' : 'cloud-download-outline'}
+                size={21}
+                color={c.cobalt}
               />
             </View>
-          </View>
-        </SettingsSection>
-
-        <View style={styles.aboutBlock}>
-          <BrandMark size={34} />
-          <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-            <AppText variant="calloutStrong">LocalPilot Vision {APP_VERSION}</AppText>
-            <AppText variant="footnote">See it. Know it. Keep it local.</AppText>
-            <AppText variant="footnote">
-              {ACTIVE_MODEL.id} · {ACTIVE_MODEL.license}
-            </AppText>
-          </View>
+            <View style={styles.rowCopy}>
+              <AppText variant="rowTitle">
+                {otaReady ? 'Restart to update' : otaBusy ? 'Checking for updates…' : 'Check for updates'}
+              </AppText>
+              {updateHint ? (
+                <AppText variant="footnote" style={styles.rowDetail}>
+                  {updateHint}
+                </AppText>
+              ) : null}
+            </View>
+            {otaBusy ? (
+              <ActivityIndicator size="small" color={c.cobalt} />
+            ) : (
+              <Icon name="chevron-forward" size={18} color={c.textFaint} />
+            )}
+          </Pressable>
+          {otaMessage ? (
+            <View style={styles.messageBlock}>
+              <AppText variant="subhead" tone={otaReady ? 'primary' : 'secondary'}>
+                {otaMessage}
+              </AppText>
+            </View>
+          ) : null}
+          {otaError ? (
+            <View style={styles.messageBlock}>
+              <View style={styles.errorBox} accessibilityRole="alert">
+                <Icon name="alert-circle-outline" size={18} color={c.danger} />
+                <AppText variant="subhead" tone="danger" style={{ flex: 1 }} selectable>
+                  {otaError}
+                </AppText>
+              </View>
+            </View>
+          ) : null}
         </View>
+
+        <View style={{ flexGrow: 1 }} />
+        <AppText variant="meta" style={styles.version}>
+          LocalPilot Vision {APP_VERSION} · {ACTIVE_MODEL.id} · {ACTIVE_MODEL.license}
+        </AppText>
       </ScrollView>
 
       <ConfirmSheet
@@ -440,50 +386,11 @@ export function SettingsScreen({
   )
 }
 
-function StatCell({ label, value, first = false }: { label: string; value: string; first?: boolean }) {
-  return (
-    <View style={[styles.statCell, !first && styles.statCellDivider]}>
-      <AppText variant="heading" style={[styles.statValue, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
-        {value}
-      </AppText>
-      <AppText variant="footnote" style={{ color: c.onInkMuted }}>
-        {label}
-      </AppText>
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: layout.screen,
-    paddingBottom: spacing.giant,
-    gap: spacing.lg
-  },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md
-  },
-  headMark: {
-    width: 52,
-    height: 52,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.paperRaised,
-    borderWidth: 1,
-    borderColor: c.rule,
-    marginTop: spacing.xs
-  },
-  section: {
-    gap: spacing.sm,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1.5,
-    borderTopColor: c.ink
-  },
-  sectionTitle: {
-    marginTop: spacing.xs
+    flexGrow: 1,
+    paddingHorizontal: spacing.lg,
+    gap: 14
   },
   card: {
     borderRadius: radii.lg,
@@ -495,85 +402,86 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md
+    gap: 14,
+    minHeight: 56,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 10
   },
-  rowDivider: {
+  leading: {
+    width: 22,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  rowCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1
+  },
+  rowDetail: {
+    lineHeight: 15
+  },
+  divider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: c.rule,
-    marginLeft: spacing.md + 40 + spacing.md
+    marginLeft: 51
   },
-  rowTrailing: {
+  fullDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: c.rule
+  },
+  pillButton: {
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: radii.full,
+    backgroundColor: c.orange
+  },
+  pillLabel: {
+    color: c.onOrange,
+    fontFamily: fonts.bodyBold
+  },
+  rowBlock: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md
+  },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: spacing.lg
+  },
+  statCell: {
+    minWidth: 0,
+    gap: 2
+  },
+  statLabel: {
+    color: c.textDim
+  },
+  clearRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs
+    gap: 14,
+    height: 48,
+    paddingHorizontal: spacing.lg
   },
-  leadingMark: {
-    width: 38,
-    height: 38,
-    borderRadius: radii.sm + 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.paperSunken,
-    borderWidth: 1,
-    borderColor: c.rule,
-    flexShrink: 0
+  helper: {
+    marginTop: -6
   },
-  paddedBlock: {
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
-    gap: spacing.sm
+  messageBlock: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md
   },
-  inlineError: {
+  errorBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm,
     backgroundColor: c.dangerMuted,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     padding: spacing.md
   },
-  readout: {
-    borderRadius: radii.lg,
-    backgroundColor: c.inkSurface,
-    padding: spacing.lg,
-    gap: spacing.md
-  },
-  readoutHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm
-  },
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'stretch'
-  },
-  statCell: {
-    flex: 1,
-    gap: spacing.xxs,
-    paddingHorizontal: spacing.xs
-  },
-  statCellDivider: {
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: c.inkLine,
-    paddingLeft: spacing.md
-  },
-  statValue: {
-    color: c.onInk,
-    fontSize: textStyles.heading.fontSize,
-    lineHeight: textStyles.heading.lineHeight
-  },
-  storageFoot: {
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xs
-  },
-  aboutBlock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.rule
+  version: {
+    textAlign: 'center',
+    color: c.textFaint,
+    paddingTop: spacing.xs
   }
 })

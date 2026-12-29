@@ -70,14 +70,14 @@ const BUTTON_VARIANTS: Record<
   { backgroundColor: string; borderColor: string; color: string; pressedBackground: string }
 > = {
   primary: {
-    backgroundColor: c.ink,
-    borderColor: c.ink,
-    color: c.onInk,
-    pressedBackground: c.inkSoft
+    backgroundColor: c.orange,
+    borderColor: c.orange,
+    color: c.onOrange,
+    pressedBackground: c.orangePressed
   },
   capture: {
     backgroundColor: c.orange,
-    borderColor: c.ink,
+    borderColor: c.orange,
     color: c.onOrange,
     pressedBackground: c.orangePressed
   },
@@ -88,7 +88,7 @@ const BUTTON_VARIANTS: Record<
     pressedBackground: c.cobaltPressed
   },
   secondary: {
-    backgroundColor: c.paperRaised,
+    backgroundColor: c.surfaceRaised,
     borderColor: c.ruleStrong,
     color: c.text,
     pressedBackground: c.surfaceHover
@@ -352,11 +352,11 @@ export type BadgeTone = 'local' | 'accent' | 'muted' | 'danger' | 'info' | 'offl
 
 const BADGE_PALETTE: Record<BadgeTone, { bg: string; fg: string }> = {
   local: { bg: c.cobaltWash, fg: c.cobalt },
-  accent: { bg: c.orangeWash, fg: c.ink },
-  muted: { bg: c.paperSunken, fg: c.textMuted },
+  accent: { bg: c.orangeWash, fg: c.orange },
+  muted: { bg: c.surfaceRaised, fg: c.textMuted },
   danger: { bg: c.dangerMuted, fg: c.danger },
   info: { bg: c.cobaltWash, fg: c.cobalt },
-  offline: { bg: c.paperSunken, fg: c.textMuted }
+  offline: { bg: c.surfaceRaised, fg: c.textMuted }
 }
 
 export function Badge({ label, tone = 'muted' }: { label: string; tone?: BadgeTone }) {
@@ -825,8 +825,8 @@ export function PresetBar({
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: radii.md,
-    borderWidth: 1.5,
+    borderRadius: 14,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -877,7 +877,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md + 2
   },
-  rowPressed: { backgroundColor: c.paperSunken },
+  rowPressed: { backgroundColor: c.surfacePressed },
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: c.rule },
 
   badge: {
@@ -886,7 +886,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: radii.xs + 2,
     borderWidth: 1,
-    borderColor: 'rgba(12, 13, 15, 0.14)'
+    borderColor: c.borderSubtle
   },
 
   banner: {
@@ -910,9 +910,9 @@ const styles = StyleSheet.create({
     fontSize: textStyles.body.fontSize,
     lineHeight: 21
   },
-  inputFocused: { borderColor: c.ink, backgroundColor: c.paperRaised },
+  inputFocused: { borderColor: c.cobalt, backgroundColor: c.paperRaised },
 
-  progressTrack: { height: 4, borderRadius: radii.full, backgroundColor: c.paperSunken, overflow: 'hidden' },
+  progressTrack: { height: 4, borderRadius: radii.full, backgroundColor: c.rule, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: radii.full },
   progressIndeterminate: { width: '38%' },
 
@@ -928,9 +928,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     backgroundColor: c.paperRaised,
-    borderWidth: 1.5,
-    borderColor: c.ink,
-    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: c.ruleStrong,
+    borderRadius: radii.lg,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     minHeight: layout.rowMinHeight,
@@ -946,8 +946,8 @@ const styles = StyleSheet.create({
     backgroundColor: c.paperRaised,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
-    borderTopWidth: 1.5,
-    borderColor: c.ink,
+    borderTopWidth: 1,
+    borderColor: c.ruleStrong,
     paddingTop: spacing.sm,
     maxHeight: '92%',
     boxShadow: elevation.sheet
@@ -983,7 +983,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.sm,
     backgroundColor: c.dangerMuted,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     borderLeftWidth: 3,
     borderLeftColor: c.danger,
     padding: spacing.md

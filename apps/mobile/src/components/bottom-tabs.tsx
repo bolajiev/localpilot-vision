@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Animated, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from './safe-area'
-import { colors, radii, spacing } from '../theme'
+import { colors, fonts, radii, spacing } from '../theme'
 import type { TabKey } from '../types'
 import { Icon, type IconName } from './icon'
 import { AppText } from './ui'
@@ -11,8 +11,8 @@ const c = colors
 
 const TABS: Array<{ key: TabKey; label: string; icon: IconName; activeIcon: IconName }> = [
   { key: 'assistant', label: 'Assistant', icon: 'aperture-outline', activeIcon: 'aperture' },
-  { key: 'history', label: 'History', icon: 'file-tray-outline', activeIcon: 'file-tray' },
-  { key: 'settings', label: 'Settings', icon: 'settings-outline', activeIcon: 'settings' }
+  { key: 'history', label: 'History', icon: 'time-outline', activeIcon: 'time' },
+  { key: 'settings', label: 'Settings', icon: 'options-outline', activeIcon: 'options' }
 ]
 
 export function BottomTabs({
@@ -89,21 +89,18 @@ export function BottomTabs({
               <View style={styles.iconWrap}>
                 <Icon
                   name={selected ? tab.activeIcon : tab.icon}
-                  size={21}
-                  color={selected ? c.ink : c.textMuted}
+                  size={22}
+                  color={selected ? c.orangeActive : c.textMuted}
                 />
                 {badge > 0 ? (
                   <View style={styles.badge}>
-                    <AppText variant="badge" tone="inverted">
+                    <AppText variant="badge" style={{ color: c.onOrange }}>
                       {badge > 9 ? '9+' : String(badge)}
                     </AppText>
                   </View>
                 ) : null}
               </View>
-              <AppText
-                variant="tabLabel"
-                style={selected ? styles.tabLabelActive : undefined}
-              >
+              <AppText variant="tabLabel" style={selected ? styles.tabLabelActive : undefined}>
                 {tab.label}
               </AppText>
             </Pressable>
@@ -116,41 +113,40 @@ export function BottomTabs({
 
 const styles = StyleSheet.create({
   wrap: {
-    backgroundColor: c.paper,
+    backgroundColor: c.canvas,
     paddingHorizontal: spacing.md
   },
   bar: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'stretch',
     gap: spacing.xxs,
     paddingHorizontal: spacing.xs,
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderColor: c.rule,
-    backgroundColor: c.paper
+    height: 54,
+    backgroundColor: c.canvas
   },
   indicator: {
     position: 'absolute',
     left: spacing.xs,
     top: 0,
-    height: 3,
+    height: 2,
     borderRadius: 2,
     backgroundColor: c.orange
   },
   tab: {
     flex: 1,
-    minHeight: 56,
+    minHeight: 54,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xxs,
+    gap: 4,
     paddingVertical: spacing.xs
   },
-  tabLabelActive: { color: c.ink },
+  tabLabelActive: { color: c.orangeActive, fontFamily: fonts.bodyBold },
   iconWrap: { width: 34, height: 24, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
-    top: -4,
-    right: -4,
+    top: -5,
+    right: -5,
     minWidth: 18,
     height: 18,
     paddingHorizontal: spacing.xs,

@@ -1,10 +1,12 @@
-import { Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { useMemo } from 'react'
+import { Image, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
-import { colors, radii, spacing } from '../theme'
+import { colors, fonts, radii, spacing } from '../theme'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
+import { formatRelativeShort } from '../lib/format'
 import { Icon } from '../components/icon'
 import { BrandMark } from '../components/BrandMark'
-import { AppText } from '../components/ui'
+import { AppText, ProgressBar } from '../components/ui'
 import { PressableScale, Reveal } from '../components/motion'
 
 const c = colors
@@ -13,6 +15,7 @@ export function AssistantScreen({
   aura,
   onStartSession,
   onOpenDevices,
+  onOpenSession,
   orbActive,
   orbSupported,
   orbOverlayPermission,
@@ -21,6 +24,7 @@ export function AssistantScreen({
   aura: AuraMobileController
   onStartSession: (capture: 'camera' | 'library') => void
   onOpenDevices: () => void
+  onOpenSession: (conversationId: string) => void
   orbActive: boolean
   orbSupported: boolean
   orbOverlayPermission: boolean
@@ -33,165 +37,118 @@ export function AssistantScreen({
   ).length
   const signedIn = aura.auth.status === 'signed_in'
 
-  let linkText: string
-  let linkAction: string
+  let linkSummary: string
   if (!aura.syncConfigured) {
-    linkText = 'Link your desktop to send sessions and receive handoffs.'
-    linkAction = 'Set up'
+    linkSummary = 'Desktop link, not set up'
   } else if (!signedIn) {
-    linkText = 'Sign in to pair this phone with your desktop.'
-    linkAction = 'Sign in'
+    linkSummary = 'Desktop link, not signed in'
   } else if (waitingHandoffs > 0) {
-    linkText = `${waitingHandoffs} handoff${waitingHandoffs === 1 ? '' : 's'} waiting from your desktop.`
-    linkAction = 'Open'
+    linkSummary = `Desktop link, ${waitingHandoffs} handoff${waitingHandoffs === 1 ? '' : 's'} waiting`
   } else {
-    linkText = `Signed in as ${aura.auth.email ?? 'your account'} · pair with one QR scan.`
-    linkAction = 'Link'
+    linkSummary = `Desktop link, signed in as ${aura.auth.email ?? 'your account'}`
   }
 
-  const readyLabel = aura.visionReady ? 'Ready locally' : loading ? 'Preparing' : 'On demand'
+  const readyLabel = aura.visionReady ? 'On-device' : loading ? 'Preparing' : 'On demand'
+  const readyA11y = `Local model ${aura.visionReady ? 'ready on-device' : loading ? 'preparing' : 'on demand'}`
+
+  const recent = useMemo(
+    () =>
+      aura.conversations.slice(0, 3).map((conversation) => {
+        const messages = (aura.data?.messages ?? []).filter(
+          (message) => message.conversationId === conversation.id
+        )
+        const result = [...messages].reverse().find((message) => message.role === 'assistant') ?? null
+        const image =
+          (aura.data?.attachments ?? []).find(
+            (attachment) =>
+              attachment.conversationId === conversation.id && Boolean(attachment.localUri)
+          ) ?? null
+        const running = aura.activeRun?.conversationId === conversation.id
+        return { conversation, result, image, running }
+      }),
+    [aura.conversations, aura.data?.messages, aura.data?.attachments, aura.activeRun]
+  )
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.canvas }}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top + spacing.md, paddingBottom: spacing.xxxl }
+        { paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xxl }
       ]}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.topRow}>
+      <View style={styles.header}>
         <View style={styles.brandRow}>
-          <BrandMark size={32} />
-          <AppText variant="subheading" accessibilityRole="header">
+          <BrandMark size={28} />
+          <AppText variant="brand" accessibilityRole="header">
             LocalPilot Vision
           </AppText>
         </View>
-        <View
-          style={styles.statusSeal}
-          accessibilityLabel={`Local model ${aura.visionReady ? 'ready' : loading ? 'preparing' : 'on demand'}`}
+        <View style={styles.statusPill} accessibilityLabel={readyA11y}>
+          <Icon name="lock-closed-outline" size={13} color={c.cobalt} />
+          <AppText variant="pill">{readyLabel}</AppText>
+        </View>
+      </View>
+
+      {loading ? (
+        <ProgressBar progress={aura.visionStatus?.progress} />
+      ) : null}
+
+      <AppText variant="title" accessibilityRole="header" style={styles.title}>
+        Photo scanner
+      </AppText>
+
+      <View style={styles.actions}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Scan photo"
+          onPress={() => onStartSession('camera')}
+          scaleTo={0.92}
+          style={styles.primaryButton}
         >
-          <View style={[styles.statusDot, { backgroundColor: aura.visionReady ? c.cobalt : loading ? c.orange : c.textFaint }]} />
-          <AppText variant="caption" tone="secondary">
-            {readyLabel}
+          <Icon name="scan-outline" size={22} color={c.onOrange} />
+          <AppText variant="button" style={{ color: c.onOrange }}>
+            Scan photo
           </AppText>
-        </View>
+        </PressableScale>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Import from library"
+          onPress={() => onStartSession('library')}
+          scaleTo={0.96}
+          style={styles.secondaryButton}
+        >
+          <Icon name="images-outline" size={20} color={c.text} />
+          <AppText variant="rowTitle">Import from library</AppText>
+        </PressableScale>
       </View>
 
-      <View style={styles.hero}>
-        <AppText variant="subheadStrong" tone="success" style={styles.tagline}>
-          See it. Know it. Keep it local.
-        </AppText>
-        <AppText variant="display" accessibilityRole="header">
-          What do you see?
-        </AppText>
-        <AppText variant="body" tone="secondary" style={styles.heroCopy}>
-          Point at anything, or scan your screen. Explained privately on this phone.
-        </AppText>
-      </View>
-
-      <Reveal delay={40}>
-        <View style={styles.instrument}>
-          <View style={styles.instrumentHead}>
-            <AppText variant="subheadStrong" style={{ color: c.onInk }}>
-              Viewfinder
-            </AppText>
-            <View style={styles.instrumentStatus}>
-              <View style={styles.instrumentLed} />
-              <AppText variant="footnote" style={{ color: c.onInkMuted }}>
-                Daylight optics
-              </AppText>
-            </View>
-          </View>
-
-          <View style={styles.glass} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <View style={[styles.corner, styles.cornerTL]} />
-            <View style={[styles.corner, styles.cornerTR]} />
-            <View style={[styles.corner, styles.cornerBL]} />
-            <View style={[styles.corner, styles.cornerBR]} />
-            <View style={styles.ringOuter} />
-            <View style={styles.ringMiddle} />
-            <View style={styles.ringDashed} />
-            <View style={styles.reticleH} />
-            <View style={styles.reticleV} />
-            <View style={styles.reticleSun}>
-              <View style={styles.reticleCrossH} />
-              <View style={styles.reticleCrossV} />
-            </View>
-            <AppText variant="mono" style={styles.glassNoteTop}>
-              Aperture open
-            </AppText>
-            <AppText variant="mono" style={styles.glassNoteBottom}>
-              Frame it. We explain it.
-            </AppText>
-          </View>
-
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="Take photo"
-            onPress={() => onStartSession('camera')}
-            scaleTo={0.92}
-            style={styles.shutterBar}
-          >
-            <View style={styles.shutterGlyph}>
-              <View style={styles.shutterGlyphInner} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <AppText variant="subheading" style={{ color: c.onOrange }}>
-                Take photo
-              </AppText>
-              <AppText variant="footnote" style={{ color: c.onOrange, opacity: 0.68 }}>
-                Tap the shutter, or pick an image below
-              </AppText>
-            </View>
-            <Icon name="camera-outline" size={22} color={c.onOrange} />
-          </PressableScale>
-        </View>
-      </Reveal>
-
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel="Choose from library"
-        onPress={() => onStartSession('library')}
-        scaleTo={0.97}
-        style={styles.libraryButton}
-      >
-        <View style={styles.libraryIcon}>
-          <Icon name="images-outline" size={19} color={c.ink} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <AppText variant="calloutStrong">Choose from library</AppText>
-          <AppText variant="footnote">Use a screenshot or photo already on this phone</AppText>
-        </View>
-        <Icon name="arrow-forward-outline" size={18} color={c.inkMuted} />
-      </PressableScale>
-
-      <View style={styles.rows}>
+      <View style={styles.card}>
         {Platform.OS === 'android' || orbSupported ? (
           <>
             <PressableScale
               accessibilityRole="button"
-              accessibilityLabel={`Screen orb${orbActive ? ', on' : ''}`}
+              accessibilityLabel={`Screen orb settings, ${orbActive ? 'on' : 'off'}${
+                orbOverlayPermission ? '' : ', display permission needed'
+              }`}
               onPress={onOpenScreenOrb}
               scaleTo={0.985}
-              style={[styles.row, orbActive ? styles.rowActive : null]}
+              style={styles.row}
             >
-              <View style={styles.orbGlyph}>
-                <BrandMark size={40} cutout={orbActive ? c.orangeWash : c.paperRaised} />
+              <View style={styles.rowIcon}>
+                <Icon name="scan-circle-outline" size={22} color={c.cobalt} />
               </View>
-              <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                <AppText variant="headline">Screen orb</AppText>
-                <AppText variant="footnote">
-                  {orbActive
-                    ? 'On · tap the floating lens over any app for a field-note answer.'
-                    : orbSupported
-                      ? 'One floating lens. Answers appear right over any app.'
-                      : 'Available in the latest Android app build.'}
-                </AppText>
-              </View>
-              <AppText variant="calloutStrong" style={{ color: orbActive ? c.cobalt : c.ink }}>
-                {orbActive ? 'On' : orbOverlayPermission ? 'Turn on' : 'Set up'}
+              <AppText variant="rowTitle" style={styles.rowLabel}>
+                Screen orb
               </AppText>
+              <View
+                style={[styles.toggle, orbActive ? styles.toggleOn : null]}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <View style={styles.toggleKnob} />
+              </View>
             </PressableScale>
             <View style={styles.hairline} />
           </>
@@ -199,32 +156,92 @@ export function AssistantScreen({
 
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel={`Desktop link. ${linkText}`}
+          accessibilityLabel={linkSummary}
           onPress={onOpenDevices}
           scaleTo={0.985}
           style={styles.row}
         >
           <View style={styles.rowIcon}>
-            <Icon name="desktop-outline" size={21} color={c.inkMuted} />
+            <Icon name="desktop-outline" size={22} color={c.cobalt} />
           </View>
-          <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-            <AppText variant="headline">Desktop link</AppText>
-            <AppText variant="footnote">{linkText}</AppText>
-          </View>
-          <AppText variant="calloutStrong" style={{ color: c.cobalt }}>
-            {linkAction}
+          <AppText variant="rowTitle" style={styles.rowLabel}>
+            Desktop link
           </AppText>
+          {waitingHandoffs > 0 ? (
+            <View style={styles.handoffPill}>
+              <AppText variant="badge" style={{ color: c.onOrange }}>
+                {waitingHandoffs > 9 ? '9+' : String(waitingHandoffs)}
+              </AppText>
+            </View>
+          ) : null}
+          <Icon name="chevron-forward" size={18} color={c.textFaint} />
         </PressableScale>
       </View>
 
-      <View style={styles.privacySeal}>
-        <View style={styles.privacyMark}>
-          <Icon name="lock-closed-outline" size={16} color={c.cobalt} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-          <AppText variant="subheadStrong">Kept on this phone</AppText>
-          <AppText variant="footnote">Photos, answers and screen frames stay on this device.</AppText>
-        </View>
+      <View style={styles.recent}>
+        <AppText variant="subheadStrong" style={styles.recentTitle}>
+          Recent scans
+        </AppText>
+        {recent.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Icon name="scan-outline" size={28} color={c.textFaint} />
+            <AppText variant="subhead" style={{ color: c.textFaint }}>
+              No scans yet
+            </AppText>
+          </View>
+        ) : (
+          <View style={styles.recentList}>
+            {recent.map((item, index) => {
+              const incomplete = !item.result
+              const preview = item.running
+                ? 'Reading this frame locally…'
+                : item.result?.content?.replace(/\s+/g, ' ') ?? 'Waiting for result'
+              const meta = item.running
+                ? `Reading · ${formatRelativeShort(item.conversation.updatedAt)}`
+                : incomplete
+                  ? `Incomplete · ${formatRelativeShort(item.conversation.updatedAt)}`
+                  : formatRelativeShort(item.conversation.updatedAt)
+              return (
+                <Reveal key={item.conversation.id} delay={Math.min(index, 3) * 30}>
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${item.conversation.title}`}
+                    onPress={() => onOpenSession(item.conversation.id)}
+                    scaleTo={0.98}
+                    style={styles.recentCard}
+                  >
+                    {item.image?.localUri ? (
+                      <Image
+                        source={{ uri: item.image.localUri }}
+                        style={styles.recentThumb}
+                        resizeMode="cover"
+                        accessibilityLabel={`Evidence photo for ${item.conversation.title}`}
+                      />
+                    ) : (
+                      <View style={[styles.recentThumb, styles.recentThumbFallback]}>
+                        <BrandMark size={28} />
+                      </View>
+                    )}
+                    <View style={styles.recentCopy}>
+                      <AppText variant="cardTitle" numberOfLines={1}>
+                        {item.conversation.title}
+                      </AppText>
+                      <AppText variant="bodySmall" numberOfLines={1}>
+                        {preview}
+                      </AppText>
+                      <AppText
+                        variant="meta"
+                        style={item.running || incomplete ? { color: c.orangeSoft } : undefined}
+                      >
+                        {meta}
+                      </AppText>
+                    </View>
+                  </PressableScale>
+                </Reveal>
+              )
+            })}
+          </View>
+        )}
       </View>
     </ScrollView>
   )
@@ -232,218 +249,159 @@ export function AssistantScreen({
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: spacing.xl,
-    gap: spacing.lg
+    flexGrow: 1,
+    paddingHorizontal: spacing.lg,
+    gap: 14
   },
-  topRow: {
+  header: {
+    height: 40,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md
+    gap: spacing.sm
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm
+    gap: 9,
+    minWidth: 0
   },
-  statusSeal: {
+  statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.sm,
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 11,
+    borderRadius: radii.full,
+    backgroundColor: c.surfaceRaised
+  },
+  title: {
+    marginTop: spacing.sm
+  },
+  actions: {
+    gap: 10
+  },
+  primaryButton: {
+    height: 56,
+    borderRadius: 14,
+    backgroundColor: c.orange,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10
+  },
+  secondaryButton: {
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.paperRaised,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10
+  },
+  card: {
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: c.rule,
+    backgroundColor: c.paperRaised,
+    overflow: 'hidden'
+  },
+  row: {
+    height: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: spacing.lg
+  },
+  rowIcon: {
+    width: 24,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  rowLabel: {
+    flex: 1,
+    minWidth: 0
+  },
+  hairline: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: c.rule,
+    marginLeft: 54
+  },
+  toggle: {
+    width: 42,
+    height: 24,
+    borderRadius: radii.full,
+    padding: 3,
+    backgroundColor: c.trackOff,
+    justifyContent: 'center',
+    alignItems: 'flex-start'
+  },
+  toggleOn: {
+    backgroundColor: c.orange,
+    alignItems: 'flex-end'
+  },
+  toggleKnob: {
+    width: 18,
+    height: 18,
+    borderRadius: radii.full,
+    backgroundColor: c.toggleThumb
+  },
+  handoffPill: {
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: radii.full,
+    backgroundColor: c.orange,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  recent: {
+    flexGrow: 1,
+    gap: 10,
+    marginTop: 6
+  },
+  recentTitle: {
+    fontFamily: fonts.bodySemiBold
+  },
+  emptyBox: {
+    flexGrow: 1,
+    minHeight: 220,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: c.ruleStrong,
+    borderRadius: radii.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10
+  },
+  recentList: {
+    gap: 10
+  },
+  recentCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 10,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: c.rule,
     backgroundColor: c.paperRaised
   },
-  statusDot: { width: 7, height: 7, borderRadius: radii.full },
-  hero: { gap: spacing.xs },
-  tagline: { marginBottom: spacing.xs },
-  heroCopy: { maxWidth: 330, marginTop: spacing.xs },
-  instrument: {
-    borderRadius: radii.xl,
-    backgroundColor: c.inkSurface,
-    borderWidth: 1.5,
-    borderColor: c.inkSurface,
-    padding: spacing.md
+  recentThumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 10,
+    backgroundColor: c.surfaceRaised
   },
-  instrumentHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xs,
-    paddingBottom: spacing.sm
-  },
-  instrumentStatus: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
-  instrumentLed: { width: 6, height: 6, borderRadius: radii.full, backgroundColor: c.cobalt },
-  glass: {
-    height: 254,
-    borderRadius: radii.lg,
-    backgroundColor: c.inkRaised,
-    borderWidth: 1,
-    borderColor: c.inkLine,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden'
-  },
-  corner: {
-    position: 'absolute',
-    width: 20,
-    height: 20,
-    borderColor: c.inkLineStrong
-  },
-  cornerTL: { top: spacing.md, left: spacing.md, borderTopWidth: 2, borderLeftWidth: 2, borderTopLeftRadius: 4 },
-  cornerTR: { top: spacing.md, right: spacing.md, borderTopWidth: 2, borderRightWidth: 2, borderTopRightRadius: 4 },
-  cornerBL: { bottom: spacing.md, left: spacing.md, borderBottomWidth: 2, borderLeftWidth: 2, borderBottomLeftRadius: 4 },
-  cornerBR: { bottom: spacing.md, right: spacing.md, borderBottomWidth: 2, borderRightWidth: 2, borderBottomRightRadius: 4 },
-  ringOuter: {
-    position: 'absolute',
-    width: 180,
-    height: 180,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: c.inkLineStrong
-  },
-  ringMiddle: {
-    position: 'absolute',
-    width: 128,
-    height: 128,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: c.inkLine
-  },
-  ringDashed: {
-    position: 'absolute',
-    width: 86,
-    height: 86,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: c.inkLineStrong
-  },
-  reticleH: {
-    position: 'absolute',
-    width: 218,
-    height: 1,
-    backgroundColor: c.inkLine
-  },
-  reticleV: {
-    position: 'absolute',
-    width: 1,
-    height: 218,
-    backgroundColor: c.inkLine
-  },
-  reticleSun: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.full,
-    backgroundColor: c.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 6,
-    borderColor: c.orangeHalo
-  },
-  reticleCrossH: { width: 18, height: 2, backgroundColor: c.onOrange, borderRadius: 1 },
-  reticleCrossV: { position: 'absolute', width: 2, height: 18, backgroundColor: c.onOrange, borderRadius: 1 },
-  glassNoteTop: { position: 'absolute', top: spacing.md + 2, left: spacing.xxxl + spacing.sm, color: c.onInkMuted },
-  glassNoteBottom: { position: 'absolute', bottom: spacing.md + 1, left: spacing.xxxl + spacing.sm, color: c.onInkMuted },
-  shutterBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 62,
-    marginTop: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.md,
-    backgroundColor: c.orange
-  },
-  shutterGlyph: {
-    width: 34,
-    height: 34,
-    borderRadius: radii.full,
-    borderWidth: 2,
-    borderColor: c.onOrange,
+  recentThumbFallback: {
     alignItems: 'center',
     justifyContent: 'center'
   },
-  shutterGlyphInner: {
-    width: 14,
-    height: 14,
-    borderRadius: radii.full,
-    backgroundColor: c.onOrange
-  },
-  libraryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: c.ruleStrong,
-    backgroundColor: c.paperRaised
-  },
-  libraryIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: radii.sm + 1,
-    backgroundColor: c.paperSunken,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  rows: {
-    borderTopWidth: 1,
-    borderColor: c.rule
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md + 2,
-    paddingHorizontal: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.rule
-  },
-  rowActive: {
-    backgroundColor: c.orangeWash,
-    borderLeftWidth: 3,
-    borderLeftColor: c.orange,
-    borderBottomColor: c.orange
-  },
-  orbGlyph: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  rowIcon: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  hairline: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: c.rule
-  },
-  privacySeal: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: c.ruleStrong,
-    backgroundColor: c.paperRaised
-  },
-  privacyMark: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.full,
-    backgroundColor: c.cobaltWash,
-    alignItems: 'center',
-    justifyContent: 'center'
+  recentCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3
   }
 })

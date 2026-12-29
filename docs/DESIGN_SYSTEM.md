@@ -2,7 +2,10 @@
 
 > **See it. Know it. Keep it local.**
 
-Daylights Optics is the single visual language for LocalPilot Vision on Android and desktop. It treats the product as a **private optical instrument**, not a chatbot: paper for thinking, ink for evidence, signal orange for capture, cobalt for understanding, and a lens that stays on your device.
+Daylights Optics is the single visual language for LocalPilot Vision on Android and desktop.
+
+> **Android companion update (29 Dec 2026):** the Android app now uses the dark **LocalPilot Vision Home** instrument palette (`#0A0B0D` canvas, `#141519` cards, `#24262C` borders, `#F5F5F0` ink, `#8C9BFF` blue icons, `#FF5A14` orange actions) via `apps/mobile/src/theme.ts` — see [MOBILE_COMPANION.md](MOBILE_COMPANION.md). The Daylights Optics system below continues to govern desktop and the studio desktop screens.
+ It treats the product as a **private optical instrument**, not a chatbot: paper for thinking, ink for evidence, signal orange for capture, cobalt for understanding, and a lens that stays on your device.
 
 | Board / asset | File |
 | --- | --- |

@@ -47,6 +47,33 @@ describe('mobile everyday-user chat and inference budget', () => {
     expect(hook).toContain('defaultQuestionForPreset(conversation.activePreset)')
   })
 
+  it('uses the dark Photo scanner, Chat, History and Settings layouts from the local project', () => {
+    const assistant = readFileSync(resolve(ROOT, 'screens/AssistantScreen.tsx'), 'utf8')
+    expect(assistant).toContain('Photo scanner')
+    expect(assistant).toContain('Scan photo')
+    expect(assistant).toContain('Import from library')
+    expect(assistant).toContain('Recent scans')
+    expect(assistant).toContain('Screen orb')
+    expect(assistant).toContain('Desktop link')
+    const history = readFileSync(resolve(ROOT, 'screens/HistoryScreen.tsx'), 'utf8')
+    expect(history).toContain('Today')
+    expect(history).toContain('Yesterday')
+    expect(history).toContain('Incomplete ·')
+    const settings = readFileSync(resolve(ROOT, 'screens/SettingsScreen.tsx'), 'utf8')
+    expect(settings).toContain('On-device AI')
+    expect(settings).toContain('Sync sessions')
+    expect(settings).toContain('Clear sessions and photos')
+    expect(settings).toContain('Check for updates')
+    const session = readFileSync(resolve(ROOT, 'screens/SessionScreen.tsx'), 'utf8')
+    expect(session).toContain('Ask about this photo')
+    expect(session).toContain('New capture')
+    const bubble = readFileSync(resolve(ROOT, 'components/MessageBubble.tsx'), 'utf8')
+    expect(bubble).toContain('· On-device')
+    expect(bubble).toContain('Copy')
+    expect(bubble).toContain('Share')
+    expect(bubble).toContain('Edit')
+  })
+
   it('keeps technical model jargon out of the capture-first mobile screens', () => {
     const files = [
       'screens/WelcomeScreen.tsx',

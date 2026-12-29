@@ -127,7 +127,7 @@ export function ScreenOrbSheet({
               style={styles.orbPreview}
               accessibilityLabel={active ? 'Screen orb is on' : 'Floating scan orb preview'}
             >
-              <BrandMark size={46} cutout={c.inkSurface} />
+              <BrandMark size={46} cutout={c.canvas} />
               <View style={[styles.orbPin, active ? { backgroundColor: c.orange } : null]} />
             </View>
           </View>
@@ -204,10 +204,10 @@ const styles = StyleSheet.create({
   stage: {
     height: 156,
     borderRadius: radii.lg,
-    backgroundColor: c.inkSurface,
+    backgroundColor: c.bubble,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: c.inkSurface
+    borderColor: c.rule
   },
   stageActive: {
     borderColor: c.orange
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: 124,
-    color: c.onInkMuted,
+    color: c.textMuted,
     width: 200
   },
   orbPreview: {
@@ -246,8 +246,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: c.inkRaised,
-    borderWidth: 1,
+    backgroundColor: c.canvas,
+    borderWidth: 1.5,
     borderColor: c.inkLineStrong
   },
   orbPin: {

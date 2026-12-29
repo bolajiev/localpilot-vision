@@ -5,7 +5,7 @@
         "icon": "./assets/icon.png",
         "version": "0.4.0",
         "orientation": "portrait",
-        "userInterfaceStyle": "light",
+        "userInterfaceStyle": "dark",
         "scheme": "aura",
         "newArchEnabled": true,
         "android": {

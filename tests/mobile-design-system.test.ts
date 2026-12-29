@@ -44,6 +44,19 @@ describe('mobile design system invariants', () => {
     expect(theme).toMatch(/tabLabel:/)
   })
 
+  it('uses the LocalPilot Vision Home dark instrument palette', () => {
+    const theme = readFileSync(themeFile, 'utf8')
+    expect(theme).toContain("paper: '#0A0B0D'")
+    expect(theme).toContain("paperRaised: '#141519'")
+    expect(theme).toContain("rule: '#24262C'")
+    expect(theme).toContain("ruleStrong: '#2B2E35'")
+    expect(theme).toContain("orange: '#FF5A14'")
+    expect(theme).toContain("cobalt: '#8C9BFF'")
+    expect(theme).toContain("text: '#F5F5F0'")
+    expect(theme).toContain("trackOff: '#3A3D45'")
+    expect(theme).toContain("orangeActive: '#FF7A40'")
+  })
+
   it('has no hardcoded hex colors outside the theme', () => {
     expect(occurrences(/#[0-9a-fA-F]{3,8}\b/)).toEqual([])
   })

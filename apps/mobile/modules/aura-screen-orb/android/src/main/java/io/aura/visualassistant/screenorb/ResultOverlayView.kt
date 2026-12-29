@@ -47,16 +47,18 @@ internal class ResultOverlayView(
   private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
   private val handler = Handler(Looper.getMainLooper())
 
-  // Daylights Optics: paper sheet, black ink, signal orange for capture and cobalt for understanding.
-  private val paper = Color.rgb(247, 247, 242)
-  private val ink = Color.rgb(12, 13, 15)
-  private val muted = Color.rgb(91, 94, 98)
-  private val faint = Color.rgb(123, 126, 126)
-  private val orange = Color.rgb(255, 77, 0)
-  private val cobalt = Color.rgb(36, 71, 245)
-  private val rule = Color.rgb(213, 214, 205)
-  private val orangeWash = Color.rgb(255, 232, 222)
-  private val danger = Color.rgb(197, 54, 10)
+  // LocalPilot Vision dark instrument: charcoal sheet, light ink, signal orange for actions and blue for local trust.
+  private val paper = Color.rgb(20, 21, 25)
+  private val ink = Color.rgb(245, 245, 240)
+  private val muted = Color.rgb(164, 167, 175)
+  private val faint = Color.rgb(138, 142, 151)
+  private val orange = Color.rgb(255, 90, 20)
+  private val cobalt = Color.rgb(140, 155, 255)
+  private val rule = Color.rgb(36, 38, 44)
+  private val ruleStrong = Color.rgb(43, 46, 53)
+  private val orangeWash = Color.rgb(42, 24, 16)
+  private val danger = Color.rgb(255, 138, 92)
+  private val onOrange = Color.rgb(10, 11, 13)
 
   private val statusRow: LinearLayout
   private val spinner: ProgressBar
@@ -86,6 +88,7 @@ internal class ResultOverlayView(
       orientation = LinearLayout.VERTICAL
       background = GradientDrawable().apply {
         setColor(paper)
+        setStroke(dp(1), ruleStrong)
         val top = dp(22).toFloat()
         cornerRadii = floatArrayOf(top, top, top, top, 0f, 0f, 0f, 0f)
       }
@@ -100,7 +103,7 @@ internal class ResultOverlayView(
 
     val handle = View(context).apply {
       background = GradientDrawable().apply {
-        setColor(rule)
+        setColor(ruleStrong)
         cornerRadius = dp(2).toFloat()
       }
     }
@@ -188,9 +191,9 @@ internal class ResultOverlayView(
     actionsRow.addView(copyAction, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
     openAction = makeAction("Open in LocalPilot").apply {
       visibility = View.GONE
-      setTextColor(paper)
+      setTextColor(onOrange)
       background = GradientDrawable().apply {
-        setColor(cobalt)
+        setColor(orange)
         cornerRadius = dp(9).toFloat()
       }
       setOnClickListener {
@@ -386,7 +389,7 @@ internal class ResultOverlayView(
   }
 
   private fun rippleBackground(): RippleDrawable =
-    RippleDrawable(ColorStateList.valueOf(Color.argb(30, 12, 13, 15)), null, null)
+    RippleDrawable(ColorStateList.valueOf(Color.argb(28, 245, 245, 240)), null, null)
 
   private fun dp(value: Int): Int = (value * density).toInt()
 }

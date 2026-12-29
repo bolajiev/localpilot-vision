@@ -94,7 +94,7 @@ internal class OrbOverlayView(
 
     // Paper halo keeps the ink lens readable over both bright and dark apps.
     strokePaint.strokeWidth = 1.25f * density
-    strokePaint.color = Color.argb(190, 247, 247, 242)
+    strokePaint.color = Color.argb(150, 245, 245, 240)
     canvas.drawCircle(cx, cy, radius + 3.2f * density, strokePaint)
 
     // Ink glass disc.
@@ -102,7 +102,7 @@ internal class OrbOverlayView(
       cx,
       cy - radius * 0.35f,
       radius * 1.5f,
-      intArrayOf(Color.rgb(34, 37, 44), Color.rgb(9, 10, 12)),
+      intArrayOf(Color.rgb(27, 30, 37), Color.rgb(10, 11, 13)),
       floatArrayOf(0f, 1f),
       Shader.TileMode.CLAMP
     )
@@ -110,21 +110,21 @@ internal class OrbOverlayView(
     fillPaint.shader = null
 
     strokePaint.strokeWidth = 1.4f * density
-    strokePaint.color = Color.rgb(247, 247, 242)
+    strokePaint.color = Color.rgb(245, 245, 240)
     canvas.drawCircle(cx, cy, radius, strokePaint)
 
     // Open aperture ring with a gap at the upper right for the orange sun.
     val ringRadius = radius * 0.63f
     arcRect.set(cx - ringRadius, cy - ringRadius, cx + ringRadius, cy + ringRadius)
     strokePaint.strokeWidth = 3.1f * density
-    strokePaint.color = Color.rgb(247, 247, 242)
+    strokePaint.color = Color.rgb(245, 245, 240)
     canvas.drawArc(arcRect, -8f, 286f, false, strokePaint)
 
     // Cobalt arc of understanding on the inside.
     val arcRadius = radius * 0.42f
     arcRect.set(cx - arcRadius, cy - arcRadius, cx + arcRadius, cy + arcRadius)
     strokePaint.strokeWidth = 2.5f * density
-    strokePaint.color = Color.rgb(125, 147, 255)
+    strokePaint.color = Color.rgb(140, 155, 255)
     canvas.drawArc(arcRect, 126f, 162f, false, strokePaint)
 
     // Signal-orange sun sits in the opening.
@@ -132,17 +132,17 @@ internal class OrbOverlayView(
     val sunDistance = ringRadius
     val sunX = cx + kotlin.math.cos(sunTheta).toFloat() * sunDistance
     val sunY = cy + kotlin.math.sin(sunTheta).toFloat() * sunDistance
-    fillPaint.color = Color.rgb(255, 77, 0)
+    fillPaint.color = Color.rgb(255, 90, 20)
     canvas.drawCircle(sunX, sunY, 5.2f * density, fillPaint)
     if (pressed) {
-      fillPaint.color = Color.argb(42, 255, 77, 0)
+      fillPaint.color = Color.argb(56, 255, 90, 20)
       canvas.drawCircle(sunX, sunY, 10f * density, fillPaint)
     }
 
     // Sighting ticks while scanning.
     if (scanning) {
       strokePaint.strokeWidth = 2f * density
-      strokePaint.color = Color.rgb(255, 77, 0)
+      strokePaint.color = Color.rgb(255, 90, 20)
       setLineDashEffect(strokePaint, floatArrayOf(4f * density, 6f * density))
       canvas.save()
       canvas.rotate(rotation, cx, cy)

@@ -1,71 +1,81 @@
 import type { TextStyle } from 'react-native'
 
 /**
- * LocalPilot Vision mobile — Daylights Optics.
+ * LocalPilot Vision mobile — dark instrument UI.
  *
- * One daylight instrument, not a dark chatbot: warm paper, black ink, signal
- * orange for capture and cobalt for understanding. Every colour, type face,
- * spacing step, radius and motion value in the phone app comes from here.
+ * Palette and type follow the LocalPilot Vision Home project: near-black
+ * canvas, charcoal cards, soft light ink, lavender-blue local accents and a
+ * single signal orange for capture and primary actions.
  */
 export const colors = {
-  // Daylight paper + ink
-  paper: '#F7F7F2',
-  paperRaised: '#FFFEFA',
-  paperSunken: '#ECEDE5',
-  ink: '#0C0D0F',
-  inkSoft: '#3D4045',
-  inkMuted: '#5B5E62',
-  inkFaint: '#7B7E7E',
-  rule: '#D5D6CD',
-  ruleStrong: '#A6A99F',
+  // Dark instrument surfaces
+  paper: '#0A0B0D',
+  paperRaised: '#141519',
+  paperSunken: '#101216',
+  ink: '#F5F5F0',
+  inkSoft: '#E4E5E1',
+  inkMuted: '#A4A7AF',
+  inkFaint: '#8A8E97',
+  rule: '#24262C',
+  ruleStrong: '#2B2E35',
   // Signal roles
-  orange: '#FF4D00',
-  orangePressed: '#E34400',
-  orangeWash: '#FFE8DE',
-  orangeHalo: 'rgba(255, 77, 0, 0.22)',
-  cobalt: '#2447F5',
-  cobaltPressed: '#1837D6',
-  cobaltWash: '#E4E8FF',
-  onOrange: '#0C0D0F',
-  onCobalt: '#F7F7F2',
-  // Ink stage (the viewfinder glass) and its text
-  inkSurface: '#0C0D0F',
-  inkRaised: '#17191D',
-  inkLine: 'rgba(247, 247, 242, 0.18)',
-  inkLineStrong: 'rgba(247, 247, 242, 0.42)',
-  onInk: '#F7F7F2',
-  onInkMuted: 'rgba(247, 247, 242, 0.66)',
-  onInkFaint: 'rgba(247, 247, 242, 0.44)',
+  orange: '#FF5A14',
+  orangePressed: '#E84A08',
+  orangeWash: '#2A1810',
+  orangeSoft: '#FF8A5C',
+  orangeActive: '#FF7A40',
+  orangeHalo: 'rgba(255, 90, 20, 0.22)',
+  cobalt: '#8C9BFF',
+  cobaltPressed: '#6C7CFF',
+  cobaltWash: '#1A2144',
+  onOrange: '#0A0B0D',
+  onCobalt: '#0A0B0D',
+  // Ink stage (overlays and callouts) and its text
+  inkSurface: '#101216',
+  inkRaised: '#1B1E25',
+  inkLine: 'rgba(245, 245, 240, 0.08)',
+  inkLineStrong: 'rgba(245, 245, 240, 0.18)',
+  onInk: '#F5F5F0',
+  onInkMuted: '#A4A7AF',
+  onInkFaint: '#8A8E97',
   // Semantic aliases used by shared primitives
-  canvas: '#F7F7F2',
-  surface: '#FFFEFA',
-  surfaceRaised: '#FFFFFF',
-  surfaceHover: '#ECEDE5',
-  surfacePressed: '#E3E4DB',
-  surfaceSunken: '#ECEDE5',
-  border: '#D5D6CD',
-  borderStrong: '#A6A99F',
-  borderSubtle: 'rgba(12, 13, 15, 0.12)',
-  borderAccent: 'rgba(12, 13, 15, 0.34)',
-  text: '#0C0D0F',
-  textMuted: '#5B5E62',
-  textFaint: '#7B7E7E',
-  accent: '#FF4D00',
-  accentHover: '#E34400',
-  accentMuted: '#FFE8DE',
-  onAccent: '#0C0D0F',
-  onAccentMuted: 'rgba(12, 13, 15, 0.64)',
-  local: '#2447F5',
-  localMuted: '#E4E8FF',
-  cloud: '#5B5E62',
-  danger: '#C5360A',
-  dangerMuted: '#FCE7DF',
-  warning: '#9A4200',
-  info: '#2447F5',
-  focus: '#2447F5',
-  overlay: 'rgba(12, 13, 15, 0.46)',
-  scrim: 'rgba(12, 13, 15, 0.34)',
-  modalScrim: 'rgba(12, 13, 15, 0.5)'
+  canvas: '#0A0B0D',
+  surface: '#141519',
+  surfaceRaised: '#15171B',
+  surfaceSubtle: '#1B1E25',
+  surfaceHover: '#1D2027',
+  surfacePressed: '#242832',
+  surfaceSunken: '#101216',
+  bubble: '#22242A',
+  trackOff: '#3A3D45',
+  toggleThumb: '#F5F5F0',
+  pillText: '#C9CCD3',
+  answerText: '#E4E5E1',
+  border: '#24262C',
+  borderStrong: '#2B2E35',
+  borderSubtle: 'rgba(245, 245, 240, 0.08)',
+  borderAccent: 'rgba(245, 245, 240, 0.24)',
+  text: '#F5F5F0',
+  textBody: '#E4E5E1',
+  textMuted: '#A4A7AF',
+  textDim: '#9A9EA7',
+  textFaint: '#8A8E97',
+  accent: '#FF5A14',
+  accentHover: '#FF6B2E',
+  accentMuted: '#2A1810',
+  onAccent: '#0A0B0D',
+  onAccentMuted: 'rgba(10, 11, 13, 0.64)',
+  local: '#8C9BFF',
+  localMuted: '#1A2144',
+  cloud: '#9A9EA7',
+  danger: '#FF8A5C',
+  dangerMuted: '#2A1D17',
+  warning: '#FFB489',
+  info: '#8C9BFF',
+  focus: '#8C9BFF',
+  overlay: 'rgba(10, 11, 13, 0.6)',
+  scrim: 'rgba(10, 11, 13, 0.45)',
+  modalScrim: 'rgba(10, 11, 13, 0.72)'
 } as const
 
 /** Static faces bundled in assets/fonts (Android-safe, no synthetic weights). */
@@ -104,7 +114,7 @@ export const radii = {
 } as const
 
 export const layout = {
-  screen: spacing.xl,
+  screen: spacing.lg,
   gutter: spacing.lg,
   rowMinHeight: 52,
   controlMinHeight: 48,
@@ -116,29 +126,29 @@ export const layout = {
 export const textStyles = {
   display: {
     fontFamily: fonts.displayBold,
-    fontSize: 38,
-    lineHeight: 41,
-    letterSpacing: -1.3,
+    fontSize: 34,
+    lineHeight: 39,
+    letterSpacing: -1,
     color: colors.text
   },
   title: {
     fontFamily: fonts.displayBold,
-    fontSize: 30,
+    fontSize: 28,
     lineHeight: 34,
-    letterSpacing: -0.9,
+    letterSpacing: -0.6,
     color: colors.text
   },
   heading: {
-    fontFamily: fonts.display,
+    fontFamily: fonts.displayBold,
     fontSize: 22,
-    lineHeight: 27,
-    letterSpacing: -0.35,
+    lineHeight: 28,
+    letterSpacing: -0.3,
     color: colors.text
   },
   subheading: {
-    fontFamily: fonts.display,
-    fontSize: 18,
-    lineHeight: 23,
+    fontFamily: fonts.displayBold,
+    fontSize: 17,
+    lineHeight: 22,
     letterSpacing: -0.2,
     color: colors.text
   },
@@ -161,11 +171,10 @@ export const textStyles = {
     color: colors.text
   },
   answer: {
-    fontFamily: fonts.displayMedium,
-    fontSize: 21,
-    lineHeight: 29,
-    letterSpacing: -0.25,
-    color: colors.text
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 23,
+    color: colors.answerText
   },
   callout: {
     fontFamily: fonts.body,
@@ -208,36 +217,101 @@ export const textStyles = {
     fontFamily: fonts.bodyBold,
     fontSize: 10,
     lineHeight: 13,
-    letterSpacing: 0.5
+    letterSpacing: 0.5,
+    color: colors.text
   },
   button: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: 15,
-    lineHeight: 20
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+    lineHeight: 20,
+    color: colors.text
   },
   buttonSmall: {
     fontFamily: fonts.bodySemiBold,
     fontSize: 13,
-    lineHeight: 17
+    lineHeight: 17,
+    color: colors.text
   },
   mono: {
     fontFamily: fonts.mono,
     fontSize: 12,
-    lineHeight: 17
+    lineHeight: 17,
+    color: colors.text
   },
   tabLabel: {
     fontFamily: fonts.bodySemiBold,
     fontSize: 11,
     lineHeight: 14,
-    color: colors.textFaint
+    color: colors.textMuted
+  },
+  brand: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 16,
+    lineHeight: 20,
+    color: colors.text
+  },
+  pill: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.pillText
+  },
+  chatTitle: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 17,
+    lineHeight: 22,
+    color: colors.text
+  },
+  cardTitle: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.text
+  },
+  rowTitle: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.text
+  },
+  bodySmall: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textMuted
+  },
+  meta: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 11,
+    lineHeight: 15,
+    color: colors.textDim
+  },
+  statValue: {
+    fontFamily: fonts.displayBold,
+    fontSize: 22,
+    lineHeight: 28,
+    color: colors.text
+  },
+  action: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textMuted
+  },
+  answerLarge: {
+    fontFamily: fonts.displayMedium,
+    fontSize: 20,
+    lineHeight: 28,
+    letterSpacing: -0.2,
+    color: colors.text
   }
 } as const satisfies Record<string, TextStyle>
 
 export type TextVariant = keyof typeof textStyles
 
 export const elevation = {
-  floating: '0 10px 28px rgba(12, 13, 15, 0.14)',
-  sheet: '0 -12px 34px rgba(12, 13, 15, 0.18)'
+  floating: '0 10px 28px rgba(0, 0, 0, 0.45)',
+  sheet: '0 -12px 34px rgba(0, 0, 0, 0.5)'
 } as const
 
 export const motion = {

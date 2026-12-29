@@ -2,10 +2,8 @@ import { useState } from 'react'
 import { Image, Pressable, Share, StyleSheet, TextInput, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import type { Attachment, Message } from '@aura/schemas'
-import { colors, radii, spacing, textStyles } from '../theme'
-import { formatClock } from '../lib/format'
+import { colors, fonts, radii, spacing, textStyles } from '../theme'
 import { Icon, type IconName } from './icon'
-import { BrandMark } from './BrandMark'
 import { AppButton, AppText, IconButton } from './ui'
 
 const c = colors
@@ -27,10 +25,8 @@ function QuietAction({
       onPress={onPress}
       style={({ pressed }) => [styles.quietAction, pressed && { opacity: 0.55 }]}
     >
-      <Icon name={icon} size={16} color={c.cobalt} />
-      <AppText variant="calloutStrong" style={{ color: c.cobalt }}>
-        {label}
-      </AppText>
+      <Icon name={icon} size={17} color={c.textMuted} />
+      <AppText variant="action">{label}</AppText>
     </Pressable>
   )
 }
@@ -112,110 +108,99 @@ export function MessageBubble({
     return (
       <View style={styles.instruction}>
         {attachmentBlock}
-        <View style={styles.questionHead}>
-          <AppText variant="caption" style={{ color: c.cobalt }}>
-            You asked
-          </AppText>
-          <AppText variant="footnote">{formatClock(message.createdAt)}</AppText>
-        </View>
-        <AppText variant="subheading" selectable style={styles.question}>
-          {message.content}
-        </AppText>
+        {message.content.trim().length > 0 ? (
+          <View style={styles.bubbleWrap}>
+            <View style={styles.bubble}>
+              <AppText variant="body" selectable style={{ color: c.text }}>
+                {message.content}
+              </AppText>
+            </View>
+          </View>
+        ) : null}
       </View>
     )
   }
 
   return (
     <View style={styles.result}>
-      <View style={styles.resultHead}>
-        <BrandMark size={26} />
-        <AppText variant="calloutStrong">LocalPilot Vision</AppText>
-        <View style={styles.localSeal}>
-          <Icon name="lock-closed-outline" size={11} color={c.cobalt} />
-          <AppText variant="badge" style={{ color: c.cobalt }}>
-            Kept local
-          </AppText>
-        </View>
-        <AppText variant="footnote" style={styles.resultTime}>
-          {formatClock(message.createdAt)}
+      <View style={styles.authorRow}>
+        <View style={styles.dot} />
+        <AppText variant="meta" style={styles.authorName}>
+          LocalPilot Vision
+        </AppText>
+        <AppText variant="meta" style={{ color: c.textDim }}>
+          · On-device
         </AppText>
       </View>
 
-      <View style={styles.answerSheet}>
-        {editing ? (
-          <View style={{ gap: spacing.sm }}>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              multiline
-              autoFocus
-              style={styles.editInput}
-              selectionColor={c.cobalt}
-              placeholderTextColor={c.textFaint}
-              accessibilityLabel="Edit result"
+      {editing ? (
+        <View style={{ gap: spacing.sm }}>
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            multiline
+            autoFocus
+            style={styles.editInput}
+            selectionColor={c.cobalt}
+            placeholderTextColor={c.textFaint}
+            accessibilityLabel="Edit result"
+          />
+          <AppText variant="footnote">Saved on this phone. The original result is kept.</AppText>
+          <View style={styles.editActions}>
+            <AppButton
+              label="Cancel"
+              variant="ghost"
+              size="sm"
+              onPress={() => {
+                setDraft(message.content)
+                setEditing(false)
+              }}
             />
-            <AppText variant="footnote">Saved on this phone. The original result is kept.</AppText>
-            <View style={styles.editActions}>
-              <AppButton
-                label="Cancel"
-                variant="ghost"
-                size="sm"
-                onPress={() => {
-                  setDraft(message.content)
-                  setEditing(false)
-                }}
-              />
-              <AppButton label="Save" variant="answer" size="sm" onPress={saveEdit} disabled={!draft.trim()} />
-            </View>
+            <AppButton label="Save" variant="answer" size="sm" onPress={saveEdit} disabled={!draft.trim()} />
           </View>
-        ) : (
-          <AppText variant="answer" selectable>
-            {message.content}
-          </AppText>
-        )}
+        </View>
+      ) : (
+        <AppText variant="answer" selectable>
+          {message.content}
+        </AppText>
+      )}
 
-        {hasDistinctOriginal ? (
-          <View style={styles.originalWrap}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={showOriginal ? 'Hide original result' : 'Show original result'}
-              hitSlop={8}
-              onPress={() => setShowOriginal((value) => !value)}
-              style={({ pressed }) => [styles.originalToggle, pressed && { opacity: 0.6 }]}
-            >
-              <AppText variant="footnote" tone="secondary">
-                {showOriginal ? 'Hide original' : 'Show original'}
+      {hasDistinctOriginal ? (
+        <View style={styles.originalWrap}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={showOriginal ? 'Hide original result' : 'Show original result'}
+            hitSlop={8}
+            onPress={() => setShowOriginal((value) => !value)}
+            style={({ pressed }) => [styles.originalToggle, pressed && { opacity: 0.6 }]}
+          >
+            <AppText variant="footnote" tone="secondary">
+              {showOriginal ? 'Hide original' : 'Show original'}
+            </AppText>
+            <Icon
+              name={showOriginal ? 'chevron-up-outline' : 'chevron-down-outline'}
+              size={14}
+              color={c.textMuted}
+            />
+          </Pressable>
+          {showOriginal ? (
+            <View style={styles.originalBlock}>
+              <AppText variant="caption" tone="secondary">
+                Original
               </AppText>
-              <Icon
-                name={showOriginal ? 'chevron-up-outline' : 'chevron-down-outline'}
-                size={14}
-                color={c.textMuted}
-              />
-            </Pressable>
-            {showOriginal ? (
-              <View style={styles.originalBlock}>
-                <AppText variant="caption" tone="secondary">
-                  Original
-                </AppText>
-                <AppText variant="callout" selectable>
-                  {original}
-                </AppText>
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-      </View>
+              <AppText variant="callout" selectable>
+                {original}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {!editing ? (
-        <View style={styles.footer}>
-          <View style={styles.actionRow}>
-            <QuietAction icon="copy-outline" label="Copy" onPress={() => void copyText()} />
-            <QuietAction icon="share-outline" label="Share" onPress={() => void shareText()} />
-            <QuietAction icon="create-outline" label="Edit" onPress={startEdit} />
-          </View>
-          <AppText variant="footnote" tone="tertiary">
-            {wasEdited ? 'Edited · original kept' : 'Answered on this phone'}
-          </AppText>
+        <View style={styles.actionRow}>
+          <QuietAction icon="copy-outline" label="Copy" onPress={() => void copyText()} />
+          <QuietAction icon="share-outline" label="Share" onPress={() => void shareText()} />
+          <QuietAction icon="create-outline" label="Edit" onPress={startEdit} />
         </View>
       ) : null}
     </View>
@@ -241,33 +226,25 @@ export function AttachmentCard({
   if (hasLocal) {
     return (
       <View style={styles.attachmentImageWrap}>
-        <View style={styles.attachmentPrint}>
-          <Image
-            source={{ uri: attachment.localUri }}
-            style={styles.attachmentImage}
-            resizeMode="cover"
-            accessibilityLabel={`Evidence photo ${attachment.filename}`}
+        <Image
+          source={{ uri: attachment.localUri }}
+          style={styles.attachmentImage}
+          resizeMode="cover"
+          accessibilityLabel={`Evidence photo ${attachment.filename}`}
+        />
+        {signedIn && !attachment.sharedAcrossDevices ? (
+          <IconButton
+            icon="share-outline"
+            accessibilityLabel={`Share photo ${attachment.filename}`}
+            variant="surface"
+            size={34}
+            iconSize={16}
+            loading={sharing}
+            tint={c.text}
+            onPress={onShare}
+            style={styles.attachmentAction}
           />
-          <View style={styles.attachmentPin} />
-          {signedIn && !attachment.sharedAcrossDevices ? (
-            <IconButton
-              icon="share-outline"
-              accessibilityLabel={`Share photo ${attachment.filename}`}
-              variant="surface"
-              size={36}
-              iconSize={17}
-              loading={sharing}
-              tint={c.ink}
-              onPress={onShare}
-              style={styles.attachmentAction}
-            />
-          ) : null}
-        </View>
-        <View style={styles.attachmentCaption}>
-          <AppText variant="footnote" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>
-            Evidence · {attachment.filename}
-          </AppText>
-        </View>
+        ) : null}
       </View>
     )
   }
@@ -296,76 +273,43 @@ export function AttachmentCard({
 
 const styles = StyleSheet.create({
   instruction: {
-    gap: spacing.sm
-  },
-  questionHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginTop: spacing.xs
-  },
-  question: {
-    paddingLeft: spacing.md,
-    borderLeftWidth: 2,
-    borderLeftColor: c.orange,
-    lineHeight: 25
-  },
-  result: {
     gap: spacing.md
   },
-  resultHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+  bubbleWrap: {
+    alignItems: 'flex-end'
+  },
+  bubble: {
+    maxWidth: '86%',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    borderBottomRightRadius: 4,
+    backgroundColor: c.bubble
+  },
+  result: {
     gap: spacing.sm
   },
-  localSeal: {
+  authorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.xs + 2,
-    paddingVertical: 2,
-    borderRadius: radii.xs + 1,
-    borderWidth: 1,
-    borderColor: c.cobalt,
-    backgroundColor: c.cobaltWash
+    gap: 8
   },
-  resultTime: {
-    marginLeft: 'auto'
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: radii.full,
+    backgroundColor: c.orange
   },
-  answerSheet: {
-    gap: spacing.md,
-    paddingLeft: spacing.md,
-    borderLeftWidth: 2,
-    borderLeftColor: c.cobalt
-  },
-  footer: {
-    gap: spacing.sm,
-    paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.rule
-  },
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-    marginLeft: -spacing.xs
-  },
-  quietAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs
+  authorName: {
+    color: c.text,
+    fontFamily: fonts.bodyBold
   },
   editInput: {
     minHeight: 124,
     maxHeight: 260,
-    borderRadius: radii.sm + 2,
+    borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: c.ink,
+    borderColor: c.ruleStrong,
     backgroundColor: c.paperRaised,
     color: c.text,
     padding: spacing.md,
@@ -388,34 +332,33 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.md,
     gap: spacing.xs
   },
-  attachmentImageWrap: {
-    gap: spacing.xs
-  },
-  attachmentPrint: {
-    width: '100%',
-    padding: spacing.sm - 1,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: c.ruleStrong,
-    backgroundColor: c.paperRaised
-  },
-  attachmentImage: { width: '100%', height: 244, borderRadius: radii.xs + 2, backgroundColor: c.paperSunken },
-  attachmentPin: {
-    position: 'absolute',
-    top: spacing.xs + 1,
-    right: spacing.md,
-    width: 10,
-    height: 10,
-    borderRadius: radii.full,
-    backgroundColor: c.orange,
-    borderWidth: 2,
-    borderColor: c.paperRaised
-  },
-  attachmentAction: { position: 'absolute', right: spacing.sm + 2, bottom: spacing.sm + 2 },
-  attachmentCaption: {
+  actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.xs
+    gap: spacing.sm,
+    marginTop: spacing.xs
+  },
+  quietAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 44,
+    paddingRight: 12
+  },
+  attachmentImageWrap: {
+    position: 'relative'
+  },
+  attachmentImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: radii.lg,
+    backgroundColor: c.surfaceRaised
+  },
+  attachmentAction: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    backgroundColor: c.surfaceRaised
   },
   attachmentPlaceholder: {
     flexDirection: 'row',
@@ -424,7 +367,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     width: '100%',
     backgroundColor: c.paperRaised,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: c.ruleStrong

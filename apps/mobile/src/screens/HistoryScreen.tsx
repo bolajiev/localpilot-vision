@@ -3,13 +3,36 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
 import type { Attachment, Message } from '@aura/schemas'
 import { colors, radii, spacing } from '../theme'
-import { formatRelative } from '../lib/format'
+import { formatRelativeShort } from '../lib/format'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { BrandMark } from '../components/BrandMark'
-import { AppButton, AppText, ScreenHeader } from '../components/ui'
+import { AppButton, AppText } from '../components/ui'
 import { PressableScale, Reveal } from '../components/motion'
 
 const c = colors
+
+type DayGroup = 'Today' | 'Yesterday' | 'Earlier'
+const GROUP_ORDER: DayGroup[] = ['Today', 'Yesterday', 'Earlier']
+
+function dayGroup(iso: string): DayGroup {
+  const date = new Date(iso)
+  const now = new Date()
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const at = date.getTime()
+  if (Number.isNaN(at)) return 'Earlier'
+  if (at >= startToday) return 'Today'
+  if (at >= startToday - 24 * 60 * 60 * 1000) return 'Yesterday'
+  return 'Earlier'
+}
+
+interface HistoryItem {
+  id: string
+  title: string
+  updatedAt: string
+  result: Message | null
+  image: Attachment | null
+  running: boolean
+}
 
 export function HistoryScreen({
   aura,
@@ -22,115 +45,121 @@ export function HistoryScreen({
 }) {
   const insets = useSafeAreaInsets()
 
-  const summaries = useMemo(() => {
-    const map = new Map<string, { result: Message | null; image: Attachment | null }>()
-    for (const conversation of aura.conversations) {
-      const messages = (aura.data?.messages ?? []).filter(
-        (message) => message.conversationId === conversation.id
-      )
-      const result = [...messages].reverse().find((message) => message.role === 'assistant') ?? null
-      const image =
-        (aura.data?.attachments ?? []).find(
-          (attachment) => attachment.conversationId === conversation.id && Boolean(attachment.localUri)
-        ) ?? null
-      map.set(conversation.id, { result, image })
-    }
-    return map
-  }, [aura.conversations, aura.data?.attachments, aura.data?.messages])
+  const groups = useMemo(() => {
+    const items: HistoryItem[] = [...aura.conversations]
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+      .map((conversation) => {
+        const messages = (aura.data?.messages ?? []).filter(
+          (message) => message.conversationId === conversation.id
+        )
+        const result = [...messages].reverse().find((message) => message.role === 'assistant') ?? null
+        const image =
+          (aura.data?.attachments ?? []).find(
+            (attachment) =>
+              attachment.conversationId === conversation.id && Boolean(attachment.localUri)
+          ) ?? null
+        return {
+          id: conversation.id,
+          title: conversation.title,
+          updatedAt: conversation.updatedAt,
+          result,
+          image,
+          running: aura.activeRun?.conversationId === conversation.id
+        }
+      })
+    return GROUP_ORDER.map((label) => ({
+      label,
+      items: items.filter((item) => dayGroup(item.updatedAt) === label)
+    })).filter((group) => group.items.length > 0)
+  }, [
+    aura.conversations,
+    aura.data?.messages,
+    aura.data?.attachments,
+    aura.activeRun?.conversationId
+  ])
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.canvas }}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top + spacing.md, paddingBottom: spacing.xxxl }
+        { paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xxxl }
       ]}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.head}>
-        <ScreenHeader title="History" subtitle="Contact sheet of observations kept on this phone." />
-        {aura.conversations.length > 0 ? (
-          <View style={styles.countStamp}>
-            <AppText variant="mono" style={{ color: c.ink }}>
-              {String(aura.conversations.length).padStart(2, '0')} frames
+      <AppText variant="title" accessibilityRole="header">
+        History
+      </AppText>
+
+      {groups.length === 0 ? (
+        <View style={styles.emptyState}>
+          <View style={styles.emptyBox}>
+            <BrandMark size={44} />
+            <AppText variant="subheading">No scans yet</AppText>
+            <AppText variant="bodySmall" style={styles.emptyCopy}>
+              Take a photo or scan your screen. Every result lands here, kept on this phone.
             </AppText>
           </View>
-        ) : null}
-      </View>
-
-      {aura.conversations.length === 0 ? (
-        <View style={styles.emptyState}>
-          <View style={styles.emptyMark}>
-            <BrandMark size={78} />
-          </View>
-          <AppText variant="heading" style={{ textAlign: 'center' }}>
-            No observations yet
-          </AppText>
-          <AppText variant="callout" style={{ textAlign: 'center', maxWidth: 280 }}>
-            Take a photo or scan your screen. Every result becomes a frame on this contact sheet, kept
-            on this phone.
-          </AppText>
-          <AppButton
-            label="Open Assistant"
-            icon="aperture-outline"
-            variant="capture"
-            onPress={onOpenAssistant}
-            style={{ marginTop: spacing.md }}
-          />
+          <AppButton label="Scan photo" icon="scan-outline" variant="capture" onPress={onOpenAssistant} />
         </View>
       ) : (
-        <View style={styles.grid}>
-          {aura.conversations.map((conversation, index) => {
-            const summary = summaries.get(conversation.id)
-            const thumbnail = summary?.image?.localUri
-            const running = aura.activeRun?.conversationId === conversation.id
-            return (
-              <Reveal key={conversation.id} delay={Math.min(index, 5) * 36} style={styles.cell}>
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open result ${conversation.title}`}
-                  onPress={() => onOpenSession(conversation.id)}
-                  scaleTo={0.97}
-                >
-                  <View style={[styles.print, thumbnail ? styles.printWithImage : null]}>
-                    {thumbnail ? (
-                      <Image
-                        source={{ uri: thumbnail }}
-                        style={styles.image}
-                        resizeMode="cover"
-                        accessibilityLabel={`Evidence photo for ${conversation.title}`}
-                      />
-                    ) : (
-                      <BrandMark size={48} cutout={c.paperSunken} />
-                    )}
-                    <View style={styles.pin} />
-                    <View style={styles.indexStamp}>
-                      <AppText variant="mono" style={styles.indexText}>
-                        {String(index + 1).padStart(2, '0')}
-                      </AppText>
-                    </View>
-                  </View>
-                  <View style={styles.caption}>
-                    <AppText variant="subheading" numberOfLines={1}>
-                      {conversation.title}
-                    </AppText>
-                    <AppText variant="callout" numberOfLines={2} style={{ color: c.textMuted }}>
-                      {running
-                        ? 'Reading this frame locally…'
-                        : summary?.result?.content?.replace(/\s+/g, ' ') ?? 'Waiting for result'}
-                    </AppText>
-                    <View style={styles.metaRow}>
-                      <AppText variant="footnote">{formatRelative(conversation.updatedAt)}</AppText>
-                      <View style={[styles.metaDot, running ? { backgroundColor: c.orange } : null]} />
-                      <AppText variant="footnote" style={{ color: running ? c.orange : c.cobalt }}>
-                        {running ? 'Reading' : summary?.result ? 'Answer ready' : 'Incomplete'}
-                      </AppText>
-                    </View>
-                  </View>
-                </PressableScale>
-              </Reveal>
-            )
-          })}
+        <View style={styles.groups}>
+          {groups.map((group) => (
+            <View key={group.label} style={styles.group}>
+              <AppText variant="subheadStrong" style={styles.groupTitle}>
+                {group.label}
+              </AppText>
+              {group.items.map((item, index) => {
+                const incomplete = !item.result
+                const preview = item.running
+                  ? 'Reading this frame locally…'
+                  : item.result?.content?.replace(/\s+/g, ' ') ?? 'Waiting for result'
+                const meta = item.running
+                  ? `Reading · ${formatRelativeShort(item.updatedAt)}`
+                  : incomplete
+                    ? `Incomplete · ${formatRelativeShort(item.updatedAt)}`
+                    : formatRelativeShort(item.updatedAt)
+                return (
+                  <Reveal key={item.id} delay={Math.min(index, 5) * 32}>
+                    <PressableScale
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open result ${item.title}`}
+                      onPress={() => onOpenSession(item.id)}
+                      scaleTo={0.98}
+                      style={styles.card}
+                    >
+                      {item.image?.localUri ? (
+                        <Image
+                          source={{ uri: item.image.localUri }}
+                          style={styles.thumb}
+                          resizeMode="cover"
+                          accessibilityLabel={`Evidence photo for ${item.title}`}
+                        />
+                      ) : (
+                        <View style={[styles.thumb, styles.thumbFallback]}>
+                          <BrandMark size={30} />
+                        </View>
+                      )}
+                      <View style={styles.copy}>
+                        <AppText variant="cardTitle" numberOfLines={1}>
+                          {item.title}
+                        </AppText>
+                        <AppText variant="bodySmall" numberOfLines={1}>
+                          {preview}
+                        </AppText>
+                        <AppText
+                          variant="meta"
+                          style={item.running || incomplete ? { color: c.orangeSoft } : undefined}
+                        >
+                          {meta}
+                        </AppText>
+                      </View>
+                    </PressableScale>
+                  </Reveal>
+                )
+              })}
+            </View>
+          ))}
         </View>
       )}
     </ScrollView>
@@ -139,109 +168,64 @@ export function HistoryScreen({
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: spacing.xl,
-    gap: spacing.lg
+    flexGrow: 1,
+    paddingHorizontal: spacing.lg,
+    gap: 14
   },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md
+  groups: {
+    gap: 10
   },
-  countStamp: {
+  group: {
+    gap: 10
+  },
+  groupTitle: {
     marginTop: spacing.xs,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: c.ruleStrong,
-    backgroundColor: c.paperRaised
+    color: c.textMuted
   },
-  emptyState: {
+  card: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: spacing.xxxl,
-    paddingBottom: spacing.xl,
-    gap: spacing.sm
-  },
-  emptyMark: {
-    width: 118,
-    height: 118,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.paperRaised,
+    gap: 14,
+    padding: 10,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: c.rule,
-    marginBottom: spacing.sm
+    backgroundColor: c.paperRaised
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: spacing.xl + spacing.xs
+  thumb: {
+    width: 72,
+    height: 72,
+    borderRadius: 10,
+    backgroundColor: c.surfaceRaised,
+    flexShrink: 0
   },
-  cell: {
-    width: '48%'
+  thumbFallback: {
+    alignItems: 'center',
+    justifyContent: 'center'
   },
-  print: {
-    width: '100%',
-    aspectRatio: 4 / 3,
-    borderRadius: radii.sm + 1,
+  copy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4
+  },
+  emptyState: {
+    flexGrow: 1,
+    gap: spacing.lg
+  },
+  emptyBox: {
+    flexGrow: 1,
+    minHeight: 260,
+    borderRadius: radii.lg,
     borderWidth: 1,
+    borderStyle: 'dashed',
     borderColor: c.ruleStrong,
-    backgroundColor: c.paperSunken,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden'
+    gap: 10,
+    padding: spacing.xl
   },
-  printWithImage: {
-    backgroundColor: c.inkSurface,
-    padding: 0
-  },
-  image: {
-    width: '100%',
-    height: '100%'
-  },
-  pin: {
-    position: 'absolute',
-    top: spacing.sm,
-    right: spacing.sm,
-    width: 8,
-    height: 8,
-    borderRadius: radii.full,
-    backgroundColor: c.orange,
-    borderWidth: 1.5,
-    borderColor: c.paperRaised
-  },
-  indexStamp: {
-    position: 'absolute',
-    left: spacing.xs,
-    bottom: spacing.xs,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 1,
-    borderRadius: radii.xs,
-    backgroundColor: c.paperRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.rule
-  },
-  indexText: {
-    color: c.inkMuted
-  },
-  caption: {
-    paddingTop: spacing.sm,
-    gap: spacing.xxs
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-    marginTop: spacing.xxs
-  },
-  metaDot: {
-    width: 3,
-    height: 3,
-    borderRadius: radii.full,
-    backgroundColor: c.ruleStrong
+  emptyCopy: {
+    textAlign: 'center',
+    maxWidth: 280
   }
 })

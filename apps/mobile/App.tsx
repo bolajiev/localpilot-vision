@@ -114,6 +114,7 @@ function TabsHome({
             orbSupported={orb.supported}
             orbOverlayPermission={orb.overlayPermission}
             onOpenScreenOrb={onOpenScreenOrb}
+            onOpenSession={(id) => onOpenSession(id, 'assistant')}
           />
         ) : tab === 'history' ? (
           <HistoryScreen
@@ -319,7 +320,7 @@ function AppContent() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <ScreenTransition screenKey={screenKey}>{screen}</ScreenTransition>
       <ScreenOrbSheet visible={orbSheetOpen} orb={orb} onClose={() => setOrbSheetOpen(false)} />
       <ToastStack toasts={aura.toasts} onDismiss={aura.dismissToast} />
@@ -341,7 +342,7 @@ export default function App() {
   if (!fontsLoaded && !fontError) {
     return (
       <View style={styles.fontBoot}>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
       </View>
     )
   }

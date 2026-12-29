@@ -3,17 +3,19 @@ import {
   ActivityIndicator,
   Image,
   Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
-  TextInput,
   StyleSheet,
+  TextInput,
   View,
   type ScrollViewInstance
 } from 'react-native'
 import { useSafeAreaInsets } from '../components/safe-area'
 import { isAuraError } from '@aura/core'
 import type { Attachment, Message } from '@aura/schemas'
-import { colors, radii, spacing, textStyles } from '../theme'
+import { colors, fonts, radii, spacing, textStyles } from '../theme'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { Icon } from '../components/icon'
 import { BrandMark } from '../components/BrandMark'
@@ -22,7 +24,6 @@ import {
   AppText,
   BottomSheet,
   ConfirmSheet,
-  Field,
   Group,
   IconButton,
   ProgressBar,
@@ -71,7 +72,6 @@ export function SessionScreen({
   const conversation = aura.data?.conversations.find((item) => item.id === conversationId && !item.deletedAt)
   const [sending, setSending] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [followUpOpen, setFollowUpOpen] = useState(false)
   const [handoffOpen, setHandoffOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteBusy, setDeleteBusy] = useState(false)
@@ -120,6 +120,8 @@ export function SessionScreen({
     !sending &&
     hasImageSource &&
     (draft.question.trim().length > 0 || draft.images.length > 0)
+  const isNewCapture = messages.length === 0
+  const canSend = isNewCapture ? canAnalyze : canFollowUp
 
   const runStartedAt = runHere?.startedAt ?? null
   const runRequestId = runHere?.requestId ?? null
@@ -153,26 +155,12 @@ export function SessionScreen({
     previousMessageCountRef.current = messages.length
   }, [messages.length, runHere, scrollToEnd])
 
-  const handleAnalyze = async () => {
-    if (!canAnalyze || sending) return
+  const handleComposerSend = async () => {
+    if (!canSend || sending) return
     setSending(true)
     try {
       const sent = await aura.sendMessage(conversationId)
       if (sent) Keyboard.dismiss()
-    } finally {
-      setSending(false)
-    }
-  }
-
-  const handleFollowUpSend = async () => {
-    if (!canFollowUp || sending) return
-    setSending(true)
-    try {
-      const sent = await aura.sendMessage(conversationId)
-      if (sent) {
-        setFollowUpOpen(false)
-        Keyboard.dismiss()
-      }
     } finally {
       setSending(false)
     }
@@ -244,7 +232,12 @@ export function SessionScreen({
 
   if (!conversation) {
     return (
-      <View style={[styles.missing, { paddingTop: insets.top + spacing.xxxl, paddingBottom: insets.bottom + spacing.xxl }]}>
+      <View
+        style={[
+          styles.missing,
+          { paddingTop: insets.top + spacing.xxxl, paddingBottom: insets.bottom + spacing.xxl }
+        ]}
+      >
         <View style={styles.stateMark}>
           <Icon name="file-tray-outline" size={24} color={c.textMuted} />
         </View>
@@ -270,30 +263,29 @@ export function SessionScreen({
   const modelLoading = aura.visionStatus?.phase === 'loading' || aura.visionStatus?.phase === 'checking'
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <View style={[styles.header, { paddingTop: insets.top + spacing.xs }]}>
         <IconButton
           icon="chevron-back"
           accessibilityLabel="Back"
           onPress={onBack}
           tint={c.text}
-          iconSize={25}
-          style={{ marginLeft: -spacing.sm }}
+          iconSize={24}
+          style={{ marginLeft: -spacing.xs }}
         />
-        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-          <AppText variant="caption" style={styles.headerKicker}>
-            Observation sheet
-          </AppText>
-          <AppText variant="subheading" numberOfLines={1} accessibilityRole="header">
-            {title}
-          </AppText>
-        </View>
+        <AppText variant="chatTitle" numberOfLines={1} accessibilityRole="header" style={styles.headerTitle}>
+          {title}
+        </AppText>
         <IconButton
           icon="ellipsis-horizontal"
           accessibilityLabel="Session options"
           onPress={() => setMenuOpen(true)}
           tint={c.text}
           iconSize={22}
+          style={{ marginRight: -spacing.xs }}
         />
       </View>
 
@@ -313,84 +305,37 @@ export function SessionScreen({
 
         {messages.length === 0 && !runHere ? (
           draft.images.length > 0 ? (
-            <Reveal key={draft.images[0]?.id ?? 'intake'} style={styles.intake}>
-              <View style={styles.evidenceBlock}>
-                {draft.images.map((image) => (
-                  <View key={image.id} style={styles.previewFrame}>
-                    <Image
-                      source={{ uri: image.uri }}
-                      style={styles.previewImage}
-                      resizeMode="cover"
-                      accessibilityLabel={`Evidence photo ${image.name}`}
-                    />
-                    <View style={styles.previewPin} />
-                    <IconButton
-                      icon="close"
-                      accessibilityLabel={`Remove ${image.name}`}
-                      variant="surface"
-                      size={34}
-                      iconSize={16}
-                      tint={c.ink}
-                      onPress={() => aura.removePendingImage(conversationId, image.id)}
-                      style={styles.previewRemove}
-                    />
-                  </View>
-                ))}
-                <View style={styles.evidenceCaption}>
-                  <Icon name="image-outline" size={14} color={c.orange} />
-                  <AppText variant="footnote">
-                    Evidence frame · {draft.images.length} photo{draft.images.length === 1 ? '' : 's'}
-                  </AppText>
-                </View>
-              </View>
-
-              <View style={styles.intakeForm}>
-                <View style={{ gap: spacing.xs }}>
-                  <AppText variant="subheading">Ask anything</AppText>
-                  <AppText variant="footnote">
-                    Optional — leave it empty for a plain explanation of the image.
-                  </AppText>
-                </View>
-                <TextInput
-                  value={draft.question}
-                  onChangeText={(text) => aura.setDraftQuestion(conversationId, text)}
-                  placeholder="e.g. What is this, or what should I check?"
-                  placeholderTextColor={c.textFaint}
-                  selectionColor={c.cobalt}
-                  multiline
-                  maxLength={4000}
-                  style={styles.questionInput}
-                  accessibilityLabel="Optional instruction"
-                />
-                <View style={{ gap: spacing.xs }}>
-                  <AppButton
-                    label="Analyze image"
-                    icon="arrow-forward-outline"
-                    variant="answer"
-                    onPress={() => void handleAnalyze()}
-                    loading={sending}
-                    disabled={!canAnalyze}
+            <Reveal key={draft.images[0]?.id ?? 'intake'} style={styles.previewList}>
+              {draft.images.map((image) => (
+                <View key={image.id} style={styles.previewFrame}>
+                  <Image
+                    source={{ uri: image.uri }}
+                    style={styles.previewImage}
+                    resizeMode="cover"
+                    accessibilityLabel={`Evidence photo ${image.name}`}
                   />
-                  <AppButton
-                    label="Add another image"
-                    icon="images-outline"
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => void aura.pickImages(conversationId)}
-                    disabled={sending || draft.images.length >= 4}
+                  <IconButton
+                    icon="close"
+                    accessibilityLabel={`Remove ${image.name}`}
+                    variant="surface"
+                    size={34}
+                    iconSize={16}
+                    tint={c.text}
+                    onPress={() => aura.removePendingImage(conversationId, image.id)}
+                    style={styles.previewRemove}
                   />
                 </View>
-              </View>
+              ))}
             </Reveal>
           ) : (
             <Reveal key="session-empty" style={styles.emptyState}>
               <View style={styles.emptyMark}>
                 <BrandMark size={78} />
               </View>
-              <AppText variant="display" style={{ textAlign: 'center' }}>
-                Add an image.
+              <AppText variant="title" style={{ textAlign: 'center' }}>
+                Add a photo.
               </AppText>
-              <AppText variant="body" tone="secondary" style={styles.emptyCopy}>
+              <AppText variant="callout" style={styles.emptyCopy}>
                 Take a photo or choose one. Add a question if you want, or leave it blank for a simple
                 answer.
               </AppText>
@@ -399,23 +344,13 @@ export function SessionScreen({
                 accessibilityLabel="Take photo"
                 disabled={Boolean(runHere)}
                 onPress={() => void aura.takePhoto(conversationId)}
-                scaleTo={0.93}
-                style={styles.emptyCapture}
+                scaleTo={0.92}
+                style={styles.emptyPrimary}
               >
-                <View style={styles.emptyShutterBar}>
-                  <View style={styles.emptyShutterGlyph}>
-                    <Icon name="camera-outline" size={20} color={c.onOrange} />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <AppText variant="subheading" style={{ color: c.onOrange }}>
-                      Take photo
-                    </AppText>
-                    <AppText variant="footnote" style={{ color: c.onOrange, opacity: 0.68 }}>
-                      Open the camera
-                    </AppText>
-                  </View>
-                  <Icon name="arrow-forward-outline" size={19} color={c.onOrange} />
-                </View>
+                <Icon name="scan-outline" size={21} color={c.onOrange} />
+                <AppText variant="button" style={{ color: c.onOrange }}>
+                  Take photo
+                </AppText>
               </PressableScale>
               <PressableScale
                 accessibilityRole="button"
@@ -423,10 +358,10 @@ export function SessionScreen({
                 disabled={Boolean(runHere)}
                 onPress={() => void aura.pickImages(conversationId)}
                 scaleTo={0.96}
-                style={styles.emptyLibrary}
+                style={styles.emptySecondary}
               >
-                <Icon name="images-outline" size={18} color={c.inkMuted} />
-                <AppText variant="calloutStrong">Choose from library</AppText>
+                <Icon name="images-outline" size={20} color={c.text} />
+                <AppText variant="rowTitle">Choose from library</AppText>
               </PressableScale>
             </Reveal>
           )
@@ -450,40 +385,40 @@ export function SessionScreen({
 
         {runHere ? (
           <Reveal key={`run-${runHere.requestId}`} style={styles.processing}>
-            <View style={styles.processingHead}>
-              <BrandMark size={26} />
-              <AppText variant="calloutStrong">LocalPilot Vision</AppText>
-              <AppText variant="caption" style={{ color: c.cobalt }}>
-                {waiting ? (modelLoading ? 'Getting ready' : 'Reading frame') : 'Writing locally'}
+            <View style={styles.authorRow}>
+              <View style={styles.dot} />
+              <AppText variant="meta" style={styles.authorName}>
+                LocalPilot Vision
+              </AppText>
+              <AppText variant="meta" style={{ color: c.textDim }}>
+                · {waiting ? (modelLoading ? 'Getting ready' : 'Reading frame') : 'Writing locally'}
               </AppText>
             </View>
-            <View style={styles.answerSheet}>
-              {waiting ? (
-                <View style={styles.waitingBox}>
-                  <View style={styles.processingStatus}>
-                    <ActivityIndicator size="small" color={c.orange} />
-                    <AppText variant="body" tone="secondary" style={{ flex: 1 }}>
-                      {modelLoading ? 'Getting ready…' : 'Understanding image…'}
-                    </AppText>
-                    <AppText variant="mono" tone="secondary">
-                      {formatElapsed(elapsedSeconds)}
-                    </AppText>
-                  </View>
-                  {modelLoading ? <ProgressBar progress={aura.visionStatus?.progress} /> : null}
+            {waiting ? (
+              <View style={styles.waitingBox}>
+                <View style={styles.processingStatus}>
+                  <ActivityIndicator size="small" color={c.orange} />
+                  <AppText variant="body" tone="secondary" style={{ flex: 1 }}>
+                    {modelLoading ? 'Getting ready…' : 'Understanding image…'}
+                  </AppText>
+                  <AppText variant="mono" tone="secondary">
+                    {formatElapsed(elapsedSeconds)}
+                  </AppText>
                 </View>
-              ) : (
-                <AppText variant="answer" selectable>
-                  {runHere.text}
-                </AppText>
-              )}
-            </View>
+                {modelLoading ? <ProgressBar progress={aura.visionStatus?.progress} /> : null}
+              </View>
+            ) : (
+              <AppText variant="answer" selectable>
+                {runHere.text}
+              </AppText>
+            )}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Stop"
               onPress={aura.cancelAnalysis}
               style={({ pressed }) => [styles.stopButton, pressed && { opacity: 0.6 }]}
             >
-              <Icon name="stop" size={14} color={c.ink} />
+              <Icon name="stop" size={14} color={c.text} />
               <AppText variant="calloutStrong">Stop</AppText>
             </Pressable>
           </Reveal>
@@ -495,7 +430,7 @@ export function SessionScreen({
               <View style={styles.errorHead}>
                 <Icon name="alert-circle-outline" size={19} color={c.danger} />
                 <View style={{ flex: 1, minWidth: 0, gap: spacing.xxs }}>
-                  <AppText variant="subheading">
+                  <AppText variant="rowTitle">
                     {errorHere.code === 'INFERENCE_CANCELLED' ? 'Stopped' : 'Could not finish'}
                   </AppText>
                   <AppText variant="callout">{errorHere.message}</AppText>
@@ -532,123 +467,81 @@ export function SessionScreen({
             </View>
           </Reveal>
         ) : null}
-
-        {messages.length > 0 && !runHere ? (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="Follow up on this image"
-            disabled={otherRun || sending}
-            onPress={() => setFollowUpOpen(true)}
-            scaleTo={0.97}
-            style={styles.followUp}
-          >
-            <View style={styles.followUpPlus}>
-              <Icon name="add-outline" size={17} color={c.onCobalt} />
-            </View>
-            <AppText variant="subheading">Follow up on this image</AppText>
-          </PressableScale>
-        ) : null}
       </ScrollView>
 
-      <BottomSheet
-        visible={followUpOpen}
-        onClose={() => {
-          if (!sending) setFollowUpOpen(false)
-        }}
-        title="Ask about this image"
-        subtitle="The latest image is reused, or attach a new one."
-        busy={sending}
-        footer={
-          <>
-            <AppButton
-              label="Cancel"
-              variant="secondary"
-              onPress={() => setFollowUpOpen(false)}
-              disabled={sending}
-              style={{ flex: 1 }}
-            />
-            <AppButton
-              label="Send"
-              icon="arrow-forward-outline"
-              variant="answer"
-              onPress={() => void handleFollowUpSend()}
-              loading={sending}
-              disabled={!canFollowUp}
-              style={{ flex: 1.2 }}
-            />
-          </>
-        }
-      >
-        <Field
-          label="Follow-up question"
-          hint="Ask about a detail, or ask for a clearer explanation."
-          value={draft.question}
-          onChangeText={(text) => aura.setDraftQuestion(conversationId, text)}
-          placeholder="e.g. Explain that warning in simple words."
-          placeholderTextColor={c.textFaint}
-          multiline
-          maxLength={4000}
-          editable={!sending}
-          style={styles.fieldInput}
-          accessibilityLabel="Follow-up question"
-        />
-
-        {draft.images.length > 0 ? (
-          <View style={{ gap: spacing.sm }}>
-            <AppText variant="footnote" tone="secondary">
-              New image attached
-            </AppText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pendingRow}>
-              {draft.images.map((image) => (
-                <View key={image.id} style={styles.pendingCard}>
-                  <Image
-                    source={{ uri: image.uri }}
-                    style={styles.pendingImage}
-                    resizeMode="cover"
-                    accessibilityLabel={`Attached photo ${image.name}`}
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove ${image.name}`}
-                    hitSlop={10}
-                    onPress={() => aura.removePendingImage(conversationId, image.id)}
-                    style={styles.pendingRemove}
-                  >
-                    <Icon name="close" size={14} color={c.onInk} />
-                  </Pressable>
-                </View>
-              ))}
-            </ScrollView>
-          </View>
+      <View style={[styles.composerDock, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        {draft.images.length > 0 && messages.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.pendingRow}
+          >
+            {draft.images.map((image) => (
+              <View key={image.id} style={styles.pendingCard}>
+                <Image
+                  source={{ uri: image.uri }}
+                  style={styles.pendingImage}
+                  resizeMode="cover"
+                  accessibilityLabel={`Attached photo ${image.name}`}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${image.name}`}
+                  hitSlop={10}
+                  onPress={() => aura.removePendingImage(conversationId, image.id)}
+                  style={styles.pendingRemove}
+                >
+                  <Icon name="close" size={12} color={c.text} />
+                </Pressable>
+              </View>
+            ))}
+          </ScrollView>
         ) : null}
-
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <AppButton
-            label="Add photo"
-            icon="images-outline"
-            variant="secondary"
-            size="sm"
-            onPress={() => void aura.pickImages(conversationId)}
-            disabled={sending || draft.images.length >= 4}
-            style={{ flex: 1 }}
-          />
-          <AppButton
-            label="Take photo"
-            icon="camera-outline"
-            variant="secondary"
-            size="sm"
-            onPress={() => void aura.takePhoto(conversationId)}
-            disabled={sending || draft.images.length >= 4}
-            style={{ flex: 1 }}
-          />
-        </View>
-
-        {!hasImageSource ? (
-          <AppText variant="footnote" tone="danger">
-            No image is available in this session yet — add a photo to continue.
+        {!hasImageSource && messages.length > 0 ? (
+          <AppText variant="footnote" tone="danger" style={styles.composerNote}>
+            No photo is available to ask about — add one with +.
           </AppText>
         ) : null}
-      </BottomSheet>
+        <View style={styles.composer}>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Add photos"
+            disabled={sending || draft.images.length >= 4}
+            onPress={() => void aura.pickImages(conversationId)}
+            scaleTo={0.92}
+            style={styles.composerPlus}
+          >
+            <Icon name="add" size={22} color={c.text} />
+          </PressableScale>
+          <TextInput
+            value={draft.question}
+            onChangeText={(text) => aura.setDraftQuestion(conversationId, text)}
+            placeholder="Ask about this photo"
+            placeholderTextColor={c.textMuted}
+            selectionColor={c.orange}
+            style={styles.composerInput}
+            editable={!sending && !runHere}
+            maxLength={4000}
+            returnKeyType="send"
+            onSubmitEditing={() => void handleComposerSend()}
+            accessibilityLabel="Ask about this photo"
+          />
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={isNewCapture ? 'Analyze image' : 'Send follow-up'}
+            disabled={!canSend || sending}
+            onPress={() => void handleComposerSend()}
+            scaleTo={0.92}
+            style={[styles.composerSend, (!canSend || sending) && styles.composerSendDisabled]}
+          >
+            {sending ? (
+              <ActivityIndicator size="small" color={c.onOrange} />
+            ) : (
+              <Icon name="arrow-up" size={20} color={c.onOrange} />
+            )}
+          </PressableScale>
+        </View>
+      </View>
 
       <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)} title="Session options">
         <Group>
@@ -776,7 +669,7 @@ export function SessionScreen({
           </>
         ) : null}
       </ConfirmSheet>
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 
@@ -789,66 +682,253 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm + 2,
-    backgroundColor: c.canvas,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.rule
+    paddingHorizontal: spacing.sm,
+    paddingBottom: spacing.xs,
+    backgroundColor: c.canvas
   },
-  headerKicker: { color: c.cobalt },
+  headerTitle: {
+    flex: 1,
+    minWidth: 0,
+    marginLeft: spacing.xs
+  },
   thread: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xxxl + spacing.lg,
-    gap: spacing.xxxl
+    flexGrow: 1,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+    gap: 14
+  },
+  noticeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm
+  },
+  previewList: {
+    gap: 10
+  },
+  previewFrame: {
+    position: 'relative'
+  },
+  previewImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: radii.lg,
+    backgroundColor: c.paperRaised
+  },
+  previewRemove: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    backgroundColor: c.surfaceRaised
   },
   emptyState: {
+    flexGrow: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md
+    gap: spacing.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xl
   },
   emptyMark: {
-    width: 118,
-    height: 118,
+    width: 104,
+    height: 104,
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: c.rule,
     backgroundColor: c.paperRaised,
-    marginBottom: spacing.sm
+    marginBottom: spacing.xs
   },
-  emptyCopy: { textAlign: 'center', maxWidth: 300 },
-  emptyCapture: { width: '100%', marginTop: spacing.lg },
-  emptyShutterBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 64,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.md,
-    borderWidth: 1.5,
-    borderColor: c.ink,
-    backgroundColor: c.orange
+  emptyCopy: {
+    textAlign: 'center',
+    maxWidth: 300
   },
-  emptyShutterGlyph: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.full,
-    borderWidth: 2,
-    borderColor: c.onOrange,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  emptyLibrary: {
+  emptyPrimary: {
+    width: '100%',
+    height: 56,
+    marginTop: spacing.sm,
+    borderRadius: 14,
+    backgroundColor: c.orange,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 10
+  },
+  emptySecondary: {
+    width: '100%',
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.paperRaised,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10
+  },
+  processing: {
+    gap: spacing.sm
+  },
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: radii.full,
+    backgroundColor: c.orange
+  },
+  authorName: {
+    color: c.text,
+    fontFamily: fonts.bodyBold
+  },
+  waitingBox: {
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: c.ruleStrong,
+    backgroundColor: c.paperRaised
+  },
+  processingStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm
+  },
+  stopButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.surfaceRaised
+  },
+  errorBlock: {
     gap: spacing.sm,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md
+    padding: spacing.md,
+    borderRadius: radii.md,
+    borderLeftWidth: 3,
+    borderLeftColor: c.orange,
+    backgroundColor: c.orangeWash
+  },
+  errorHead: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm
+  },
+  errorActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginLeft: spacing.xl + 3
+  },
+  quietAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.xs
+  },
+  composerDock: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    gap: spacing.xs,
+    backgroundColor: c.canvas
+  },
+  pendingRow: {
+    gap: spacing.sm,
+    paddingBottom: spacing.xs
+  },
+  pendingCard: {
+    width: 58,
+    height: 58,
+    borderRadius: radii.sm + 2,
+    borderWidth: 1,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.paperRaised,
+    overflow: 'hidden'
+  },
+  pendingImage: {
+    width: '100%',
+    height: '100%'
+  },
+  pendingRemove: {
+    position: 'absolute',
+    top: 3,
+    right: 3,
+    width: 22,
+    height: 22,
+    borderRadius: radii.full,
+    backgroundColor: c.surfacePressed,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  composerNote: {
+    paddingHorizontal: spacing.xs
+  },
+  composer: {
+    height: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: 5,
+    borderRadius: 27,
+    borderWidth: 1,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.paperRaised
+  },
+  composerPlus: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    backgroundColor: c.bubble,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  composerInput: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 0,
+    color: c.text,
+    fontSize: textStyles.body.fontSize,
+    lineHeight: textStyles.body.lineHeight,
+    fontFamily: fonts.body
+  },
+  composerSend: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    backgroundColor: c.orange,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  composerSendDisabled: {
+    opacity: 0.45
+  },
+  menuIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.surfaceRaised
+  },
+  missing: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xxl,
+    gap: spacing.md,
+    backgroundColor: c.canvas
   },
   stateMark: {
     width: 76,
@@ -861,184 +941,18 @@ const styles = StyleSheet.create({
     backgroundColor: c.paperRaised,
     marginBottom: spacing.xs
   },
-  intake: { gap: spacing.lg },
-  evidenceBlock: { gap: spacing.xs },
-  previewFrame: {
-    borderRadius: radii.md + 1,
-    borderWidth: 1,
-    borderColor: c.ruleStrong,
-    backgroundColor: c.paperRaised,
-    padding: spacing.sm - 1
-  },
-  previewImage: { width: '100%', height: 252, borderRadius: radii.xs + 2, backgroundColor: c.paperSunken },
-  previewPin: {
-    position: 'absolute',
-    top: spacing.sm + 4,
-    left: spacing.md + 2,
-    width: 10,
-    height: 10,
-    borderRadius: radii.full,
-    backgroundColor: c.orange,
-    borderWidth: 2,
-    borderColor: c.paperRaised
-  },
-  previewRemove: { position: 'absolute', top: spacing.sm + 3, right: spacing.sm + 3 },
-  evidenceCaption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 1,
-    paddingHorizontal: spacing.xs
-  },
-  intakeForm: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: c.ruleStrong,
-    backgroundColor: c.paperRaised
-  },
-  questionInput: {
-    minHeight: 96,
-    maxHeight: 190,
-    borderWidth: 1,
-    borderColor: c.ruleStrong,
-    borderRadius: radii.sm + 2,
-    backgroundColor: c.paper,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    color: c.ink,
-    textAlignVertical: 'top',
-    fontSize: textStyles.subheading.fontSize,
-    lineHeight: textStyles.subheading.lineHeight
-  },
-  fieldInput: {
-    minHeight: 96,
-    maxHeight: 190,
-    textAlignVertical: 'top',
-    fontSize: textStyles.body.fontSize,
-    lineHeight: textStyles.body.lineHeight
-  },
-  processing: { gap: spacing.md },
-  processingHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.sm
-  },
-  answerSheet: {
-    gap: spacing.sm,
-    paddingLeft: spacing.md,
-    borderLeftWidth: 2,
-    borderLeftColor: c.cobalt
-  },
-  waitingBox: {
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: c.ruleStrong,
-    backgroundColor: c.paperRaised
-  },
-  processingStatus: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  stopButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: spacing.xs + 2,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.sm + 1,
-    borderWidth: 1,
-    borderColor: c.ruleStrong,
-    backgroundColor: c.paperRaised
-  },
-  quietAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: spacing.xs,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs
-  },
-  errorBlock: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    paddingLeft: spacing.md + 2,
-    borderRadius: radii.md,
-    borderLeftWidth: 3,
-    borderLeftColor: c.orange,
-    backgroundColor: c.orangeWash
-  },
-  errorHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  errorActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginLeft: spacing.xl + 3 },
-  noticeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs },
-  followUp: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingLeft: spacing.sm,
-    paddingRight: spacing.lg,
-    borderRadius: radii.md,
-    borderWidth: 1.5,
-    borderColor: c.ink,
-    backgroundColor: c.paperRaised
-  },
-  followUpPlus: {
-    width: 30,
-    height: 30,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.cobalt
-  },
-  pendingRow: { gap: spacing.sm, paddingBottom: spacing.xs },
-  pendingCard: {
-    width: 74,
-    height: 74,
-    borderRadius: radii.sm + 2,
-    borderWidth: 1,
-    borderColor: c.ruleStrong,
-    backgroundColor: c.paperRaised,
-    padding: spacing.xs - 1,
-    overflow: 'hidden'
-  },
-  pendingImage: { width: '100%', height: '100%', borderRadius: radii.xs + 1 },
-  pendingRemove: {
-    position: 'absolute',
-    top: spacing.xs,
-    right: spacing.xs,
-    width: 24,
-    height: 24,
-    borderRadius: radii.full,
-    backgroundColor: c.ink,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  menuIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.sm + 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.paperSunken
-  },
-  missing: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xxl,
-    gap: spacing.md
-  },
   sharePreviewRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: c.paperSunken,
-    borderRadius: radii.sm + 2,
+    backgroundColor: c.surfaceRaised,
+    borderRadius: radii.md,
     padding: spacing.sm
   },
-  shareThumb: { width: 58, height: 58, borderRadius: radii.sm, backgroundColor: c.paperRaised }
+  shareThumb: {
+    width: 58,
+    height: 58,
+    borderRadius: radii.sm,
+    backgroundColor: c.paperRaised
+  }
 })
