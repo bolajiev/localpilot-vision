@@ -2,6 +2,8 @@
 
 A full editable canvas for the **LocalPilot Vision Android app and desktop app UI**. It is not a marketing site: the studio renders the app screens and desktop windows so you can rewrite copy, remove/restore components, preview the result and export a clean PNG + JSON handoff.
 
+> **Android app updated (29 Dec 2026):** the real Android app now implements this same dark design (commit `e429f46`) and it was published as a JS-only preview OTA for runtimes `0.1.0`–`0.4.0` (record: `evaluation/outputs/mobile-ota-dark-home.json`). The studio remains the editable canvas; desktop screens are unchanged.
+
 The **Android screens now follow your `LocalPilot Vision Home` project**: 360×760 dark instrument UI, `#0A0B0D` canvas, `#141519` cards, `#24262C` borders, `#F5F5F0` ink, `#8C9BFF` blue icons and `#FF5A14` orange actions. Desktop screens keep the Daylights paper workspace.
 
 **Live editor:** <https://localpilot-vision-studio.vercel.app>  
@@ -70,7 +72,7 @@ Android uses the dark instrument tokens above; desktop uses the Daylights tokens
 
 ## Honest limits
 
-- This is an **editable design canvas** of the app/desktop UI screens and windows. It mirrors the dark Android prototype from your `LocalPilot Vision Home` project, but it does not by itself change the live Android app source, rebuild the APK, publish OTA or rebuild the desktop app. Applying the design to the real app still needs source edits and verification.
+- This is an **editable design canvas** of the app/desktop UI screens and windows. It mirrors the dark Android prototype from your `LocalPilot Vision Home` project; the real Android app source separately implements the same dark design (commit `e429f46`) and was published as a JS-only preview OTA on 29 Dec 2026. This studio does not itself rebuild the APK, publish OTA or rebuild the desktop app.
 - The `hand.jpg` and `bottle.jpg` sample photos in Chat and History come directly from your uploaded project; the other desktop evidence images are the Daylights sample assets.
 - Android native orb/result-sheet colours and the new app icon are source-only until a future APK build; the Android preview OTA is JS-only. Desktop Daylights Optics is source-built here but not released publicly yet (`desktop-v0.1.1` remains the previous UI). The studio does not imply otherwise.
 - Text editing, component hide/restore and screen switching are supported. Adding brand-new components, drag-to-reorder, undo history, custom colours, interactive toggle state or multi-user collaboration are not in this version.

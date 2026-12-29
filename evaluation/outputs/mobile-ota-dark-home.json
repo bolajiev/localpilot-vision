@@ -1,0 +1,61 @@
+{
+  "publishedAt": "2026-12-29T19:27:57.990Z",
+  "branch": "preview",
+  "platform": "android",
+  "message": "LocalPilot Vision Home — dark Photo scanner, Chat, History, Settings",
+  "projectId": "0a872acd-9d05-4718-96ed-36bc68568912",
+  "owner": "lintonsui",
+  "sourceBaseCommit": "e429f46d16b87b860fcd87264f53adc68043eca7",
+  "bundle": "_expo/static/js/android/index-753ce7e68993bc09a83c722d27d5c302.hbc",
+  "launchAssetKey": "43481583deb4e43af549734f03389898",
+  "assetCount": 9,
+  "assetsNote": "8 bundled Bricolage Grotesque / Instrument Sans fonts + Ionicons; installed binaries unchanged",
+  "runtimes": [
+    {
+      "runtimeVersion": "0.1.0",
+      "updateGroupId": "6cb494e4-3290-4a96-ad24-a07c7d338103",
+      "androidUpdateId": "01a2c338-5eda-73bd-a662-35c0cdd33b13",
+      "manifestUrl": "https://u.expo.dev/update/01a2c338-5eda-73bd-a662-35c0cdd33b13",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-29T19:13:01.146Z"
+    },
+    {
+      "runtimeVersion": "0.2.0",
+      "updateGroupId": "e67b8b16-3f30-4fc4-9aa2-4418cf638633",
+      "androidUpdateId": "01a2c33d-0380-7d07-b8db-3612df7bfacc",
+      "manifestUrl": "https://u.expo.dev/update/01a2c33d-0380-7d07-b8db-3612df7bfacc",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-29T19:18:05.440Z"
+    },
+    {
+      "runtimeVersion": "0.3.0",
+      "updateGroupId": "b08855fa-eb89-4965-b5fc-9c11a080c86b",
+      "androidUpdateId": "01a2c342-3a75-7121-b031-dba28568d129",
+      "manifestUrl": "https://u.expo.dev/update/01a2c342-3a75-7121-b031-dba28568d129",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-29T19:23:47.189Z"
+    },
+    {
+      "runtimeVersion": "0.4.0",
+      "updateGroupId": "c8759e2c-5f58-416a-b316-d7923f7caf3f",
+      "androidUpdateId": "01a2c346-0e26-7f32-8100-31312c8d38c0",
+      "manifestUrl": "https://u.expo.dev/update/01a2c346-0e26-7f32-8100-31312c8d38c0",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-29T19:27:57.990Z"
+    }
+  ],
+  "manifestChecks": {
+    "previewChannelEndpoint": "https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912",
+    "http": 200,
+    "allRuntimeHeadersMatched": true,
+    "branchName": "preview",
+    "assetsPerManifest": 9,
+    "fontAssetsPerManifest": 9,
+    "appName": "LocalPilot Vision"
+  },
+  "limits": [
+    "JS-only OTA: the existing 0.4.0 APK retains its previous native orb/result-sheet overlay and app icon until a future native APK build (the Kotlin overlay source is recoloured to the dark palette but not in any APK).",
+    "No physical Android device was attached in this environment; on-device fetch/load/rendering remains for the user phone test.",
+    "Desktop app is untouched and its release stays deferred."
+  ]
+}

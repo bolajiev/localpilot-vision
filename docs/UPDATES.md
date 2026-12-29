@@ -4,6 +4,8 @@ This document explains how to build AURA with Expo, ship updates without a full
 rebuild, and avoid re-downloading VisionPsy2 model files on every update — for
 both the Android app and the desktop app.
 
+> **LocalPilot Vision Home dark instrument UI — Android preview OTA is live (29 Dec 2026):** approved by the user (“Ok start making changes in app use OTA as we agreed 👍”), a JS-only EAS Update was published to the `preview` branch for runtimes **0.1.0, 0.2.0, 0.3.0 and 0.4.0** from source commit `e429f46` (same bundle, 8 bundled fonts + Ionicons; IDs in the live-results section and `evaluation/outputs/mobile-ota-dark-home.json`). All four manifest lookups returned HTTP 200 with matching update IDs. Open the installed preview app → Settings → App updates → Check for updates, or relaunch. **No new APK was built**, so the existing `0.4.0` binary keeps its previous native orb/result-sheet overlay and app icon until a future native build (the Kotlin overlay source is recoloured to the dark palette); the app screens themselves use the new dark UI. Desktop is untouched and remains deferred.
+
 > **Daylights Optics — Android preview OTA is live (28 Dec 2026):** after explicit approval, a JS-only EAS Update was published to the `preview` branch for runtimes **0.1.0, 0.2.0, 0.3.0 and 0.4.0** (same bundle; 8 bundled fonts + Ionicons; IDs in the live-results section and `evaluation/outputs/mobile-ota-daylights.json`). All four manifest lookups returned HTTP 200 with matching `expo-update-id`. Open LocalPilot Vision on the installed preview APK (Settings → App updates → Check for updates, or relaunch) to test. **No new APK was built**, so the new app/adaptive icon and the Daylights native orb/result-sheet palette are still source-only until a future native build; existing `0.4.0` shows the new Daylights JS UI over its current native overlay. Physical-device load remains for your phone test. Desktop Daylights is intentionally deferred — public `desktop-v0.1.1` still carries the previous UI.
 
 ## TL;DR
@@ -286,6 +288,17 @@ Executed after these changes:
   and the `expo-updates` plugin).
 - `cd apps/mobile && npx expo export --platform android` — exit 0: Hermes
   bundle (~19 MB) plus `Ionicons.ttf` (390 KB) with `expo-updates` included.
+
+### Live EAS cloud results — LocalPilot Vision Home dark UI OTA (2026-12-29)
+
+Approved by the user (“Ok start making changes in app use OTA as we agreed 👍”); desktop was untouched and no APK was rebuilt. Published from source commit `e429f46` (`LocalPilot Vision Home — dark Photo scanner, Chat, History, Settings`), branch `preview`, platform Android via `scripts/publish-ota.mjs`:
+
+- runtime `0.1.0`: update `01a2c338-5eda-73bd-a662-35c0cdd33b13`, group `6cb494e4-3290-4a96-ad24-a07c7d338103`
+- runtime `0.2.0`: update `01a2c33d-0380-7d07-b8db-3612df7bfacc`, group `e67b8b16-3f30-4fc4-9aa2-4418cf638633`
+- runtime `0.3.0`: update `01a2c342-3a75-7121-b031-dba28568d129`, group `b08855fa-eb89-4965-b5fc-9c11a080c86b`
+- runtime `0.4.0`: update `01a2c346-0e26-7f32-8100-31312c8d38c0`, group `c8759e2c-5f58-416a-b316-d7923f7caf3f`
+
+All four ran the same 1,159-module bundle (`_expo/static/js/android/index-753ce7e68993bc09a83c722d27d5c302.hbc`, 18 MB; launch asset key `43481583deb4e43af549734f03389898`) with 9 font assets (Bricolage Grotesque 500–800, Instrument Sans 400–700, Ionicons). Manifest checks: direct update URLs `https://u.expo.dev/update/<id>` and the preview-channel endpoint `https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912` (with `expo-platform: android`, `expo-runtime-version`, `expo-channel-name: preview`) returned **HTTP 200** for all four runtimes with matching `expo-update-id` headers, `branchName: preview`, 9 font assets and app name `LocalPilot Vision`. Record: `evaluation/outputs/mobile-ota-dark-home.json`. On-device fetch/open remains for the user's phone test; the native overlay and app icon are not part of this JS OTA.
 
 ### Live EAS cloud results — Daylights Optics OTA (2026-12-28)
 

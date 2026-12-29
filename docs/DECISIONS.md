@@ -716,3 +716,58 @@ why, the trade-off, and the current verification status.
   remain source-only; existing `0.4.0` shows Daylights JS UI over its current
   native orb/sheet) and no new desktop release (PC follows later after approval;
   public `desktop-v0.1.1` stays on the previous UI).
+
+## D29 — LocalPilot Vision Home dark instrument UI for Android (preview OTA)
+
+- **Choice:** the user uploaded a `LocalPilot Vision Home-project.zip` with four
+  360×760 dark screens and asked for the app to be “more like this”, then
+  approved shipping it by OTA (“Ok start making changes in app use OTA as we
+  agreed 👍”). The Android companion UI was rebuilt to match: `#0A0B0D` canvas,
+  `#141519` cards, `#24262C` hairlines, `#2B2E35` strong rules, `#F5F5F0` ink,
+  `#A4A7AF` muted labels, `#9A9EA7` sub-labels, `#8C9BFF` blue icon accent,
+  `#FF5A14` orange actions, `#FF7A40` active tab, `#22242A` question bubble,
+  `#3A3D45` off toggle; Bricolage Grotesque 700 for screen titles/stat numbers
+  and Instrument Sans for UI/answers. Tokens live in one entry point
+  `apps/mobile/src/theme.ts`; status bar is light and `userInterfaceStyle` is
+  `dark`.
+- **Screens:** **Photo scanner** home with header + On-device pill, orange
+  **Scan photo**, **Import from library**, Screen orb toggle + Desktop link
+  card, **Recent scans** (real latest sessions or dashed `No scans yet`);
+  **Chat** session with captured photo, right-aligned question bubble,
+  `LocalPilot Vision · On-device` answer, Copy / Share / Edit and a rounded
+  composer (plus adds photos, orange arrow sends/analyses); **History** grouped
+  Today / Yesterday / Earlier with 72px thumbnails, one-line preview and orange
+  `Incomplete · …` state; **Settings** cards for On-device AI (Set up when not
+  ready), Screen orb, Sync sessions, Desktop link, storage
+  `Sessions / Entries / Photos / Used`, Clear sessions and photos, Check for
+  updates, and version footer; dark **Welcome** and **Screen orb sheet**.
+  Bottom tabs are Assistant / History / Settings with the kept spring-animated
+  active indicator (required by the motion test) and a handoff badge.
+- **Preserved:** all real local QVAC VisionPsy2 inference, capture camera/library
+  flows, edit/original result, save-to-History, follow-up images, Sync/Devices/
+  pairing/handoff/auth sheets, Screen orb setup/fallback, OTA check/restart,
+  storage clear confirm, safe actions, accessibility roles/labels and reduced
+  motion. Desktop and the App UI Studio desktop screens stay Daylights paper.
+- **Trade-offs / limits:** the `0.4.0` APK is not rebuilt, so its native
+  `ResultOverlayView`/`OrbOverlayView` keep their previous colors until a future
+  native build (Kotlin source was recoloured to the dark palette); the app icon
+  is unchanged. The RN Web harness is a rendered component check, not a native
+  device test; on-device OTA fetch/render remains for the user's phone test.
+  Visible product name stays **LocalPilot Vision** in the app headers where the
+  uploaded prototype shortened it to “LocalPilot”.
+- **Verification (29 Dec 2026):** `npm run verify` passes (exit 0; lint,
+  typecheck, **18 files / 138 tests**, desktop + studio builds); mobile tests
+  assert the dark palette and screen copy; `npx expo export --platform android`
+  bundles 1,159 modules / 19 MB HBC + 9 assets; temporary react-native-web + Vite
+  + Chromium harness rendered 9 states with zero errors at 390×844 @2x
+  (`docs/ui-audit/mobile-dark/`). Preview OTA published to runtimes `0.1.0`–
+  `0.4.0` (`0.1.0` `01a2c338-5eda-73bd-a662-35c0cdd33b13` /
+  `6cb494e4-3290-4a96-ad24-a07c7d338103`; `0.2.0`
+  `01a2c33d-0380-7d07-b8db-3612df7bfacc` /
+  `e67b8b16-3f30-4fc4-9aa2-4418cf638633`; `0.3.0`
+  `01a2c342-3a75-7121-b031-dba28568d129` /
+  `b08855fa-eb89-4965-b5fc-9c11a080c86b`; `0.4.0`
+  `01a2c346-0e26-7f32-8100-31312c8d38c0` /
+  `c8759e2c-5f58-416a-b316-d7923f7caf3f`). All four manifests HTTP 200 with
+  matching IDs, branch `preview`, 9 font assets, app name `LocalPilot Vision`;
+  record `evaluation/outputs/mobile-ota-dark-home.json`.
