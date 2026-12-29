@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="table" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#243238"/><stop offset="1" stop-color="#141d21"/></linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#f1ecde"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="8" dy="16" stdDeviation="14" flood-color="#000" flood-opacity=".42"/></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#table)"/>
+  <circle cx="110" cy="90" r="220" fill="#3b5058" opacity=".35"/>
+  <path d="M620 0h180v180c-100-10-170-70-180-180z" fill="#ffb37a" opacity=".12"/>
+  <g transform="rotate(-5 400 300)" filter="url(#shadow)">
+    <path d="M250 58h300v484l-18-10-18 10-18-10-18 10-18-10-18 10-18-10-18 10-18-10-18 10-18-10-18 10-18-10-18 10-18-10-18 10V58z" fill="url(#paper)"/>
+    <g font-family="Georgia, 'Times New Roman', serif" fill="#1c2326" text-anchor="middle">
+      <text x="400" y="118" font-size="30" font-weight="700" letter-spacing="4">FIELD &amp; GRAIN</text>
+      <text x="400" y="146" font-size="13" letter-spacing="2" fill="#596166">BAKERY · COFFEE · 14 HARBOUR RD</text>
+      <path d="M295 170h210" stroke="#9a9d96" stroke-dasharray="4 5"/>
+      <g font-family="'Courier New', monospace" font-size="18" fill="#202729">
+        <text x="294" y="206" text-anchor="start">Oat latte</text><text x="506" y="206" text-anchor="end">4.80</text>
+        <text x="294" y="236" text-anchor="start">Sourdough toast</text><text x="506" y="236" text-anchor="end">7.50</text>
+        <text x="294" y="266" text-anchor="start">Filter coffee</text><text x="506" y="266" text-anchor="end">3.20</text>
+      </g>
+      <path d="M295 288h210" stroke="#9a9d96"/>
+      <text x="294" y="330" text-anchor="start" font-size="20" font-weight="700" font-family="'Courier New', monospace">TOTAL</text>
+      <text x="506" y="330" text-anchor="end" font-size="24" font-weight="700" font-family="'Courier New', monospace">15.50</text>
+      <text x="400" y="366" font-size="13" letter-spacing="1" fill="#596166">CARD **** 4821 · 09:42</text>
+      <g transform="translate(318 396)" fill="#1c2326">
+        <rect x="0" y="0" width="3" height="52"/><rect x="7" y="0" width="2" height="52"/><rect x="13" y="0" width="5" height="52"/><rect x="23" y="0" width="2" height="52"/><rect x="30" y="0" width="4" height="52"/><rect x="39" y="0" width="2" height="52"/><rect x="45" y="0" width="6" height="52"/><rect x="56" y="0" width="2" height="52"/><rect x="63" y="0" width="3" height="52"/><rect x="72" y="0" width="5" height="52"/><rect x="82" y="0" width="2" height="52"/><rect x="89" y="0" width="4" height="52"/><rect x="98" y="0" width="2" height="52"/><rect x="105" y="0" width="5" height="52"/><rect x="115" y="0" width="2" height="52"/><rect x="122" y="0" width="4" height="52"/><rect x="131" y="0" width="2" height="52"/><rect x="138" y="0" width="6" height="52"/><rect x="149" y="0" width="2" height="52"/><rect x="156" y="0" width="4" height="52"/>
+      </g>
+      <text x="400" y="482" font-size="13" letter-spacing="2" fill="#596166">THANK YOU · SEE YOU TOMORROW</text>
+    </g>
+  </g>
+</svg>

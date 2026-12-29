@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "LocalPilot Vision \u2014 minimal interactive web design studio",
+  "description": "LocalPilot Vision — App UI Studio for the Android and desktop app screens",
   "scripts": {
     "dev": "vite --port 5174 --strictPort",
     "build": "vite build",

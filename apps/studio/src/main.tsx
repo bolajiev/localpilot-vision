@@ -4,7 +4,7 @@ import App from './App'
 import './styles.css'
 
 const container = document.getElementById('root')
-if (!container) throw new Error('LocalPilot Vision Web Studio root was not found')
+if (!container) throw new Error('LocalPilot Vision App UI Studio root was not found')
 
 createRoot(container).render(
   <StrictMode>

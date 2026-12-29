@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#253b52"/><stop offset=".55" stop-color="#1c2c3d"/><stop offset="1" stop-color="#14202c"/></linearGradient>
+    <filter id="tagShadow"><feDropShadow dx="5" dy="10" stdDeviation="9" flood-color="#000" flood-opacity=".38"/></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#cloth)"/>
+  <g opacity=".16" stroke="#b7c9d9" stroke-width="1">
+    <path d="M0 80h800M0 160h800M0 240h800M0 320h800M0 400h800M0 480h800M0 560h800"/>
+    <path d="M120 0v600M300 0v600M480 0v600M660 0v600"/>
+  </g>
+  <path d="M0 0h260l-40 220L0 280z" fill="#0b1219" opacity=".35"/>
+  <g transform="rotate(4 400 310)" filter="url(#tagShadow)">
+    <path d="M180 158c0-16 12-28 28-28h384c16 0 28 12 28 28v292c0 16-12 28-28 28H208c-16 0-28-12-28-28z" fill="#f4f2e9"/>
+    <path d="M594 130h26v330h-26z" fill="#e5e1d3"/>
+    <g fill="#182126" font-family="Arial, Helvetica, sans-serif">
+      <text x="222" y="186" font-size="15" font-weight="700" letter-spacing="3">CARE LABEL</text>
+      <path d="M222 202h332" stroke="#b8b4a6"/>
+      <g transform="translate(224 230)" fill="none" stroke="#182126" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M2 8l20 -4 20 4 -3 30H5z"/><path d="M11 35c0 10 22 10 22 0"/>
+        <path d="M84 6L68 42h34z" fill="#f4f2e9"/><path d="M83 18c6 4 14 0 16-6M78 30c8 4 18 0 22-8"/>
+        <rect x="126" y="8" width="38" height="32" rx="2"/><circle cx="145" cy="24" r="9"/>
+        <path d="M196 38L214 6l18 32z"/><path d="M204 26h20"/>
+        <circle cx="270" cy="24" r="18"/><path d="M256 12l28 24"/>
+      </g>
+      <g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#27333b">
+        <text x="222" y="314">Machine wash warm · 40°C</text>
+        <text x="222" y="344">Do not bleach · Line dry in shade</text>
+        <text x="222" y="374">Do not tumble dry · Warm iron</text>
+      </g>
+      <text x="222" y="416" font-size="13" fill="#68737a" letter-spacing="1.5">85% COTTON · 15% LINEN · MADE IN PORTUGAL</text>
+    </g>
+  </g>
+  <path d="M40 520c140-60 250-52 390 4" fill="none" stroke="#496a89" stroke-width="3" opacity=".5" stroke-dasharray="10 8"/>
+</svg>

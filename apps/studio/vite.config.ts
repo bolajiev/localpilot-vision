@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// LocalPilot Vision Web Studio — small standalone React app.
+// LocalPilot Vision App UI Studio — editable canvas for the Android + desktop app screens.
 export default defineConfig({
   plugins: [react()],
   base: './',
