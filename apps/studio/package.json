@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "LocalPilot Vision — minimal interactive web design studio",
+  "description": "LocalPilot Vision \u2014 minimal interactive web design studio",
   "scripts": {
     "dev": "vite --port 5174 --strictPort",
     "build": "vite build",
@@ -11,8 +11,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
-    "@fontsource-variable/instrument-sans": "^6.0.0",
     "html-to-image": "^1.11.13",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"

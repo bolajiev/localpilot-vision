@@ -2,7 +2,9 @@
 
 A small interactive web-design studio for the LocalPilot Vision marketing site. It lets you reshape all five pages yourself — rewrite copy, remove sections, add or remove boxes, reorder layers, preview desktop or mobile — then download a clean image and the edited copy to hand back for the next round.
 
-**Start here:** `npm run dev:studio` → <http://localhost:5174>
+**Live (hosted on Vercel):** <https://localpilot-vision-studio.vercel.app>
+
+**Local:** `npm run dev:studio` → <http://localhost:5174>
 
 ```bash
 # development (opens a local Vite server)
@@ -16,6 +18,14 @@ npm run preview -w @aura/studio
 ```
 
 The studio is `apps/studio/` (React + Vite + `html-to-image`). It uses the Daylights Optics fonts from `design/daylights-optics/fonts/` and the actual app screenshots in `design/daylights-optics/marketing/`. No backend, account or network service is used; edits are saved in this browser's `localStorage` (`lp-web-studio-v1`).
+
+## Hosting on Vercel
+
+- **Project:** `localpilot-vision-studio` (team `bolaji7773s-projects`) · production: <https://localpilot-vision-studio.vercel.app>
+- **Root Directory:** `apps/studio` — the app is self-contained: the six screenshots live in `apps/studio/src/assets/img/`, the two OFL fonts in `apps/studio/src/assets/fonts/`, and `apps/studio/tsconfig.json` no longer extends the monorepo base. `apps/studio/vercel.json` pins the Vite framework, `npm run build` and `dist`; `apps/studio/.vercelignore` excludes local build/cache folders.
+- **Deploy / redeploy:** `cd apps/studio && vercel deploy --prod --yes --project localpilot-vision-studio --create-if-missing` (Vercel CLI 69.4.0, already authenticated on this server as `bolaji7773`). Deployments are manual CLI production deploys; Git auto-deploy is not connected.
+- **Hosted verification (29 Dec 2026):** production URL returned HTTP 200; Playwright against the live site confirmed 5 pages, loaded fonts and screenshots, localStorage copy edit, Reset, PNG export (desktop 2160×4125 / mobile 860×6726), JSON export, and zero console errors or failed requests.
+- The local dev server for this turn is `npm run dev:studio -- --host 0.0.0.0` (port 5174).
 
 ## The five pages
 
@@ -84,6 +94,6 @@ Click **Preview**: the sidebar, section pills, remove buttons and add buttons di
 | `apps/studio/src/components/SitePage.tsx` | Renderers for nav, hero, split, boxes (cards/steps/platforms/list), CTA, footer, inline edit controls |
 | `apps/studio/src/components/Editable.tsx` | Click-to-edit primitive (commit on blur, plain-text paste, Esc cancel) |
 | `apps/studio/src/styles.css` | Studio chrome + website design system + container-query mobile layout + export state rules |
-| `apps/studio/src/media.ts` | Image imports/mapping from Daylights marketing renders |
+| `apps/studio/src/media.ts` | Local image imports/mapping from `src/assets/img/` |
 | `tests/web-studio.test.ts` | Site data, factories, validator and brief checks |
 | `docs/ui-audit/studio/` | Reference screenshots (`studio-editor-home.png`, `studio-mobile-page.png`, `studio-preview-home.png`, `studio-preview-mobile-page.png`, `export-home-desktop-preview.jpg`) |

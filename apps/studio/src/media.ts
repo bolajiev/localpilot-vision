@@ -1,9 +1,9 @@
-import desktopHome from '../../../design/daylights-optics/marketing/desktop/01-assistant-home.png'
-import desktopNotes from '../../../design/daylights-optics/marketing/desktop/08-field-notes.png'
-import mobileHome from '../../../design/daylights-optics/marketing/renders/mobile-home.png'
-import mobileResult from '../../../design/daylights-optics/marketing/renders/mobile-result.png'
-import mobileHistory from '../../../design/daylights-optics/marketing/renders/mobile-history.png'
-import mobileOverlay from '../../../design/daylights-optics/marketing/renders/mobile-overlay.png'
+import desktopHome from './assets/img/desktop-home.png'
+import desktopNotes from './assets/img/desktop-notes.png'
+import mobileHome from './assets/img/mobile-home.png'
+import mobileResult from './assets/img/mobile-result.png'
+import mobileHistory from './assets/img/mobile-history.png'
+import mobileOverlay from './assets/img/mobile-overlay.png'
 import type { MediaKey } from './site'
 
 export const MEDIA_OPTIONS: Array<{ value: MediaKey; label: string }> = [
