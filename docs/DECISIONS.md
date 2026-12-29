@@ -771,3 +771,41 @@ why, the trade-off, and the current verification status.
   `c8759e2c-5f58-416a-b316-d7923f7caf3f`). All four manifests HTTP 200 with
   matching IDs, branch `preview`, 9 font assets, app name `LocalPilot Vision`;
   record `evaluation/outputs/mobile-ota-dark-home.json`.
+
+## D30 — Scan-flow fixes + faster on-device replies (Android OTA)
+
+- **Problem:** after the dark UI OTA, users saw a new scan open an old chat, could
+  not preview their own image, saw an unneeded Edit button, and local replies
+  took minutes (model load + 512 image tokens + long prompts on 1-thread CPU).
+- **Fixes:** new scans are capture-first: `useAuraMobile.startCapture` waits for
+  camera/library, then creates a brand-new conversation and attaches the image;
+  `SessionScreen` is keyed by `conversationId`; stale Screen-orb open-session
+  events are consumed only on native foreground events and cannot override a
+  capture (and are cleared when a new capture starts). Draft/pending/chat images
+  open a full-screen **Photo preview** sheet via the shared `BottomSheet`.
+  The answer action row is **Copy / Share** only (Edit UI and editing state
+  removed). Image picker quality 0.9 → 0.7.
+- **Speed (top priority):** Android requests QVAC GPU (`device: 'gpu'` —
+  Vulkan/OpenCL libs are already in the APK; OpenCL kernels cached in app cache
+  via `openclCacheDir`) with automatic CPU retry if GPU load fails; CPU uses
+  explicit 4 threads/4 batch threads; image cap 512 → 96 tokens; output cap
+  160 → 48 tokens; context 4096 → 2048; compact mobile system prompts + 25-word
+  instruction; model preloads at app startup after onboarding so load time is
+  hidden before the first scan. The 850M VisionPsy2 model stays because the
+  cached 550 MB weights load far faster than downloading a 3–6 GB multimodal
+  Gemma 4 model (3.46–5.41 GB + 0.56–0.99 GB projector in QVAC 0.27).
+- **Why:** a fresh action must always create a fresh session; previews must be
+  visible and expandable; speed is dominated by token budget, thread count and
+  GPU availability. Users should not wait minutes for a short visual answer.
+- **Verification (29 Dec 2026):** `npm run verify` exit 0 — 18 files / 139
+  tests; RN Web harness all 9 screens/actions zero errors, draft and chat image
+  preview sheets opened, no Edit action; `npx expo export --platform android`
+  1,159 modules, 19 MB HBC, 9 font assets. CPU-only benchmark case A with app
+  config/prompt: **23.6 s** total / **13.6 s** first token (old eval 247.3 s /
+  92.3 s; load 18.4 s moved off the request path by preload; 169 vs 668 prompt
+  tokens; 22 vs 98 generated tokens). OTA published to all four preview
+  runtimes: `0.1.0` `01a2c3c0-5d93-7555-885b-a4ce002ec10d` / `fb04cbb5-c276-4873-bf62-6fa095e17059`; `0.2.0` `01a2c3c4-9090-7d24-a78e-6adc66c59b25` / `57c0e7b1-aeef-46c5-8c98-72c759869532`; `0.3.0` `01a2c3c9-3843-758e-a321-c31215f7468c` / `92cf2f82-3bb4-4ffe-9925-ccbb3892fd1f`; `0.4.0` `01a2c3cd-db7d-72ca-aac2-555ddeef2a8e` / `7352ab1e-8665-48ab-9621-896152657d27`; all manifests HTTP 200, branch `preview`, app
+  `LocalPilot Vision`; record `evaluation/outputs/mobile-ota-speed-fix.json`.
+- **Limits:** no Android device/GPU in this environment; actual phone GPU
+  acceleration and latency are unverified until the user tests the OTA. No APK
+  rebuilt; native orb/sheet overlay and icon unchanged on existing 0.4.0.

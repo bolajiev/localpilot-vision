@@ -4,6 +4,8 @@ This document explains how to build AURA with Expo, ship updates without a full
 rebuild, and avoid re-downloading VisionPsy2 model files on every update — for
 both the Android app and the desktop app.
 
+> **Mobile scan-flow + speed fixes — Android preview OTA is live (29 Dec 2026):** approved via “start making changes in app use OTA as we agreed”, a JS-only EAS Update was published to the `preview` branch for runtimes **0.1.0, 0.2.0, 0.3.0 and 0.4.0** from source commit `40e41ec` (message “Faster local scans, fresh-session fix, image preview, no Edit button”; 9 font assets; IDs in the live-results section and `evaluation/outputs/mobile-ota-speed-fix.json`). All four manifests returned HTTP 200 with matching update IDs. Open the installed preview app → Settings → App updates → Check for updates, or relaunch. **No new APK was built**; GPU acceleration uses the Vulkan/OpenCL libs already in the APK. Desktop untouched/deferred.
+
 > **LocalPilot Vision Home dark instrument UI — Android preview OTA is live (29 Dec 2026):** approved by the user (“Ok start making changes in app use OTA as we agreed 👍”), a JS-only EAS Update was published to the `preview` branch for runtimes **0.1.0, 0.2.0, 0.3.0 and 0.4.0** from source commit `e429f46` (same bundle, 8 bundled fonts + Ionicons; IDs in the live-results section and `evaluation/outputs/mobile-ota-dark-home.json`). All four manifest lookups returned HTTP 200 with matching update IDs. Open the installed preview app → Settings → App updates → Check for updates, or relaunch. **No new APK was built**, so the existing `0.4.0` binary keeps its previous native orb/result-sheet overlay and app icon until a future native build (the Kotlin overlay source is recoloured to the dark palette); the app screens themselves use the new dark UI. Desktop is untouched and remains deferred.
 
 > **Daylights Optics — Android preview OTA is live (28 Dec 2026):** after explicit approval, a JS-only EAS Update was published to the `preview` branch for runtimes **0.1.0, 0.2.0, 0.3.0 and 0.4.0** (same bundle; 8 bundled fonts + Ionicons; IDs in the live-results section and `evaluation/outputs/mobile-ota-daylights.json`). All four manifest lookups returned HTTP 200 with matching `expo-update-id`. Open LocalPilot Vision on the installed preview APK (Settings → App updates → Check for updates, or relaunch) to test. **No new APK was built**, so the new app/adaptive icon and the Daylights native orb/result-sheet palette are still source-only until a future native build; existing `0.4.0` shows the new Daylights JS UI over its current native overlay. Physical-device load remains for your phone test. Desktop Daylights is intentionally deferred — public `desktop-v0.1.1` still carries the previous UI.
@@ -288,6 +290,17 @@ Executed after these changes:
   and the `expo-updates` plugin).
 - `cd apps/mobile && npx expo export --platform android` — exit 0: Hermes
   bundle (~19 MB) plus `Ionicons.ttf` (390 KB) with `expo-updates` included.
+
+### Live EAS cloud results — mobile scan-flow + speed fixes OTA (2026-12-29)
+
+Published from source commit `40e41ec` (message “Faster local scans, fresh-session fix, image preview, no Edit button”), branch `preview`, platform Android, via `scripts/publish-ota.mjs`:
+
+- runtime `0.1.0`: update `01a2c3c0-5d93-7555-885b-a4ce002ec10d`, group `fb04cbb5-c276-4873-bf62-6fa095e17059`
+- runtime `0.2.0`: update `01a2c3c4-9090-7d24-a78e-6adc66c59b25`, group `57c0e7b1-aeef-46c5-8c98-72c759869532`
+- runtime `0.3.0`: update `01a2c3c9-3843-758e-a321-c31215f7468c`, group `92cf2f82-3bb4-4ffe-9925-ccbb3892fd1f`
+- runtime `0.4.0`: update `01a2c3cd-db7d-72ca-aac2-555ddeef2a8e`, group `7352ab1e-8665-48ab-9621-896152657d27`
+
+Bundle `_expo/static/js/android/index-22f60b15de708246f14e87f298c343df.hbc` (1,159 modules, 19 MB; launch asset key `8a0b3eb09040ff3c94db1e29f104cf69`) with 9 font assets (Bricolage Grotesque 500–800, Instrument Sans 400–700, Ionicons). Manifest checks: direct update URLs and the preview-channel endpoint returned **HTTP 200** for all four runtimes with matching `expo-update-id` headers, `branchName: preview`, 9 font assets and `LocalPilot Vision`. Record: `evaluation/outputs/mobile-ota-speed-fix.json`. CPU-only benchmark: case A run **247.3 s → 23.6 s** (10.5×), first token **92.3 s → 13.6 s** (6.8×); record `evaluation/outputs/mobile-speed-benchmark.json`. On-device GPU/phone latency remains for the user's phone test.
 
 ### Live EAS cloud results — LocalPilot Vision Home dark UI OTA (2026-12-29)
 

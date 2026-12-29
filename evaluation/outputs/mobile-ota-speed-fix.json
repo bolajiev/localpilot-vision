@@ -1,0 +1,91 @@
+{
+  "publishedAt": "2026-12-29T21:56:17.917Z",
+  "branch": "preview",
+  "platform": "android",
+  "message": "Faster local scans, fresh-session fix, image preview, no Edit button",
+  "projectId": "0a872acd-9d05-4718-96ed-36bc68568912",
+  "owner": "lintonsui",
+  "sourceBaseCommit": "40e41ec",
+  "bundle": "_expo/static/js/android/index-22f60b15de708246f14e87f298c343df.hbc",
+  "launchAssetKey": "8a0b3eb09040ff3c94db1e29f104cf69",
+  "assetCount": 9,
+  "assetsNote": "8 bundled Bricolage Grotesque / Instrument Sans fonts + Ionicons; installed binaries unchanged",
+  "runtimes": [
+    {
+      "runtimeVersion": "0.1.0",
+      "updateGroupId": "fb04cbb5-c276-4873-bf62-6fa095e17059",
+      "androidUpdateId": "01a2c3c0-5d93-7555-885b-a4ce002ec10d",
+      "manifestUrl": "https://u.expo.dev/update/01a2c3c0-5d93-7555-885b-a4ce002ec10d",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-29T21:41:33.715Z"
+    },
+    {
+      "runtimeVersion": "0.2.0",
+      "updateGroupId": "57c0e7b1-aeef-46c5-8c98-72c759869532",
+      "androidUpdateId": "01a2c3c4-9090-7d24-a78e-6adc66c59b25",
+      "manifestUrl": "https://u.expo.dev/update/01a2c3c4-9090-7d24-a78e-6adc66c59b25",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-29T21:46:08.912Z"
+    },
+    {
+      "runtimeVersion": "0.3.0",
+      "updateGroupId": "92cf2f82-3bb4-4ffe-9925-ccbb3892fd1f",
+      "androidUpdateId": "01a2c3c9-3843-758e-a321-c31215f7468c",
+      "manifestUrl": "https://u.expo.dev/update/01a2c3c9-3843-758e-a321-c31215f7468c",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-29T21:51:13.987Z"
+    },
+    {
+      "runtimeVersion": "0.4.0",
+      "updateGroupId": "7352ab1e-8665-48ab-9621-896152657d27",
+      "androidUpdateId": "01a2c3cd-db7d-72ca-aac2-555ddeef2a8e",
+      "manifestUrl": "https://u.expo.dev/update/01a2c3cd-db7d-72ca-aac2-555ddeef2a8e",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-29T21:56:17.917Z"
+    }
+  ],
+  "manifestChecks": {
+    "previewChannelEndpoint": "https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912",
+    "http": 200,
+    "allRuntimeHeadersMatched": true,
+    "branchName": "preview",
+    "assetsPerManifest": 9,
+    "fontAssetsPerManifest": 9,
+    "appName": "LocalPilot Vision",
+    "directManifests": [
+      {
+        "runtime": "0.1.0",
+        "http": 200,
+        "headerMatched": true,
+        "manifestRuntime": "0.1.0",
+        "branch": "preview"
+      },
+      {
+        "runtime": "0.2.0",
+        "http": 200,
+        "headerMatched": true,
+        "manifestRuntime": "0.2.0",
+        "branch": "preview"
+      },
+      {
+        "runtime": "0.3.0",
+        "http": 200,
+        "headerMatched": true,
+        "manifestRuntime": "0.3.0",
+        "branch": "preview"
+      },
+      {
+        "runtime": "0.4.0",
+        "http": 200,
+        "headerMatched": true,
+        "manifestRuntime": "0.4.0",
+        "branch": "preview"
+      }
+    ]
+  },
+  "limits": [
+    "JS-only OTA: existing 0.4.0 APK retains its previous native orb/result-sheet overlay and app icon until a future native APK build.",
+    "GPU acceleration uses the Vulkan/OpenCL libraries already inside the APK; no physical Android device was attached in this environment so real phone GPU/latency remains for the user phone test.",
+    "Desktop app is untouched and its release stays deferred."
+  ]
+}
