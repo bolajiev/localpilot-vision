@@ -2,7 +2,7 @@
   "name": "aura",
   "version": "0.1.0",
   "private": true,
-  "description": "AURA — one visual AI assistant across your phone and computer.",
+  "description": "AURA \u2014 one visual AI assistant across your phone and computer.",
   "license": "Apache-2.0",
   "workspaces": [
     "packages/*",
@@ -11,11 +11,12 @@
   "scripts": {
     "dev:mobile": "npm run start -w @aura/mobile",
     "dev:desktop": "npm run dev -w @aura/desktop",
+    "dev:studio": "npm run dev -w @aura/studio",
     "typecheck": "npm run typecheck -ws --if-present",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build": "npm run build -w @aura/desktop && npm run typecheck -w @aura/mobile",
+    "build": "npm run build -w @aura/desktop && npm run build -w @aura/studio && npm run typecheck -w @aura/mobile",
     "evaluate": "tsx scripts/run-evaluation.ts",
     "smoke:desktop": "node scripts/desktop-smoke.mjs",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build"
