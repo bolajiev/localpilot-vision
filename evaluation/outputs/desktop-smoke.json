@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T05:42:43.819Z",
-  "startedAt": "2026-12-30T05:42:10.234Z",
+  "generatedAt": "2026-12-30T09:17:10.136Z",
+  "startedAt": "2026-12-30T09:16:23.474Z",
   "ok": true,
   "mode": "electron-playwright (xvfb or display)",
   "environment": {
@@ -10,11 +10,11 @@
     "electron": "39.8.10",
     "chrome": "142.0.7444.265",
     "node": "22.22.1",
-    "appVersion": "0.1.2"
+    "appVersion": "0.1.3"
   },
   "checks": [
     {
-      "name": "renderer loads the LocalPilot Vision quick-scan Assistant",
+      "name": "renderer loads the LocalPilot Vision Home dark desktop design",
       "ok": true,
       "detail": {
         "title": "LocalPilot Vision",
@@ -75,7 +75,7 @@
       }
     },
     {
-      "name": "History empty state renders in the Home dark design",
+      "name": "History empty state renders in the supplied dark design",
       "ok": true,
       "detail": {
         "view": "history-empty"
@@ -133,18 +133,18 @@
       "name": "explicit safe actions write only a note inside app data and reject multiline commands",
       "ok": true,
       "detail": {
-        "notePath": "<userData>/notes/Smoke-Note-2026-12-30T05-42-19-838Z.md",
+        "notePath": "<userData>/notes/Smoke-Note-2026-12-30T09-16-37-851Z.md",
         "noteMode": "0600",
         "multilineCommandCode": "VALIDATION_FAILED"
       }
     },
     {
-      "name": "capture intake and full-size photo preview work in the Home dark design",
+      "name": "capture intake and full-size photo preview follow the supplied capture design",
       "ok": true,
       "detail": {
         "intake": true,
         "previewDialogOpened": true,
-        "discarded": true
+        "returnedHome": true
       }
     },
     {
@@ -154,7 +154,7 @@
         "source": "Entire screen",
         "dimensions": "1920x1080",
         "reusedCachedPath": true,
-        "difference": 0
+        "difference": 0.015625
       }
     },
     {
@@ -178,9 +178,9 @@
       "detail": {
         "popupBounds": {
           "x": 1384,
-          "y": 808,
+          "y": 754,
           "width": 436,
-          "height": 248
+          "height": 302
         },
         "alwaysOnTop": true,
         "focusStolen": false,
@@ -208,39 +208,34 @@
       }
     },
     {
-      "name": "Assistant result is open and cardless with follow-up revealed on demand",
+      "name": "Chat result matches the supplied result design with Copy/Save note and no Edit",
       "ok": true,
       "detail": {
-        "resultView": "open-session",
-        "permanentComposer": false
+        "resultView": "chat-result",
+        "composerAlwaysReady": true,
+        "editRemoved": true
       }
     },
     {
-      "name": "Activity shows the real dark event and run log",
+      "name": "Activity shows Events and Model runs in the supplied two-column design",
       "ok": true,
       "detail": {
         "view": "activity"
       }
     },
     {
-      "name": "Link phone opens the pairing flow",
+      "name": "Link phone opens the pairing flow from Settings",
       "ok": true,
       "detail": {
         "dialogClosedWithEscape": true
       }
     },
     {
-      "name": "New capture returns to the Assistant home",
+      "name": "Settings matches the supplied four-card design",
       "ok": true,
       "detail": {
-        "view": "assistant-home"
-      }
-    },
-    {
-      "name": "Settings shows the local model and runtime diagnostics",
-      "ok": true,
-      "detail": {
-        "dialogClosedWithEscape": true
+        "view": "settings-page",
+        "themeToggles": 0
       }
     },
     {

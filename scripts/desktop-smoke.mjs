@@ -167,16 +167,19 @@ async function main() {
     page = await findPage('main')
     trackPage(page)
 
-    await check('renderer loads the LocalPilot Vision quick-scan Assistant', async () => {
+    await check('renderer loads the LocalPilot Vision Home dark desktop design', async () => {
       await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 20_000 })
       assert.equal(await page.title(), 'LocalPilot Vision')
+      assert.equal(await page.getByText('Capture your screen, a window or an image, then ask.').isVisible(), true)
       assert.equal(await page.getByText('Quick scan', { exact: true }).first().isVisible(), true)
+      assert.equal(await page.getByText('Capture the whole display').isVisible(), true)
       assert.equal(await page.getByText('Screen orb', { exact: true }).isVisible(), true)
       assert.equal(await page.getByText('Phone link', { exact: true }).first().isVisible(), true)
       assert.equal(await page.getByText('Local model', { exact: true }).first().isVisible(), true)
+      assert.equal(await page.getByText('Runs on this computer.').isVisible(), true)
+      assert.equal(await page.getByText('No cloud vision.').isVisible(), true)
       assert.equal(await page.getByRole('button', { name: /^(Understand|Read|Work)$/ }).count(), 0)
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark')
-      assert.equal(await page.getByText('On-device', { exact: true }).first().isVisible(), true)
       const state = await waitFor(
         async () => {
           const next = await page.evaluate(() => window.aura.quick.getState())
@@ -228,13 +231,14 @@ async function main() {
     await page.screenshot({ path: screenshots.control })
     console.log(`  screenshot ${screenshots.control}`)
 
-    await check('History empty state renders in the Home dark design', async () => {
+    await check('History empty state renders in the supplied dark design', async () => {
       await page.getByRole('button', { name: 'History', exact: true }).click()
-      await page.getByText(/Screen scans and analyzed captures appear here/i).waitFor({ timeout: 5000 })
+      await page.getByPlaceholder('Search scans').waitFor({ timeout: 5000 })
+      await page.getByText(/No scans yet/i).waitFor({ timeout: 5000 })
       await page.waitForTimeout(200)
       await page.screenshot({ path: screenshots.historyEmpty })
       console.log(`  screenshot ${screenshots.historyEmpty}`)
-      await page.getByRole('button', { name: 'Assistant', exact: true }).click()
+      await page.getByRole('button', { name: 'Home', exact: true }).click()
       await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 5000 })
       return { view: 'history-empty' }
     })
@@ -278,7 +282,7 @@ async function main() {
       assert.equal(runtime.updates.enabled, false)
       assert.equal(runtime.updates.configured, false)
       assert.equal(runtime.updates.status, 'disabled')
-      assert.equal(runtime.updates.currentVersion, '0.1.2')
+      assert.equal(runtime.updates.currentVersion, '0.1.3')
       return {
         modelReady: runtime.models.ready,
         modelSource: runtime.models.source,
@@ -377,29 +381,31 @@ async function main() {
       }
     })
 
-    await check('capture intake and full-size photo preview work in the Home dark design', async () => {
-      await page.getByRole('button', { name: 'Observe screen', exact: true }).click()
-      await page.getByRole('heading', { name: 'Ask about this capture.' }).waitFor({ timeout: 10000 })
-      await page.waitForTimeout(250)
+    await check('capture intake and full-size photo preview follow the supplied capture design', async () => {
+      await page.getByRole('button', { name: /Observe screen/ }).click()
+      await page.getByText('Ask about it', { exact: true }).waitFor({ timeout: 10000 })
+      await page.waitForTimeout(300)
       await page.screenshot({ path: screenshots.intake })
       console.log(`  screenshot ${screenshots.intake}`)
-      await page.getByRole('button', { name: /^Preview / }).click()
+      await page.getByRole('button', { name: 'Full size', exact: true }).click()
       const dialog = page.getByRole('dialog')
       await dialog.waitFor({ timeout: 5000 })
       await dialog.getByAltText(/Preview image:/).waitFor({ timeout: 5000 })
+      await page.getByText('Photo preview', { exact: true }).waitFor({ timeout: 5000 })
       await page.waitForTimeout(250)
       await page.screenshot({ path: screenshots.preview })
       console.log(`  screenshot ${screenshots.preview}`)
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'detached', timeout: 5000 })
-      await page.getByRole('button', { name: 'Discard', exact: true }).click()
+      // Home cancels the unsent intake draft and returns to the scanner.
+      await page.getByRole('button', { name: 'Home', exact: true }).click()
       await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 5000 })
-      return { intake: true, previewDialogOpened: true, discarded: true }
+      return { intake: true, previewDialogOpened: true, returnedHome: true }
     })
 
     await check('screen observation detects real captures and reuses cached context when unchanged', async () => {
       const result = await page.evaluate(async () => {
-        const first = await window.aura.capture.observe()
+        const first = await window.aura.capture.observe(undefined, { force: true })
         const second = await window.aura.capture.observe()
         return { first, second }
       })
@@ -639,86 +645,99 @@ async function main() {
           editedAt: null,
           attachmentIds: []
         }
+        const runRecord = {
+          id: crypto.randomUUID(),
+          userId,
+          conversationId,
+          messageId: assistantMessage.id,
+          deviceId,
+          modelId: 'VisionPsy2-850M',
+          runtimeVersion: '@qvac/sdk@0.27.0+smoke',
+          devicePlatform: 'linux',
+          deviceModel: 'linux-cpu',
+          durationMs: 4200,
+          success: true,
+          errorCode: null,
+          createdAt: answeredAt
+        }
         await window.aura.store.save({
           ...data,
           conversations: [baseConversation],
           messages: [userMessage, assistantMessage],
+          runs: [runRecord],
           settings: { ...data.settings, onboarded: true }
         })
       })
       await page.reload({ waitUntil: 'domcontentloaded' })
       await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 15000 })
       await page.getByRole('button', { name: 'History', exact: true }).click()
-      await page.getByRole('heading', { name: 'Sessions' }).waitFor({ timeout: 5000 })
-      await page.getByRole('button', { name: /Review desktop status panel/i }).first().click()
-      await page.getByRole('article', { name: 'LocalPilot Vision answer' }).waitFor({ timeout: 5000 })
-      await page.waitForTimeout(350)
+      await page.getByPlaceholder('Search scans').waitFor({ timeout: 5000 })
+      await page.getByRole('button', { name: /Review desktop status panel/i }).first().waitFor({ timeout: 5000 })
+      await page.waitForTimeout(300)
       await page.screenshot({ path: screenshots.history })
       console.log(`  screenshot ${screenshots.history}`)
       const stored = JSON.parse(readFileSync(join(userDataDir, 'aura-store.json'), 'utf8'))
       assert.equal(stored.conversations.length, 1)
       assert.equal(stored.messages.length, 2)
+      await page.getByRole('button', { name: /Review desktop status panel/i }).first().click()
+      await page.getByRole('article', { name: 'LocalPilot Vision answer' }).waitFor({ timeout: 5000 })
       return { storedFile: 'aura-store.json', conversations: stored.conversations.length, messages: stored.messages.length }
     })
 
-    await check('Assistant result is open and cardless with follow-up revealed on demand', async () => {
-      await page.getByRole('button', { name: 'Assistant', exact: true }).click()
+    await check('Chat result matches the supplied result design with Copy/Save note and no Edit', async () => {
+      await page.locator('.v2-page-title').getByText('New capture').waitFor({ timeout: 5000 })
       const answer = page.getByRole('article', { name: 'LocalPilot Vision answer' })
       await answer.waitFor({ timeout: 5000 })
-      assert.equal(await page.getByRole('heading', { name: 'Review desktop status panel' }).isVisible(), true)
-      assert.equal(await page.getByText('You asked', { exact: true }).isVisible(), true)
-      assert.equal(await page.getByRole('button', { name: /Follow up on this capture/i }).isVisible(), true)
-      assert.equal(await page.getByRole('textbox').count(), 0)
-      assert.equal(await page.getByRole('button', { name: /^(Understand|Read|Work)$/ }).count(), 0)
-      assert.equal(await page.getByRole('button', { name: /Edit answer/i }).count(), 0)
+      assert.equal(await answer.getByText(/The screen shows the LocalPilot Vision Assistant/).isVisible(), true)
       assert.equal(await answer.getByRole('button', { name: /^Copy$/i }).isVisible(), true)
       assert.equal(await answer.getByRole('button', { name: /Save note/i }).isVisible(), true)
+      assert.equal(await page.getByRole('button', { name: /Edit answer/i }).count(), 0)
+      assert.equal(await page.getByRole('button', { name: /^(Understand|Read|Work)$/ }).count(), 0)
+      assert.equal(await page.getByPlaceholder('Ask a follow-up').isVisible(), true)
+      assert.equal(await page.getByRole('button', { name: 'Attach image', exact: true }).isVisible(), true)
       await page.waitForTimeout(300)
       await page.screenshot({ path: screenshots.result })
       console.log(`  screenshot ${screenshots.result}`)
-      return { resultView: 'open-session', permanentComposer: false }
+      return { resultView: 'chat-result', composerAlwaysReady: true, editRemoved: true }
     })
 
-    await check('Activity shows the real dark event and run log', async () => {
+    await check('Activity shows Events and Model runs in the supplied two-column design', async () => {
       await page.getByRole('button', { name: 'Activity', exact: true }).click()
-      await page.getByRole('heading', { name: 'What happened locally' }).waitFor({ timeout: 5000 })
+      await page.getByText('Events', { exact: true }).waitFor({ timeout: 5000 })
+      await page.getByText('Model runs', { exact: true }).waitFor({ timeout: 5000 })
+      await page.getByText('Review desktop status panel', { exact: true }).waitFor({ timeout: 5000 })
       await page.waitForTimeout(250)
       await page.screenshot({ path: screenshots.activity })
       console.log(`  screenshot ${screenshots.activity}`)
-      await page.getByRole('button', { name: 'Assistant', exact: true }).click()
-      await page.getByRole('heading', { name: 'Review desktop status panel' }).waitFor({ timeout: 5000 })
+      await page.getByRole('button', { name: 'Home', exact: true }).click()
+      await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 5000 })
       return { view: 'activity' }
     })
 
-    await check('Link phone opens the pairing flow', async () => {
-      await page.getByRole('button', { name: /Link phone/i }).first().click()
+    await check('Link phone opens the pairing flow from Settings', async () => {
+      await page.getByRole('button', { name: 'Settings', exact: true }).click()
+      await page.getByRole('button', { name: /Pair phone/i }).click()
       const dialog = page.getByRole('dialog')
       await dialog.waitFor({ timeout: 5000 })
-      assert.equal(await dialog.getByText('Devices & pairing').isVisible(), true)
+      assert.equal(await dialog.getByText('Pair your phone').isVisible(), true)
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'detached', timeout: 5000 })
       return { dialogClosedWithEscape: true }
     })
 
-    await check('New capture returns to the Assistant home', async () => {
-      await page.getByRole('button', { name: /New capture/i }).click()
-      await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 5000 })
-      return { view: 'assistant-home' }
-    })
-
-    await check('Settings shows the local model and runtime diagnostics', async () => {
-      await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
-      const dialog = page.getByRole('dialog')
-      await dialog.waitFor({ timeout: 5000 })
-      await dialog.getByRole('button', { name: 'Local AI', exact: true }).click()
-      assert.equal(await dialog.getByText('VisionPsy2-850M', { exact: true }).first().isVisible(), true)
-      assert.equal(await dialog.getByText('Local GGUF files', { exact: true }).isVisible(), true)
-      assert.equal(await dialog.getByText(/@qvac\/sdk@0\.27\.0/).first().isVisible(), true)
+    await check('Settings matches the supplied four-card design', async () => {
+      assert.equal(await page.getByText('Local AI', { exact: true }).isVisible(), true)
+      assert.equal(await page.getByText('Privacy', { exact: true }).isVisible(), true)
+      assert.equal(await page.getByText('Diagnostics', { exact: true }).isVisible(), true)
+      assert.equal(await page.getByText(/VisionPsy2-850M/).first().isVisible(), true)
+      assert.equal(await page.getByText('Quick scan shortcut', { exact: true }).isVisible(), true)
+      assert.equal(await page.getByText('Processing', { exact: true }).isVisible(), true)
+      assert.equal(await page.getByRole('button', { name: /^Light$/i }).count(), 0)
+      assert.equal(await page.getByRole('button', { name: /^Dark$/i }).count(), 0)
+      await page.waitForTimeout(250)
       await page.screenshot({ path: screenshots.settings })
       console.log(`  screenshot ${screenshots.settings}`)
-      await page.keyboard.press('Escape')
-      await dialog.waitFor({ state: 'detached', timeout: 5000 })
-      return { dialogClosedWithEscape: true }
+      return { view: 'settings-page', themeToggles: 0 }
     })
 
     await check('LocalPilot Vision Home dark is the single desktop theme and syncs to the popup', async () => {
@@ -737,15 +756,6 @@ async function main() {
       assert.equal(palette.canvas, '#0a0b0d')
       assert.equal(palette.accent, '#ff5a14')
       assert.equal(palette.text, '#f5f5f0')
-      await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
-      const dialog = page.getByRole('dialog')
-      await dialog.waitFor({ timeout: 5000 })
-      await dialog.getByRole('button', { name: 'General', exact: true }).click()
-      assert.equal(await dialog.getByRole('button', { name: /^Light$/i }).count(), 0)
-      assert.equal(await dialog.getByRole('button', { name: /^Dark$/i }).count(), 0)
-      assert.equal(await dialog.getByText(/LocalPilot Vision Home dark is used on this computer/i).isVisible(), true)
-      await page.keyboard.press('Escape')
-      await dialog.waitFor({ state: 'detached', timeout: 5000 })
       const overlayTheme = await waitFor(
         async () => {
           const overlay = await page.evaluate(() => window.aura.quick.getOverlay())
@@ -754,6 +764,8 @@ async function main() {
         3000,
         'popup theme synced to Home dark'
       )
+      await page.getByRole('button', { name: 'Home', exact: true }).click()
+      await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 5000 })
       await page.waitForTimeout(250)
       await page.screenshot({ path: screenshots.night })
       console.log(`  screenshot ${screenshots.night}`)

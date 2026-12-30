@@ -45,6 +45,13 @@ export type IconName =
   | 'scan'
   | 'link'
   | 'command'
+  | 'home'
+  | 'sliders'
+  | 'orb'
+  | 'chip'
+  | 'sync'
+  | 'arrowUp'
+  | 'bookmark'
 
 const PATHS: Record<IconName, ReactNode> = {
   aura: (
@@ -263,6 +270,39 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M13.5 10.5a4 4 0 0 0-5.7 0l-2.3 2.3a4 4 0 0 0 5.7 5.7l1.2-1.2" />
     </>
   ),
+  home: (
+    <>
+      <path d="M4 11 12 4l8 7" />
+      <path d="M6 10v10h12V10" />
+    </>
+  ),
+  sliders: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="8" cy="17" r="2" />
+    </>
+  ),
+  orb: (
+    <>
+      <circle cx="11" cy="13" r="8" />
+      <circle cx="11" cy="13" r="3" />
+      <path d="M19 4v4M17 6h4" />
+    </>
+  ),
+  chip: (
+    <>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+      <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+    </>
+  ),
+  sync: (
+    <>
+      <path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5" />
+    </>
+  ),
+  arrowUp: <path d="M12 19V5m-6 6 6-6 6 6" />,
+  bookmark: <path d="M6 3h12v18l-6-4-6 4z" />,
   command: (
     <>
       <path d="M9 7V5.5A2.5 2.5 0 1 0 6.5 8H17.5A2.5 2.5 0 1 0 15 5.5V18.5A2.5 2.5 0 1 0 17.5 16H6.5A2.5 2.5 0 1 0 9 18.5V5.5" />

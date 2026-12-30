@@ -43,16 +43,12 @@ function sourceKindLabel(overlay: QuickOverlayState): string | null {
   return overlay.sourceName
 }
 
-/**
- * Small floating screen chat. It shows the answer/stream over the user's app
- * without taking keyboard focus on appearance; clicking the panel allows
- * follow-ups and the header drags the window while remembering its position.
- */
 export function QuickPopup() {
   const [overlay, setOverlay] = useState<QuickOverlayState>(EMPTY_OVERLAY)
   const [thumbnail, setThumbnail] = useState<string | null>(null)
   const [visionStatus, setVisionStatus] = useState<VisionStatusPayload | null>(null)
   const [copied, setCopied] = useState(false)
+  const [noteSaved, setNoteSaved] = useState(false)
   const [copyError, setCopyError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
@@ -62,6 +58,7 @@ export function QuickPopup() {
   const composerRef = useRef<HTMLTextAreaElement>(null)
   const dragPointerRef = useRef<number | null>(null)
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const resizeFrame = useRef<number | null>(null)
   const stickToBottom = useRef(true)
   const lastTurnCount = useRef(0)
@@ -102,6 +99,7 @@ export function QuickPopup() {
       offContext()
       offVision()
       if (copyTimer.current) clearTimeout(copyTimer.current)
+      if (noteTimer.current) clearTimeout(noteTimer.current)
       if (resizeFrame.current !== null) cancelAnimationFrame(resizeFrame.current)
     }
   }, [])
@@ -123,14 +121,25 @@ export function QuickPopup() {
   }, [])
 
   const busy = overlay.phase === 'loading' || overlay.phase === 'streaming'
+  const modelLoading = visionStatus?.phase === 'loading'
 
   useEffect(() => {
     if (overlay.phase === 'loading' || overlay.phase === 'streaming') {
       setCopied(false)
+      setNoteSaved(false)
       setCopyError(null)
       setActionError(null)
     }
   }, [overlay.phase])
+
+  useEffect(() => {
+    if (overlay.phase === 'loading' || overlay.phase === 'streaming') return
+    const last = overlay.turns[overlay.turns.length - 1]
+    if (last?.phase === 'loading' && last.question) {
+      const question = last.question
+      setDraft((current) => current || question)
+    }
+  }, [overlay.turns, overlay.phase])
 
   useEffect(() => {
     const node = threadRef.current
@@ -163,7 +172,7 @@ export function QuickPopup() {
 
   useLayoutEffect(() => {
     reportHeight()
-  }, [overlay, thumbnail, draft, copied, copyError, actionError, reportHeight])
+  }, [overlay, thumbnail, draft, copied, noteSaved, copyError, actionError, reportHeight])
 
   useEffect(() => {
     const node = rootRef.current
@@ -186,9 +195,13 @@ export function QuickPopup() {
     void window.aura.quick.collapse()
   }
 
-  const copyLast = async () => {
+  const lastAnswer = () => {
     const last = overlay.turns[overlay.turns.length - 1]
-    const text = overlay.text || last?.answer || ''
+    return overlay.text || last?.answer || ''
+  }
+
+  const copyLast = async () => {
+    const text = lastAnswer()
     if (!text) return
     setCopyError(null)
     try {
@@ -198,6 +211,20 @@ export function QuickPopup() {
       copyTimer.current = setTimeout(() => setCopied(false), 1600)
     } catch (error) {
       setCopyError(getErrorInfo(error).message)
+    }
+  }
+
+  const saveLastNote = async () => {
+    const text = lastAnswer()
+    if (!text) return
+    setActionError(null)
+    try {
+      await window.aura.safe.saveNote(text, 'LocalPilot Vision answer')
+      setNoteSaved(true)
+      if (noteTimer.current) clearTimeout(noteTimer.current)
+      noteTimer.current = setTimeout(() => setNoteSaved(false), 1600)
+    } catch (error) {
+      setActionError(getErrorInfo(error).message)
     }
   }
 
@@ -275,9 +302,7 @@ export function QuickPopup() {
     void window.aura.quick.endPopupDrag()
   }
 
-  const modelLoading = visionStatus?.phase === 'loading'
-  const loadingMessage =
-    modelLoading && visionStatus?.message ? visionStatus.message : 'Understanding image…'
+  const loadingMessage = modelLoading && visionStatus?.message ? visionStatus.message : 'Understanding image…'
   const progress = modelLoading ? visionStatus?.progress : undefined
   const showComposer = Boolean(overlay.conversationId) && overlay.turns.length > 0
   const showStandaloneError = overlay.turns.length === 0 && overlay.phase === 'error'
@@ -295,15 +320,18 @@ export function QuickPopup() {
       >
         {turn.question ? (
           <div className="quick-turn-question">
-            <span className="quick-turn-speaker">You asked</span>
+            <span className="quick-turn-speaker sr-only">You asked</span>
             <p>{turn.question}</p>
           </div>
         ) : null}
 
         {turn.phase === 'loading' ? (
           <div className="quick-turn-loading" role="status" aria-live="polite" id={turnTitleId}>
-            <span className="quick-iris" aria-hidden="true" />
             <div className="quick-loading-copy">
+              <span className="v2-status-pill is-live">
+                <span className="v2-status-dot" />
+                Loading model
+              </span>
               <h2>Reading this screen</h2>
               <p className="quick-state-line">
                 <span className="spinner spinner-small" aria-hidden="true" />
@@ -321,11 +349,20 @@ export function QuickPopup() {
                 </div>
               ) : null}
             </div>
+            <button type="button" className="v2-pill-btn v2-pill-small" onClick={collapse}>
+              Stop · Esc
+            </button>
           </div>
         ) : null}
 
         {turn.phase === 'streaming' || turn.phase === 'complete' ? (
           <div className={`quick-answer${turn.phase === 'streaming' ? ' is-streaming' : ''}`}>
+            {turn.phase === 'streaming' ? (
+              <span className="v2-status-pill is-live">
+                <span className="v2-status-dot" />
+                Streaming
+              </span>
+            ) : null}
             <p className="quick-answer-text">{turn.answer}</p>
             {turn.phase === 'streaming' ? (
               <>
@@ -340,18 +377,22 @@ export function QuickPopup() {
 
         {turn.phase === 'error' ? (
           <div className="quick-turn-error" role="alert">
+            <span className="v2-status-pill is-danger">
+              <span className="v2-status-dot" />
+              Error
+            </span>
             <h2>Could not finish</h2>
             <p>{turn.error ?? overlay.error ?? 'The screen scan did not finish. Try again.'}</p>
             {isLast && actionError ? <p className="quick-inline-error">{actionError}</p> : null}
             {isLast ? (
               <div className="quick-turn-actions" role="group" aria-label="Error actions">
-                <button type="button" className="quick-action-btn" onClick={() => void retry()}>
-                  <Icon name="refresh" size={15} />
+                <button type="button" className="v2-pill-btn is-primary" onClick={() => void retry()}>
+                  <Icon name="refresh" size={14} />
                   Try again
                 </button>
                 {overlay.conversationId ? (
-                  <button type="button" className="quick-action-btn" onClick={() => void openInApp()}>
-                    <Icon name="external" size={15} />
+                  <button type="button" className="v2-pill-btn" onClick={() => void openInApp()}>
+                    <Icon name="external" size={14} />
                     Open in app
                   </button>
                 ) : null}
@@ -375,34 +416,17 @@ export function QuickPopup() {
             onPointerCancel={(event) => endDrag(event)}
             onLostPointerCapture={() => endDrag()}
           >
-            <span className={`quick-popup-mark${thumbnail ? ' has-thumb' : ''}`} aria-hidden="true">
-              {thumbnail ? (
-                <>
-                  <img src={thumbnail} alt="" draggable={false} />
-                  <span className="quick-proof-pin" />
-                </>
-              ) : (
-                <ApertureMark size={28} />
-              )}
+            <span className="quick-popup-mark" aria-hidden="true">
+              <ApertureMark size={26} />
             </span>
-            <div className="quick-popup-title">
-              <span className="quick-popup-kicker">Screen chat</span>
-              <span className="quick-popup-source" title={sourceLabel ?? undefined}>
-                {sourceLabel ?? (showStandaloneError ? 'Capture unavailable' : 'Current screen')}
-              </span>
-            </div>
+            <span className="quick-popup-kicker">Screen chat</span>
           </div>
           <div className="quick-popup-controls">
-            <button
-              type="button"
-              className="quick-popup-control"
-              aria-label="Scan screen again"
-              title={busy ? 'Wait for this answer to finish' : 'Scan again'}
-              onClick={() => void rescan()}
-              disabled={busy}
-            >
-              <Icon name="scan" size={15} />
-            </button>
+            {overlay.conversationId && overlay.phase !== 'error' ? (
+              <button type="button" className="v2-pill-btn v2-pill-small" onClick={() => void openInApp()}>
+                Open in app
+              </button>
+            ) : null}
             <button
               type="button"
               className="quick-popup-control"
@@ -416,6 +440,20 @@ export function QuickPopup() {
         </header>
 
         <div className="quick-popup-body">
+          {!showStandaloneError ? (
+            <div className="quick-frame-card">
+              <span className={`quick-frame-thumb${thumbnail ? ' has-thumb' : ''}`} aria-hidden="true">
+                {thumbnail ? <img src={thumbnail} alt="" draggable={false} /> : <ApertureMark size={26} />}
+              </span>
+              <span className="quick-frame-copy">
+                <strong>Captured frame</strong>
+                <small title={sourceLabel ?? undefined}>
+                  {sourceLabel ?? (showStandaloneLoading ? 'Capturing a fresh frame…' : 'Current screen')}
+                </small>
+              </span>
+            </div>
+          ) : null}
+
           {overlay.turns.length > 0 ? (
             <div
               className="quick-thread"
@@ -434,14 +472,20 @@ export function QuickPopup() {
           {showStandaloneLoading ? (
             <div className="quick-thread quick-thread-standalone">
               <div className="quick-turn-loading" role="status" aria-live="polite">
-                <span className="quick-iris" aria-hidden="true" />
                 <div className="quick-loading-copy">
+                  <span className="v2-status-pill is-live">
+                    <span className="v2-status-dot" />
+                    Loading model
+                  </span>
                   <h2>Reading this screen</h2>
                   <p className="quick-state-line">
                     <span className="spinner spinner-small" aria-hidden="true" />
                     Capturing a fresh frame…
                   </p>
                 </div>
+                <button type="button" className="v2-pill-btn v2-pill-small" onClick={collapse}>
+                  Stop · Esc
+                </button>
               </div>
             </div>
           ) : null}
@@ -449,21 +493,25 @@ export function QuickPopup() {
           {showStandaloneError ? (
             <div className="quick-thread quick-thread-standalone">
               <div className="quick-turn-error" role="alert">
+                <span className="v2-status-pill is-danger">
+                  <span className="v2-status-dot" />
+                  Error
+                </span>
                 <h2>Could not finish</h2>
                 <p>{overlay.error ?? 'The screen scan did not finish. Try again.'}</p>
                 {actionError ? <p className="quick-inline-error">{actionError}</p> : null}
                 <div className="quick-turn-actions" role="group" aria-label="Error actions">
-                  <button type="button" className="quick-action-btn" onClick={() => void retry()}>
-                    <Icon name="refresh" size={15} />
+                  <button type="button" className="v2-pill-btn is-primary" onClick={() => void retry()}>
+                    <Icon name="refresh" size={14} />
                     Try again
                   </button>
                   {overlay.conversationId ? (
-                    <button type="button" className="quick-action-btn" onClick={() => void openInApp()}>
-                      <Icon name="external" size={15} />
+                    <button type="button" className="v2-pill-btn" onClick={() => void openInApp()}>
+                      <Icon name="external" size={14} />
                       Open in app
                     </button>
                   ) : null}
-                  <button type="button" className="quick-text-btn" onClick={collapse}>
+                  <button type="button" className="v2-pill-btn" onClick={collapse}>
                     Close
                   </button>
                 </div>
@@ -483,27 +531,35 @@ export function QuickPopup() {
           ) : null}
 
           {overlay.phase === 'complete' && overlay.turns.length > 0 ? (
-            <footer className="quick-popup-foot">
-              <span className="quick-popup-meta">
+            <div className="quick-answer-actions">
+              <button type="button" className="v2-pill-btn" onClick={() => void copyLast()}>
+                <Icon name="copy" size={15} />
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+              <button type="button" className="v2-pill-btn" onClick={() => void saveLastNote()}>
+                <Icon name="bookmark" size={15} />
+                {noteSaved ? 'Saved' : 'Save note'}
+              </button>
+              <span className="quick-popup-meta sr-only">
                 On this computer
                 {overlay.modelId ? ` · ${overlay.modelId}` : ''}
                 {typeof overlay.durationMs === 'number' ? ` · ${formatDuration(overlay.durationMs)}` : ''}
               </span>
-              <div className="quick-popup-foot-actions">
-                <button type="button" className="quick-text-btn" onClick={() => void copyLast()}>
-                  <Icon name="copy" size={14} />
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-                <button type="button" className="quick-text-btn" onClick={() => void openInApp()}>
-                  <Icon name="external" size={14} />
-                  Open in app
-                </button>
-              </div>
-            </footer>
+            </div>
           ) : null}
 
           {showComposer ? (
             <form className="quick-composer" onSubmit={submitFollowUp}>
+              <button
+                type="button"
+                className="quick-composer-plus"
+                aria-label="Scan screen again"
+                title={busy ? 'Wait for this answer to finish' : 'Scan screen again'}
+                onClick={() => void rescan()}
+                disabled={busy}
+              >
+                <Icon name="plus" size={18} />
+              </button>
               <label htmlFor="quick-composer-input" className="sr-only">
                 Ask a follow-up about this screen
               </label>
@@ -513,7 +569,7 @@ export function QuickPopup() {
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={onComposerKeyDown}
-                placeholder={busy ? 'Draft your next question…' : 'Ask a follow-up…'}
+                placeholder={busy ? 'Draft your next question…' : 'Ask a follow-up'}
                 rows={1}
                 maxLength={4000}
               />
@@ -535,8 +591,7 @@ export function QuickPopup() {
                   disabled={!draft.trim()}
                   aria-label="Send follow-up"
                 >
-                  <Icon name="send" size={14} />
-                  Send
+                  <Icon name="arrowUp" size={18} />
                 </button>
               )}
             </form>

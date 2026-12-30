@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import type { Attachment, Conversation, Message } from '@aura/schemas'
 import { formatRelative } from '../lib/format'
 import { ApertureMark, Icon } from './Icons'
-import { ScreenView } from './motion'
+import { Reveal } from './motion'
 
 function cleanSnippet(text: string | undefined, limit = 120): string {
   if (!text) return ''
@@ -10,147 +10,165 @@ function cleanSnippet(text: string | undefined, limit = 120): string {
   return clean.length > limit ? `${clean.slice(0, limit - 1)}…` : clean
 }
 
+function dayBucket(iso: string): 'Today' | 'Yesterday' | 'Earlier' {
+  const date = new Date(iso)
+  const today = new Date()
+  const startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()
+  const time = date.getTime()
+  if (time >= startToday) return 'Today'
+  if (time >= startToday - 24 * 60 * 60 * 1000) return 'Yesterday'
+  return 'Earlier'
+}
+
 export function HistoryView({
   conversations,
   messages,
   attachmentMap,
   imageUrls,
-  activeId,
   onSelect,
   onDelete,
   onContinue,
-  workspace
+  onClearAll
 }: {
   conversations: Conversation[]
   messages: Message[]
   attachmentMap: Record<string, Attachment>
   imageUrls: Record<string, string>
-  activeId: string | null
   onSelect: (id: string) => void
   onDelete: (conversation: Conversation) => void
   onContinue: (conversation: Conversation) => void
-  workspace?: ReactNode
+  onClearAll: () => void
 }) {
-  return (
-    <div className="lp-history">
-      <aside className="lp-history-list" aria-label="Conversation history">
-        <header className="lp-history-head">
-          <div>
-            <p className="lp-eyebrow">Kept local</p>
-            <div className="lp-history-title-row">
-              <h1>Sessions</h1>
-              {conversations.length > 0 ? (
-                <span className="lp-count" aria-label={`${conversations.length} sessions`}>
-                  {conversations.length}
-                </span>
-              ) : null}
-            </div>
-          </div>
-          <p className="lp-history-lede">Every observed frame and answer, kept on this computer.</p>
-        </header>
+  const [query, setQuery] = useState('')
 
-        {conversations.length === 0 ? (
-          <div className="lp-history-empty">
-            <span className="lp-history-empty-mark" aria-hidden="true">
-              <ApertureMark size={46} />
+  const rows = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return conversations
+      .map((conversation) => {
+        const thread = messages
+          .filter((message) => message.conversationId === conversation.id)
+          .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+        const latestMessage = thread[thread.length - 1]
+        const latestAssistant = [...thread].reverse().find((message) => message.role === 'assistant')
+        const latestUser = [...thread].reverse().find((message) => message.role === 'user')
+        const snippet =
+          cleanSnippet(latestAssistant?.content ?? latestUser?.content) ||
+          (latestUser ? 'Waiting for result' : 'Capture saved')
+        const firstUserWithImage = thread.find(
+          (message) => message.role === 'user' && (message.attachmentIds ?? []).length > 0
+        )
+        const thumbAttachment = firstUserWithImage
+          ? (firstUserWithImage.attachmentIds ?? [])
+              .map((id) => attachmentMap[id])
+              .find((attachment): attachment is Attachment => Boolean(attachment))
+          : undefined
+        const thumbUrl = thumbAttachment ? imageUrls[thumbAttachment.id] : undefined
+        const ready = latestMessage?.role === 'assistant'
+        return {
+          conversation,
+          snippet,
+          thumbUrl,
+          ready,
+          bucket: dayBucket(conversation.updatedAt)
+        }
+      })
+      .filter((row) => {
+        if (!needle) return true
+        return (
+          row.conversation.title.toLowerCase().includes(needle) ||
+          row.snippet.toLowerCase().includes(needle)
+        )
+      })
+  }, [attachmentMap, conversations, imageUrls, messages, query])
+
+  const groups: Array<{ label: string; rows: typeof rows }> = ['Today', 'Yesterday', 'Earlier']
+    .map((label) => ({ label, rows: rows.filter((row) => row.bucket === label) }))
+    .filter((group) => group.rows.length > 0)
+
+  return (
+    <div className="v2-view v2-history">
+      <Reveal>
+        <div className="v2-history-tools">
+          <input
+            type="search"
+            className="v2-search-input"
+            aria-label="Search scans"
+            placeholder="Search scans"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <button
+            type="button"
+            className="v2-clear-history"
+            onClick={onClearAll}
+            disabled={conversations.length === 0}
+          >
+            Clear history
+          </button>
+        </div>
+
+        {groups.length === 0 ? (
+          <div className="v2-history-empty">
+            <span className="v2-history-empty-mark" aria-hidden="true">
+              <ApertureMark size={42} />
             </span>
-            <p>Screen scans and analyzed captures appear here on this computer.</p>
+            <p>
+              {conversations.length === 0
+                ? 'No scans yet. Capture your screen or attach an image to get started.'
+                : 'No scans match that search.'}
+            </p>
           </div>
         ) : (
-          <nav className="lp-contact-sheet" aria-label="Saved conversations">
-            {conversations.map((conversation, index) => {
-              const active = conversation.id === activeId
-              const thread = messages
-                .filter((message) => message.conversationId === conversation.id)
-                .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-              const latestMessage = thread[thread.length - 1]
-              const latestAssistant = [...thread].reverse().find((message) => message.role === 'assistant')
-              const latestUser = [...thread].reverse().find((message) => message.role === 'user')
-              const snippet = cleanSnippet(latestAssistant?.content ?? latestUser?.content) || 'Capture saved'
-              const firstUserWithImage = thread.find(
-                (message) =>
-                  message.role === 'user' && (message.attachmentIds ?? []).length > 0
-              )
-              const thumbAttachment = firstUserWithImage
-                ? (firstUserWithImage.attachmentIds ?? [])
-                    .map((id) => attachmentMap[id])
-                    .find((attachment): attachment is Attachment => Boolean(attachment))
-                : undefined
-              const thumbUrl = thumbAttachment ? imageUrls[thumbAttachment.id] : undefined
-              return (
-                <article
-                  key={conversation.id}
-                  className={`lp-contact-card${active ? ' lp-contact-card-active' : ''}`}
-                >
-                  <button
-                    type="button"
-                    className="lp-contact-main"
-                    onClick={() => onSelect(conversation.id)}
-                    aria-current={active ? 'page' : undefined}
-                  >
-                    <span className={`lp-contact-print${thumbUrl ? ' has-image' : ''}`} aria-hidden="true">
-                      {thumbUrl ? (
-                        <img src={thumbUrl} alt="" draggable={false} />
-                      ) : (
-                        <ApertureMark size={38} />
-                      )}
-                      <span className="lp-contact-pin" />
-                      <span className="lp-contact-index">{String(index + 1).padStart(2, '0')}</span>
-                    </span>
-                    <span className="lp-contact-caption">
-                      <span className="lp-history-row-title">{conversation.title}</span>
-                      <span className="lp-history-snippet">{snippet}</span>
-                      <span className="lp-history-meta">
-                        {formatRelative(conversation.updatedAt)}
-                        <span aria-hidden="true"> · </span>
-                        {latestMessage?.role === 'assistant' ? 'Answer ready' : 'Incomplete'}
+          groups.map((group) => (
+            <section key={group.label} className="v2-history-group" aria-label={group.label}>
+              <h2>{group.label}</h2>
+              <div className="v2-history-list">
+                {group.rows.map(({ conversation, snippet, thumbUrl, ready }) => (
+                  <article key={conversation.id} className="v2-history-card">
+                    <button
+                      type="button"
+                      className="v2-history-main"
+                      onClick={() => onSelect(conversation.id)}
+                    >
+                      <span className={`v2-history-thumb${thumbUrl ? ' has-image' : ''}`} aria-hidden="true">
+                        {thumbUrl ? <img src={thumbUrl} alt="" draggable={false} /> : <ApertureMark size={28} />}
                       </span>
-                    </span>
-                  </button>
-                  <div className="lp-history-actions">
-                    <button
-                      type="button"
-                      className="lp-icon-btn"
-                      title="Send to phone"
-                      aria-label={`Send ${conversation.title} to phone`}
-                      onClick={() => onContinue(conversation)}
-                    >
-                      <Icon name="phone" size={15} />
+                      <span className="v2-history-copy">
+                        <strong>{conversation.title}</strong>
+                        <small>{snippet}</small>
+                      </span>
+                      <span className="v2-history-time">{formatRelative(conversation.updatedAt)}</span>
+                      <span className={`v2-history-status${ready ? ' is-ready' : ' is-incomplete'}`}>
+                        {ready ? 'Ready' : 'Incomplete'}
+                      </span>
                     </button>
-                    <button
-                      type="button"
-                      className="lp-icon-btn lp-icon-btn-danger"
-                      title="Delete session"
-                      aria-label={`Delete ${conversation.title}`}
-                      onClick={() => onDelete(conversation)}
-                    >
-                      <Icon name="trash" size={15} />
-                    </button>
-                  </div>
-                </article>
-              )
-            })}
-          </nav>
+                    <div className="v2-history-actions">
+                      <button
+                        type="button"
+                        className="v2-icon-btn"
+                        aria-label={`Send ${conversation.title} to phone`}
+                        title="Send to phone"
+                        onClick={() => onContinue(conversation)}
+                      >
+                        <Icon name="phone" size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="v2-icon-btn is-danger"
+                        aria-label={`Delete ${conversation.title}`}
+                        title="Delete session"
+                        onClick={() => onDelete(conversation)}
+                      >
+                        <Icon name="trash" size={15} />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))
         )}
-      </aside>
-
-      <div className="lp-history-workspace">
-        <ScreenView screenKey={activeId ?? 'none'} className="lp-history-workspace-inner">
-          {workspace ?? (
-            <div className="lp-history-empty-workspace">
-              <span className="lp-history-empty-art" aria-hidden="true">
-                <ApertureMark size={96} />
-              </span>
-              <p className="lp-eyebrow">On-device answer</p>
-              <h2>Select a session</h2>
-              <p>
-                Open a saved screen scan or capture to review the evidence, instruction and answer. New
-                captures start from Assistant.
-              </p>
-            </div>
-          )}
-        </ScreenView>
-      </div>
+      </Reveal>
     </div>
   )
 }

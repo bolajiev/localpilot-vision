@@ -62,6 +62,14 @@ describe('desktop fast reply configuration', () => {
 
   it('uses the LocalPilot Vision Home dark design rules, has no Edit UI, and opens image previews', () => {
     const css = read('src/home.css')
+    const layout = read('src/design-v2.css')
+    expect(layout).toContain('supplied desktop design project')
+    expect(layout).toContain('.v2-rail')
+    expect(layout).toContain('.v2-scan-card')
+    expect(layout).toContain('.v2-intake-grid')
+    expect(layout).toContain('.v2-chat-inner')
+    expect(layout).toContain('.v2-history-card')
+    expect(layout).toContain('.v2-settings-grid')
     for (const token of [
       '--lp-paper: #0a0b0d',
       '--lp-paper-raised: #141519',
@@ -76,6 +84,10 @@ describe('desktop fast reply configuration', () => {
     expect(css).toContain('.lp-intake-print')
     expect(css).toContain('.quick-popup-card')
     expect(read('src/main.tsx')).toContain("document.documentElement.dataset.theme = 'dark'")
+    expect(read('src/App.tsx')).toContain('<SettingsPage')
+    expect(read('src/components/HistoryView.tsx')).toContain('Search scans')
+    expect(read('src/components/SettingsPage.tsx')).toContain('Local AI')
+    expect(read('src/components/ControlCentre.tsx')).toContain('What do you see?')
 
     const bubble = read('src/components/MessageItem.tsx')
     expect(bubble).toContain('Copy')

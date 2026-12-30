@@ -359,8 +359,8 @@ expect(await screen.findByRole('heading', { name: 'What do you see?' })).toBeInT
     expect(screen.queryByRole('button', { name: /^(Understand|Read|Work)$/ })).not.toBeInTheDocument()
 
 fireEvent.click(screen.getByRole('button', { name: /Attach image/i }))
-expect(await screen.findByText('board.png')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Ask about this capture.' })).toBeInTheDocument()
+    expect(await screen.findByText('Ask about it')).toBeInTheDocument()
+    expect(screen.getByText('Attached image')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Preview board.png' }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
@@ -368,13 +368,13 @@ expect(await screen.findByText('board.png')).toBeInTheDocument()
     fireEvent.keyDown(document, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByAltText('Preview image: board.png')).not.toBeInTheDocument())
 
-    const input = screen.getByLabelText('What do you want to know?')
+    const input = screen.getByLabelText('Ask about it')
 fireEvent.change(input, { target: { value: 'What is this object?' } })
 fireEvent.click(screen.getByRole('button', { name: 'Analyze capture' }))
 
 const errorAlert = await screen.findByRole('alert')
     expect(errorAlert).toHaveTextContent('The model could not finish analysing this image. Please try again.')
-    expect(screen.getByText('Task did not finish')).toBeInTheDocument()
+    expect(screen.getByText('Could not finish')).toBeInTheDocument()
     expect(harness.analyze).toHaveBeenCalledTimes(1)
     expect(harness.analyze.mock.calls[0]?.[0]).toMatchObject({
       preset: 'understand',
@@ -394,9 +394,8 @@ expect(
       imagePaths: [expect.stringMatching(/^\/userData\/attachments\/.+\/stored-board\.png$/)],
     })
     expect(harness.persistence).toHaveBeenCalledWith('/tmp/picked-board.png', expect.any(String))
-    expect(screen.getAllByText('VisionPsy2-850M').length).toBeGreaterThan(0)
-    expect(screen.getByText('4.3 s')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'What is this object?' })).toBeInTheDocument()
+    expect(screen.getByText('What is this object?')).toBeInTheDocument()
+    expect(screen.getByTitle('VisionPsy2-850M · 4.3 s')).toBeInTheDocument()
 
     // Answer actions are Copy / Save note only — no Edit UI.
     const answer = screen.getByRole('article', { name: 'LocalPilot Vision answer' })
@@ -428,14 +427,13 @@ expect(
 
     expect(await screen.findByRole('heading', { name: 'What do you see?' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Observe screen/i }))
-    expect(await screen.findByRole('heading', { name: 'Ask about this capture.' })).toBeInTheDocument()
-    expect(screen.getByText('New screen content captured')).toBeInTheDocument()
+    expect(await screen.findByText('Ask about it')).toBeInTheDocument()
     expect(screen.getByAltText('Observed screen context: Desktop 1')).toBeInTheDocument()
     expect(harness.observe).toHaveBeenCalledTimes(1)
 
-    fireEvent.click(screen.getByRole('button', { name: /Observe again/i }))
-    expect(await screen.findByText('Unchanged · cached context reused')).toBeInTheDocument()
-    expect(harness.observe).toHaveBeenCalledTimes(2)
+    fireEvent.click(screen.getByRole('button', { name: /Retake/ }))
+    await waitFor(() => expect(harness.observe).toHaveBeenCalledTimes(2))
+    expect(screen.getByAltText('Observed screen context: Desktop 1')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Analyze capture' })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Analyze capture' }))
     expect(harness.persistCapture).toHaveBeenCalledWith('/tmp/capture-screen.png', expect.any(String))
@@ -526,7 +524,8 @@ expect(
     })
 
     harness.emitOpen({ conversationId: conversationId as string })
-    expect(await screen.findByRole('heading', { name: 'Sessions' })).toBeInTheDocument()
+    expect((await screen.findAllByRole('article', { name: 'LocalPilot Vision answer' })).length).toBeGreaterThan(0)
+    expect(await screen.findByText('The highlighted control is Save.')).toBeInTheDocument()
     await waitFor(() => {
       const stored = harness.saved.at(-1)
       const messages = stored?.messages.filter((message) => message.conversationId === conversationId) ?? []

@@ -3,7 +3,7 @@ import type { PickedImage } from '../electron/shared/ipc'
 
 export type ToastKind = 'info' | 'success' | 'warning' | 'error'
 
-export type AppView = 'control' | 'activity' | 'history'
+export type AppView = 'control' | 'activity' | 'history' | 'settings'
 
 export type ActivityKind = 'capture' | 'context' | 'task' | 'action' | 'system' | 'error'
 

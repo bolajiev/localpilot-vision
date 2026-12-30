@@ -74,6 +74,7 @@ function installPopupApi(initialOverlay: QuickOverlayState, initialVision: Visio
   const retry = vi.fn(async () => undefined)
   const scan = vi.fn(async () => quickState)
   const openInApp = vi.fn(async () => undefined)
+  const saveNote = vi.fn(async () => ({ path: '/notes/answer.md' }))
   const resizePopup = vi.fn(async () => undefined)
   const beginPopupDrag = vi.fn(async () => undefined)
   const endPopupDrag = vi.fn(async () => undefined)
@@ -115,6 +116,11 @@ function installPopupApi(initialOverlay: QuickOverlayState, initialVision: Visio
       onRetry: vi.fn(() => () => undefined),
       onOpenConversation: vi.fn(() => () => undefined)
     },
+    safe: {
+      saveNote,
+      copyText: vi.fn(async () => undefined),
+      copySuggestedCommand: vi.fn(async () => undefined)
+    },
     vision: {
       getStatus: vi.fn(async () => ({ status: initialVision, ready: initialVision?.phase === 'ready' })),
       onStatus: vi.fn((listener: (status: VisionStatusPayload) => void) => {
@@ -138,6 +144,7 @@ function installPopupApi(initialOverlay: QuickOverlayState, initialVision: Visio
     retry,
     scan,
     openInApp,
+    saveNote,
     updateOverlay,
     resizePopup,
     beginPopupDrag,
@@ -292,11 +299,14 @@ describe('floating screen chat', () => {
     expect(screen.getByText(/4\.2 s/)).toBeInTheDocument()
 
     harness.emitContext({ thumbnail: 'data:image/png;base64,thumb' })
-    await waitFor(() => expect(document.querySelector('.quick-popup-mark img')).toBeInTheDocument())
+    await waitFor(() => expect(document.querySelector('.quick-frame-thumb img')).toBeInTheDocument())
 
     await user.click(screen.getByRole('button', { name: 'Copy' }))
     expect(harness.copy).toHaveBeenCalledWith(firstAnswer)
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save note' }))
+    expect(harness.saveNote).toHaveBeenCalledWith(firstAnswer, 'LocalPilot Vision answer')
+    expect(await screen.findByRole('button', { name: 'Saved' })).toBeInTheDocument()
 
     const composer = screen.getByLabelText('Ask a follow-up about this screen')
     await user.type(composer, 'What should I click?')
@@ -383,7 +393,6 @@ describe('floating screen chat', () => {
     const first = render(<QuickPopup />)
     expect(await screen.findByRole('heading', { name: 'Could not finish' })).toBeInTheDocument()
     expect(screen.getByText('That screen could not be captured. Try again.')).toBeInTheDocument()
-    expect(screen.getByText('Capture unavailable')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Open in app' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(captureError.scan).toHaveBeenCalledTimes(1)

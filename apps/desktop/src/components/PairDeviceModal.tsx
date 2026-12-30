@@ -89,8 +89,8 @@ export function PairDeviceModal({ sync, config, currentDeviceId, onClose, onOpen
   return (
     <>
       <Modal
-        title="Devices & pairing"
-        subtitle="Pair your Android phone with this desktop using a one-time code."
+        title="Pair your phone"
+        subtitle="Open LocalPilot on your phone and scan or paste this one-time link. Text syncs by default; images need your approval."
         onClose={onClose}
         size="lg"
         footer={

@@ -129,8 +129,7 @@ describe('generated answer review and preview', () => {
       />
     )
     expect(screen.getByText('Edited · original kept')).toBeInTheDocument()
-    expect(screen.getByText('VisionPsy2-850M')).toBeInTheDocument()
-    expect(screen.getByText('1.5 s')).toBeInTheDocument()
+    expect(screen.getByTitle('VisionPsy2-850M · 1.5 s')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /view original model output/i }))
     expect(screen.getByText('Visible label reads AURA DEV BOARD.')).toBeInTheDocument()

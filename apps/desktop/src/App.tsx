@@ -28,8 +28,9 @@ import { HistoryView } from './components/HistoryView'
 import { ApertureMark, Icon } from './components/Icons'
 import { PairDeviceModal } from './components/PairDeviceModal'
 import { SafeActionDialog } from './components/SafeActionDialog'
-import { SessionView, type SessionSyncInfo } from './components/SessionView'
+import { SessionView } from './components/SessionView'
 import { SettingsModal } from './components/SettingsModal'
+import { SettingsPage } from './components/SettingsPage'
 import { Toasts } from './components/Toasts'
 import { ScreenView } from './components/motion'
 import { useLocalStore } from './hooks/useLocalStore'
@@ -183,6 +184,7 @@ export function App() {
   const [handoffFor, setHandoffFor] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null)
   const [showClearData, setShowClearData] = useState(false)
+  const [showClearScans, setShowClearScans] = useState(false)
   const [shareTarget, setShareTarget] = useState<Attachment | null>(null)
   const [sharingId, setSharingId] = useState<string | null>(null)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
@@ -561,6 +563,47 @@ export function App() {
     setActiveConversationId(conversationId)
     setView('history')
   }, [])
+
+  const selectView = useCallback(
+    (next: AppView) => {
+      if (next === 'control') {
+        goNewConversation()
+        return
+      }
+      setActiveConversationId(null)
+      setView(next)
+      setRunError(null)
+    },
+    [goNewConversation]
+  )
+
+  const clearScans = useCallback(() => {
+    const snapshot = dataRef.current
+    if (!snapshot) return
+    if (activeRunRef.current) {
+      pushToast('warning', 'Stop the running analysis before clearing history.')
+      return
+    }
+    const localPaths = snapshot.attachments
+      .map((attachment) => attachment.localUri)
+      .filter((value): value is string => Boolean(value))
+    update((previous) => ({
+      ...previous,
+      conversations: [],
+      messages: [],
+      attachments: [],
+      runs: []
+    }))
+    commitDrafts(() => ({}))
+    setActiveConversationId(null)
+    setRunError(null)
+    setHandoffFor(null)
+    setShowClearScans(false)
+    if (localPaths.length > 0) {
+      void window.aura.files.deleteLocal(localPaths).catch(() => undefined)
+    }
+    pushToast('success', 'History cleared. Local scans and photos were removed from this computer.')
+  }, [commitDrafts, pushToast, update])
 
   // --- Model execution -----------------------------------------------------
   const runAnalysis = useCallback(
@@ -1154,26 +1197,6 @@ export function App() {
     }
   }, [pushToast, quickState?.orbEnabled])
 
-  const discardIntake = useCallback(() => {
-    const images = draftsRef.current[CONTROL_DRAFT_KEY]?.images ?? []
-    for (const image of images) {
-      if (image.isTemp && image.kind !== 'capture') {
-        void window.aura.files.discardTemp(image.path).catch(() => undefined)
-      }
-    }
-    commitDrafts((previous) => {
-      if (!(CONTROL_DRAFT_KEY in previous)) return previous
-      const next = { ...previous }
-      delete next[CONTROL_DRAFT_KEY]
-      return next
-    })
-    const contextPath = screenContext?.capture.path
-    setScreenContext(null)
-    setScreenError(null)
-    setRunError(null)
-    if (contextPath) void window.aura.capture.discard(contextPath).catch(() => undefined)
-  }, [commitDrafts, screenContext?.capture.path])
-
   useEffect(() => {
     const offScan = window.aura.quick.onScan((payload) => {
       void runQuickScan(payload)
@@ -1590,97 +1613,108 @@ export function App() {
   const handoffCount = sync.handoffs.filter(
     (handoff) => handoff.status === 'pending' || handoff.status === 'available'
   ).length
-  const viewTitle = view === 'control' ? 'Assistant' : view === 'activity' ? 'Activity' : 'History'
   const linkReady = sync.configured && sync.signedIn
   const phoneLink = linkReady
-    ? {
-        detail: data.settings.syncEnabled
-          ? 'Linked on this account · text sync is on.'
-          : 'Linked on this account · text sync is paused.',
-        action: 'Link phone'
-      }
+    ? { short: data.settings.syncEnabled ? 'Linked · text sync on' : 'Linked · sync paused', action: 'Manage' }
     : sync.configured
-      ? {
-          detail: 'Sign in on this computer, then link your phone with one scan.',
-          action: 'Link phone'
-        }
-      : {
-          detail: 'Connect sync once to pair your phone and send sessions.',
-          action: 'Set up linking'
-        }
-
-  const buildSessionSync = (conversationId: string): SessionSyncInfo => ({
-    configured: sync.configured,
-    signedIn: sync.signedIn,
-    syncingConversationId: sync.syncingConversationId,
-    onSyncNow: () => {
-      if (conversationId) void sync.syncConversationNow(conversationId)
-    },
-    onOpenSettings: () => openSettings('sync')
-  })
+      ? { short: 'Signed out', action: 'Link' }
+      : { short: 'Not paired', action: 'Pair' }
 
   const updateCurrentQuestion = (value: string) =>
     updateDraft(currentDraftKey, (previous) => ({ ...previous, question: value }))
-  const screenKey =
-    view === 'history' ? 'history' : view === 'activity' ? 'activity' : `control:${activeConversationId ?? 'home'}`
+
+  const hasIntake = !activeConversation && (Boolean(screenContext) || draft.images.length > 0)
+  const viewTitle = activeConversation
+    ? 'New capture'
+    : hasIntake && view === 'control'
+      ? 'New capture'
+      : view === 'activity'
+        ? 'Activity'
+        : view === 'settings'
+          ? 'Settings'
+          : view === 'history'
+            ? 'History'
+            : 'Home'
+  const modelStatusLabel = vision.ready
+    ? 'Model ready'
+    : vision.status?.phase === 'loading'
+      ? 'Preparing model'
+      : vision.status?.phase === 'error' && vision.status.errorCode
+        ? 'Model error'
+        : models.state?.ready
+          ? 'Model cached'
+          : 'Model on demand'
+  const modelStatusTone = vision.ready
+    ? 'is-ready'
+    : vision.status?.phase === 'loading'
+      ? 'is-loading'
+      : vision.status?.phase === 'error' && vision.status.errorCode
+        ? 'is-error'
+        : ''
+  const screenKey = activeConversation
+    ? `session:${activeConversation.id}:${view}`
+    : hasIntake && view === 'control'
+      ? 'intake'
+      : view === 'history'
+        ? 'history'
+        : view === 'activity'
+          ? 'activity'
+          : view === 'settings'
+            ? 'settings'
+            : 'home'
 
   return (
-    <div className="app-shell lp-shell" data-view={view}>
+    <div className="app-shell lp-shell v2-shell" data-view={view}>
       <ControlRail
         view={view}
-        onSelectView={setView}
-        onNewCapture={goNewConversation}
-        onLinkPhone={() => setShowPair(true)}
-        onOpenInbox={() => setShowInbox(true)}
-        onOpenSettings={() => openSettings('general')}
-        handoffCount={handoffCount}
+        onSelectView={selectView}
+        onQuickScan={() => void triggerQuickScan()}
+        quickBusy={observingScreen || Boolean(quickState?.scanInFlight)}
         visionStatus={vision.status}
         visionReady={vision.ready}
-        saveState={saveState}
-        sync={{
-          configured: sync.configured,
-          signedIn: sync.signedIn,
-          enabled: Boolean(data.settings.syncEnabled),
-          lastError: sync.lastSyncError
-        }}
       />
 
-      <main className="lp-main-area">
-        <header className="lp-topbar">
-          <div className="lp-topbar-title">
-            <span className="lp-topbar-brand">LocalPilot Vision</span>
-            <span className="lp-topbar-sep" aria-hidden="true">
-              /
+      <main className="v2-main">
+        <header className="v2-topbar">
+          <span className="v2-page-title">{viewTitle}</span>
+          <div className="v2-topbar-right">
+            <span className="v2-top-chip">{quickState?.shortcut ?? 'Ctrl+Shift+Space'}</span>
+            <span className={`v2-top-chip v2-model-chip ${modelStatusTone}`}>
+              <span className="v2-model-dot" aria-hidden="true" />
+              {modelStatusLabel}
             </span>
-            <span className="lp-topbar-page">{viewTitle}</span>
-          </div>
-          <div className="lp-topbar-actions">
-            <button
-              type="button"
-              className="lp-topbar-link"
-              onClick={() => setShowPair(true)}
-              title="Link your phone or open devices"
-            >
-              <Icon name="link" size={15} />
-              <span>{linkReady ? 'Phone link ready' : 'Link phone'}</span>
-            </button>
-            <button
-              type="button"
-              className="lp-scan-button lp-topbar-scan"
-              onClick={() => void triggerQuickScan()}
-              disabled={observingScreen || Boolean(quickState?.scanInFlight)}
-              title={`Quick scan (${quickState?.shortcut ?? 'Ctrl+Shift+Space'})`}
-            >
-              <span className="lp-scan-button-sun" aria-hidden="true" />
-              <span>Quick scan</span>
-              <kbd>{quickState?.shortcut ?? 'Ctrl+Shift+Space'}</kbd>
-            </button>
           </div>
         </header>
 
-        <div className="lp-main-content">
+        <div className="v2-content">
           <ScreenView screenKey={screenKey}>
-            {view === 'control' ? (
+            {activeConversation ? (
+              <SessionView
+                conversation={activeConversation}
+                messages={activeMessages}
+                attachmentMap={attachmentMap}
+                imageUrls={imageUrls}
+                draft={draft}
+                activeRun={activeRun}
+                runError={activeError}
+                visionStatus={vision.status}
+                onDraftQuestionChange={(value) =>
+                  updateDraft(activeConversation.id, (previous) => ({ ...previous, question: value }))
+                }
+                onRemovePending={(imageId) => removePendingImage(activeConversation.id, imageId)}
+                onAttachImage={() => void handleAttachImage()}
+                onPasteImage={(dataUrl, filename) => void handlePasteImage(dataUrl, filename)}
+                onSend={() => void sendMessage()}
+                onRetry={retryAnalysis}
+                onCancel={() => void cancelAnalysis()}
+                onDismissError={() => setRunError(null)}
+                onSafeAction={setSafeAction}
+                onShareAttachment={setShareTarget}
+                onDownloadAttachment={(attachment) => void downloadSharedAttachment(attachment)}
+                sharingId={sharingId}
+                downloadingId={downloadingId}
+              />
+            ) : view === 'control' ? (
               <ControlCentre
                 config={config}
                 models={models}
@@ -1690,101 +1724,63 @@ export function App() {
                 onToggleOrb={() => void toggleOrb()}
                 onLinkPhone={() => setShowPair(true)}
                 phoneLink={phoneLink}
-                sessionSync={buildSessionSync(activeConversation?.id ?? '')}
                 screenContext={screenContext}
                 observingScreen={observingScreen}
                 screenError={screenError}
                 onObserveScreen={() => void observeScreen()}
                 onChooseWindow={() => setShowCapture(true)}
                 onClearScreenContext={() => void clearScreenContext()}
-                conversation={activeConversation}
-                messages={activeConversation ? activeMessages : []}
-                attachmentMap={attachmentMap}
-                imageUrls={imageUrls}
                 draft={draft}
                 activeRun={activeRun}
-                runError={activeError}
                 onQuestionChange={updateCurrentQuestion}
                 onRemovePending={(imageId) => removePendingImage(currentDraftKey, imageId)}
                 onAttachImage={() => void handleAttachImage()}
                 onPasteImage={(dataUrl, filename) => void handlePasteImage(dataUrl, filename)}
                 onSend={() => {
-                  if (activeConversation) {
-                    void sendMessage()
-                  } else {
-                    void sendMessage({
-                      preset: 'understand',
-                      screenCapture: screenContext,
-                      fromControl: true
-                    })
-                  }
+                  void sendMessage({
+                    preset: 'understand',
+                    screenCapture: screenContext,
+                    fromControl: true
+                  })
                 }}
-                onRetry={retryAnalysis}
-                onCancel={() => void cancelAnalysis()}
-                onDismissError={() => setRunError(null)}
-                onSafeAction={setSafeAction}
-                onShareAttachment={setShareTarget}
-                onDownloadAttachment={(attachment) => void downloadSharedAttachment(attachment)}
-                onContinueOnPhone={() => {
-                  if (activeConversation) setHandoffFor(activeConversation.id)
-                }}
-                sharingId={sharingId}
-                downloadingId={downloadingId}
-                onDiscardIntake={discardIntake}
                 onPrepareVision={() => void vision.prepare()}
               />
-            ) : null}
-
-            {view === 'activity' ? <ActivityView events={activities} runs={data.runs} /> : null}
-
-            {view === 'history' ? (
+            ) : view === 'history' ? (
               <HistoryView
                 conversations={conversations}
                 messages={data.messages}
                 attachmentMap={attachmentMap}
                 imageUrls={imageUrls}
-                activeId={activeConversationId}
                 onSelect={selectConversation}
                 onDelete={(conversation) => setDeleteTarget(conversation)}
                 onContinue={(conversation) => {
                   setActiveConversationId(conversation.id)
                   setHandoffFor(conversation.id)
                 }}
-                workspace={
-                  activeConversation ? (
-                    <SessionView
-                      conversation={activeConversation}
-                      messages={activeMessages}
-                      attachmentMap={attachmentMap}
-                      imageUrls={imageUrls}
-                      draft={drafts[activeConversation.id] ?? EMPTY_DRAFT}
-                      activeRun={activeRun}
-                      runError={activeError}
-                      visionStatus={vision.status}
-                      onPrepareVision={() => void vision.prepare()}
-                      onDraftQuestionChange={(value) =>
-                        updateDraft(activeConversation.id, (previous) => ({ ...previous, question: value }))
-                      }
-                      onRemovePending={(imageId) => removePendingImage(activeConversation.id, imageId)}
-                      onAttachImage={() => void handleAttachImage()}
-                      onPasteImage={(dataUrl, filename) => void handlePasteImage(dataUrl, filename)}
-                      onCaptureScreen={() => setShowCapture(true)}
-                      onSend={() => void sendMessage()}
-                      onRetry={retryAnalysis}
-                      onCancel={() => void cancelAnalysis()}
-                      onDismissError={() => setRunError(null)}
-                            onSafeAction={setSafeAction}
-                      onShareAttachment={setShareTarget}
-                      onDownloadAttachment={(attachment) => void downloadSharedAttachment(attachment)}
-                      sharingId={sharingId}
-                      downloadingId={downloadingId}
-                      sync={buildSessionSync(activeConversation.id)}
-                      onContinueOnPhone={() => setHandoffFor(activeConversation.id)}
-                    />
-                  ) : undefined
-                }
+                onClearAll={() => setShowClearScans(true)}
               />
-            ) : null}
+            ) : view === 'activity' ? (
+              <ActivityView events={activities} runs={data.runs} conversations={conversations} />
+            ) : (
+              <SettingsPage
+                config={config}
+                data={data}
+                update={update}
+                sync={sync}
+                vision={vision}
+                models={models}
+                updates={updates}
+                quickState={quickState}
+                handoffCount={handoffCount}
+                onToggleOrb={() => void toggleOrb()}
+                onOpenPair={() => setShowPair(true)}
+                onOpenInbox={() => setShowInbox(true)}
+                onClearAll={() => setShowClearScans(true)}
+                onOpenActivity={() => selectView('activity')}
+                onOpenAdvanced={(tab) => openSettings(tab)}
+                pushToast={pushToast}
+              />
+            )}
           </ScreenView>
         </div>
       </main>
@@ -1874,21 +1870,27 @@ export function App() {
 
       {sharingAttachment ? (
         <ConfirmDialog
-          title="Share this image to your other devices?"
-          confirmLabel="Upload & share image"
+          title="Send image to phone?"
+          confirmLabel="Send once"
           onCancel={() => {
             if (!sharingId) setShareTarget(null)
           }}
           onConfirm={confirmShareAttachment}
         >
-          <p>
-            <strong>{sharingAttachment.filename}</strong> ({formatBytes(sharingAttachment.fileSize)}) will be uploaded
-            from this computer to your private LocalPilot Vision storage bucket so other signed-in devices on your account can
-            download it.
-          </p>
+          <p>Only text syncs by default. Send this image once?</p>
+          {sharingAttachment.localUri ? (
+            <div className="v2-confirm-image">
+              <img
+                src={imageUrls[sharingAttachment.id] || sharingAttachment.localUri}
+                alt={`${sharingAttachment.filename} preview`}
+              />
+            </div>
+          ) : null}
           <p className="confirm-note">
-            Only this image is uploaded. Other images in this conversation stay local, and nothing is uploaded until
-            you press Upload &amp; share image.
+            <strong>{sharingAttachment.filename}</strong> ({formatBytes(sharingAttachment.fileSize)}) will be uploaded
+            from this computer to your private LocalPilot Vision storage bucket so other signed-in devices on your
+            account can download it. Other images in this conversation stay local, and nothing is uploaded until you
+            press Send once.
           </p>
         </ConfirmDialog>
       ) : null}
@@ -1917,6 +1919,21 @@ export function App() {
               : ' Cloud copies (if any) are not touched while sync is off or signed out.'}
           </p>
           <p className="confirm-note">This cannot be undone.</p>
+        </ConfirmDialog>
+      ) : null}
+
+      {showClearScans ? (
+        <ConfirmDialog
+          title="Clear all scans?"
+          confirmLabel="Clear all"
+          tone="danger"
+          onCancel={() => setShowClearScans(false)}
+          onConfirm={clearScans}
+        >
+          <p>This removes every session and photo stored on this computer. You cannot undo it.</p>
+          {sync.signedIn && data.settings.syncEnabled ? (
+            <p className="confirm-note">Synced cloud copies stay in your account until deleted there.</p>
+          ) : null}
         </ConfirmDialog>
       ) : null}
 

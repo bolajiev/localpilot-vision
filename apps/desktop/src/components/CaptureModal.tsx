@@ -13,6 +13,7 @@ export function CaptureModal({ onClose, onCaptured }: CaptureModalProps) {
   const [sources, setSources] = useState<ScreenSource[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [capturingId, setCapturingId] = useState<string | null>(null)
 
   const loadSources = useCallback(async () => {
@@ -21,8 +22,10 @@ export function CaptureModal({ onClose, onCaptured }: CaptureModalProps) {
     try {
       const list = await window.aura.capture.listSources()
       setSources(list)
+      setSelectedId((current) => (current && list.some((item) => item.id === current) ? current : list[0]?.id ?? null))
     } catch (caught) {
       setSources([])
+      setSelectedId(null)
       setError(getErrorInfo(caught).message)
     } finally {
       setLoading(false)
@@ -47,43 +50,48 @@ export function CaptureModal({ onClose, onCaptured }: CaptureModalProps) {
     }
   }
 
+  const selected = sources.find((source) => source.id === selectedId) ?? null
+  const busy = Boolean(capturingId)
+
   return (
     <Modal
-      title="Observe screen or window"
-      subtitle="Choose the screen or window LocalPilot Vision should observe. Nothing is sent to the model until you ask."
-      onClose={onClose}
+      title="Choose a window"
+      onClose={() => {
+        if (!busy) onClose()
+      }}
       size="lg"
       footer={
         <>
-          <p className="modal-footer-note">
-            <Icon name="shield" size={14} /> The captured frame stays local and is cached for change detection.
-          </p>
-          <button type="button" className="btn btn-ghost" onClick={() => void loadSources()} disabled={loading}>
-            <Icon name="refresh" size={15} />
-            Refresh sources
+          <button type="button" className="btn btn-secondary v2-dialog-btn" onClick={onClose} disabled={busy}>
+            Cancel
           </button>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
-            Close
+          <button
+            type="button"
+            className="btn btn-primary v2-dialog-btn"
+            onClick={() => selected && void handleCapture(selected.id)}
+            disabled={!selected || busy || loading}
+          >
+            {busy ? 'Capturing…' : 'Capture'}
           </button>
         </>
       }
     >
       {error ? (
-        <div className="inline-error-box" role="alert">
+        <div className="v2-inline-error" role="alert">
           <Icon name="alert" size={17} />
           <span>{error}</span>
-          <button type="button" className="btn btn-secondary btn-tiny" onClick={() => void loadSources()}>
+          <button type="button" className="v2-pill-btn" onClick={() => void loadSources()}>
             Try again
           </button>
         </div>
       ) : null}
 
       {loading ? (
-        <div className="capture-grid" aria-busy="true">
-          {[0, 1, 2].map((index) => (
-            <div key={index} className="capture-card capture-skeleton" />
+        <div className="v2-capture-grid" aria-busy="true">
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="v2-capture-card v2-capture-skeleton" />
           ))}
-          <p className="capture-loading">
+          <p className="v2-capture-loading">
             <span className="spinner" aria-hidden="true" /> Looking for screens and windows…
           </p>
         </div>
@@ -97,33 +105,30 @@ export function CaptureModal({ onClose, onCaptured }: CaptureModalProps) {
           </p>
         </div>
       ) : (
-        <div className="capture-grid">
-          {sources.map((source) => (
-            <button
-              key={source.id}
-              type="button"
-              className="capture-card"
-              onClick={() => void handleCapture(source.id)}
-              disabled={Boolean(capturingId)}
-              aria-label={`Capture ${source.type === 'screen' ? 'screen' : 'window'} ${source.name}`}
-            >
-              <span className="capture-thumb">
-                <img src={source.thumbnailDataUrl} alt="" draggable={false} />
-              </span>
-              <span className="capture-meta">
-                <Icon name={source.type === 'screen' ? 'screen' : 'laptop'} size={15} />
-                <span className="capture-name" title={source.name}>
+        <div className="v2-capture-grid" role="radiogroup" aria-label="Screens and windows">
+          {sources.map((source) => {
+            const active = source.id === selectedId
+            return (
+              <button
+                key={source.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                aria-label={`Select ${source.type === 'screen' ? 'screen' : 'window'} ${source.name}`}
+                className={`v2-capture-card${active ? ' is-selected' : ''}`}
+                onClick={() => setSelectedId(source.id)}
+                disabled={busy}
+              >
+                <span className="v2-capture-icon" aria-hidden="true">
+                  <Icon name={source.type === 'screen' ? 'screen' : 'layout'} size={26} />
+                </span>
+                <span className="v2-capture-name" title={source.name}>
                   {source.name}
                 </span>
-                <span className="capture-kind">{source.type === 'screen' ? 'Screen' : 'Window'}</span>
-              </span>
-              {capturingId === source.id ? (
-                <span className="capture-overlay">
-                  <span className="spinner" aria-hidden="true" /> Capturing…
-                </span>
-              ) : null}
-            </button>
-          ))}
+                <span className="v2-capture-kind">{source.type === 'screen' ? 'Whole screen' : 'Window'}</span>
+              </button>
+            )
+          })}
         </div>
       )}
     </Modal>

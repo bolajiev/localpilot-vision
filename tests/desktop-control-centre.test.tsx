@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AppConfig, QuickUiState, ScreenObservation } from '../apps/desktop/electron/shared/ipc'
 import type { CapabilityPreset, Conversation, Message } from '@aura/schemas'
 import { ControlCentre } from '../apps/desktop/src/components/ControlCentre'
-import type { ActiveRun, Draft, RunErrorState } from '../apps/desktop/src/types'
+import { SessionView } from '../apps/desktop/src/components/SessionView'
+import type { ActiveRun, Draft } from '../apps/desktop/src/types'
 
 afterEach(() => cleanup())
 
 const config: AppConfig = {
-  appVersion: '0.1.0',
+  appVersion: '0.1.2',
   appEnv: 'test',
   platform: 'linux',
   devicePlatform: 'linux',
@@ -24,7 +25,7 @@ const config: AppConfig = {
     modelId: 'VisionPsy2-850M',
     quantization: 'Q4_K_M',
     runtime: '@qvac/sdk@0.27.0',
-    device: 'cpu',
+    device: 'gpu',
     local: true,
     modelSource: 'local',
     license: 'Apache-2.0',
@@ -76,7 +77,7 @@ const observation: ScreenObservation = {
 const conversation: Conversation = {
   id: '22222222-2222-4222-8222-222222222222',
   userId: '00000000-0000-4000-8000-000000000000',
-  title: 'Check the dialog',
+  title: 'New capture',
   activePreset: 'understand',
   createdAt: '2026-12-20T10:00:00.000Z',
   updatedAt: '2026-12-20T10:00:00.000Z',
@@ -97,7 +98,7 @@ const userMessage: Message = {
   attachmentIds: []
 }
 
-function baseProps() {
+function baseCentreProps() {
   return {
     config,
     models: {
@@ -129,98 +130,100 @@ function baseProps() {
     onQuickScan: vi.fn(),
     onToggleOrb: vi.fn(),
     onLinkPhone: vi.fn(),
-    phoneLink: { detail: 'Connect sync once to pair your phone and send sessions.', action: 'Set up linking' },
-    sessionSync: {
-      configured: false,
-      signedIn: false,
-      syncingConversationId: null,
-      onSyncNow: vi.fn(),
-      onOpenSettings: vi.fn()
-    },
+    phoneLink: { short: 'Not paired', action: 'Pair' },
     screenContext: null as ScreenObservation | null,
     observingScreen: false,
     screenError: null as string | null,
     onObserveScreen: vi.fn(),
     onChooseWindow: vi.fn(),
     onClearScreenContext: vi.fn(),
-    conversation: null as Conversation | null,
-    messages: [] as Message[],
-    attachmentMap: {},
-    imageUrls: {},
     draft: { question: '', images: [] } as Draft,
     activeRun: null as ActiveRun | null,
-    runError: null as RunErrorState | null,
     onQuestionChange: vi.fn(),
     onRemovePending: vi.fn(),
     onAttachImage: vi.fn(),
     onPasteImage: vi.fn(),
     onSend: vi.fn(),
-    onRetry: vi.fn(),
-    onCancel: vi.fn(),
-    onDismissError: vi.fn(),
-    onSafeAction: vi.fn(),
-    onShareAttachment: vi.fn(),
-    onDownloadAttachment: vi.fn(),
-    onContinueOnPhone: vi.fn(),
-    sharingId: null,
-    downloadingId: null,
-    onDiscardIntake: vi.fn(),
     onPrepareVision: vi.fn()
   }
 }
 
-describe('LocalPilot Vision assistant home and capture states', () => {
-  it('opens on an open scan home with real orb, phone and local model state', async () => {
+describe('LocalPilot Vision Home dark desktop', () => {
+  it('opens on the supplied Home design with scan, capture cards, orb, phone and model state', async () => {
     const user = userEvent.setup()
-    const props = baseProps()
-    render(<ControlCentre {...props} />)
+    const props = baseCentreProps()
+    const { rerender } = render(<ControlCentre {...props} />)
     expect(screen.getByRole('heading', { name: 'What do you see?' })).toBeInTheDocument()
-    expect(screen.getByText(/appears over other apps/)).toBeInTheDocument()
-    expect(screen.getByText('VisionPsy2-850M · loads on first use · runs privately on this computer')).toBeInTheDocument()
+    expect(screen.getByText('Capture your screen, a window or an image, then ask.')).toBeInTheDocument()
+    expect(screen.getByText('Capture the whole display')).toBeInTheDocument()
+    expect(screen.getByText('Pick one open app')).toBeInTheDocument()
+    expect(screen.getByText('PNG or JPG from this computer')).toBeInTheDocument()
+    expect(screen.getByText('Always on top')).toBeInTheDocument()
+    expect(screen.getByText('Not paired')).toBeInTheDocument()
+    expect(screen.getByText('VisionPsy2-850M')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Understand|Read|Work/ })).not.toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: 'Quick scan my screen' }))
     expect(props.onQuickScan).toHaveBeenCalledTimes(1)
-    await user.click(screen.getByRole('button', { name: 'Turn off' }))
+    await user.click(screen.getByRole('button', { name: 'Turn off Screen orb' }))
     expect(props.onToggleOrb).toHaveBeenCalledTimes(1)
-    await user.click(screen.getByRole('button', { name: 'Observe screen' }))
+    await user.click(screen.getByRole('button', { name: /Observe screen/ }))
     expect(props.onObserveScreen).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: /Choose window/ }))
+    expect(props.onChooseWindow).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: /Attach image/ }))
+    expect(props.onAttachImage).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Pair' }))
+    expect(props.onLinkPhone).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Load' }))
+    expect(props.onPrepareVision).toHaveBeenCalledTimes(1)
+
+    rerender(<ControlCentre {...props} vision={{ ...props.vision, ready: true }} quickState={{ ...quickState, orbEnabled: false }} />)
+    expect(screen.getByText('Ready')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Turn on Screen orb' })).toBeInTheDocument()
   })
 
-  it('shows real observing progress and the observed capture intake without a chat composer', async () => {
+  it('shows real observing progress and the supplied capture intake with preview, suggestions and analyze', async () => {
     const user = userEvent.setup()
-    const props = baseProps()
+    const props = baseCentreProps()
     const { rerender } = render(<ControlCentre {...props} observingScreen />)
     expect(screen.getByText(/Observing screen — comparing against the cached frame/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Observing…/ })).toBeDisabled()
 
     const onSend = vi.fn()
+    const onQuestionChange = vi.fn()
     rerender(
       <ControlCentre
         {...props}
         screenContext={observation}
         onSend={onSend}
+        onQuestionChange={onQuestionChange}
         draft={{ question: 'What changed?', images: [] }}
       />
     )
-    expect(screen.getByRole('heading', { name: 'Ask about this capture.' })).toBeInTheDocument()
+    expect(screen.getByText('Ask about it')).toBeInTheDocument()
     expect(screen.getByAltText('Observed screen context: Desktop 1')).toBeInTheDocument()
-    expect(screen.getByText('New screen content captured')).toBeInTheDocument()
-    expect(screen.getByText('1440×900')).toBeInTheDocument()
+    expect(screen.getByText('Screen capture')).toBeInTheDocument()
+    expect(screen.getByLabelText('Ask about it')).toHaveValue('What changed?')
+    await user.click(screen.getByRole('button', { name: 'Explain this' }))
+    expect(onQuestionChange).toHaveBeenCalledWith('Explain this')
+    await user.click(screen.getByRole('button', { name: 'Read the text' }))
+    expect(onQuestionChange).toHaveBeenCalledWith('Read the text')
+    await user.click(screen.getByRole('button', { name: 'What is wrong?' }))
+    expect(onQuestionChange).toHaveBeenCalledWith('What is wrong?')
     await user.click(screen.getByRole('button', { name: 'Analyze capture' }))
     expect(onSend).toHaveBeenCalledTimes(1)
 
-    rerender(
-      <ControlCentre
-        {...props}
-        screenContext={{ ...observation, reused: true, changed: false, difference: 0.01 }}
-        draft={{ question: '', images: [] }}
-      />
-    )
-    expect(screen.getByText('Unchanged · cached context reused')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Full size' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('Photo preview')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    await user.click(screen.getByRole('button', { name: /Retake/ }))
+    expect(props.onObserveScreen).toHaveBeenCalledTimes(1)
   })
 
-  it('mirrors real model loading, streaming, error and completed result states', () => {
-    const props = baseProps()
+  it('mirrors real loading, streaming, error and completed Chat states with an always-ready composer', () => {
     const activeRun: ActiveRun = {
       requestId: 'r1',
       conversationId: conversation.id,
@@ -230,52 +233,62 @@ describe('LocalPilot Vision assistant home and capture states', () => {
       text: '',
       startedAt: Date.now()
     }
+    const sessionBase = {
+      conversation,
+      messages: [userMessage] as Message[],
+      attachmentMap: {},
+      imageUrls: {},
+      draft: { question: '', images: [] } as Draft,
+      activeRun: null as ActiveRun | null,
+      runError: null,
+      visionStatus: null,
+      onDraftQuestionChange: vi.fn(),
+      onRemovePending: vi.fn(),
+      onAttachImage: vi.fn(),
+      onPasteImage: vi.fn(),
+      onSend: vi.fn(),
+      onRetry: vi.fn(),
+      onCancel: vi.fn(),
+      onDismissError: vi.fn(),
+      onSafeAction: vi.fn(),
+      onShareAttachment: vi.fn(),
+      onDownloadAttachment: vi.fn(),
+      sharingId: null,
+      downloadingId: null
+    }
     const { rerender } = render(
-      <ControlCentre
-        {...props}
-        conversation={conversation}
-        messages={[userMessage]}
+      <SessionView
+        {...sessionBase}
         activeRun={activeRun}
-        vision={{
-          ...props.vision,
-          status: {
-            phase: 'loading',
-            message: 'Loading VisionPsy2-850M locally…',
-            local: true,
-            modelId: 'VisionPsy2-850M',
-            runtime: '',
-            device: '',
-            progress: 42
-          }
+        visionStatus={{
+          phase: 'loading',
+          message: 'Loading VisionPsy2-850M locally…',
+          local: true,
+          modelId: 'VisionPsy2-850M',
+          runtime: '',
+          device: ''
         }}
       />
     )
-    expect(screen.getByText('Getting ready')).toBeInTheDocument()
+    expect(screen.getByText('Getting ready…')).toBeInTheDocument()
     expect(screen.getByText('Loading VisionPsy2-850M locally…')).toBeInTheDocument()
-    expect(screen.getByLabelText('Model loading progress')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Ask a follow-up')).toBeInTheDocument()
 
     rerender(
-      <ControlCentre
-        {...props}
-        conversation={conversation}
-        messages={[userMessage]}
+      <SessionView
+        {...sessionBase}
         activeRun={{ ...activeRun, text: 'The dialog reports a network timeout.' }}
-        vision={{
-          ...props.vision,
-          status: { phase: 'inferring', message: 'Analysing locally with VisionPsy2-850M…', local: true, modelId: 'VisionPsy2-850M', runtime: '', device: '' }
-        }}
+        visionStatus={{ phase: 'inferring', message: 'Analysing locally with VisionPsy2-850M…', local: true, modelId: 'VisionPsy2-850M', runtime: '', device: '' }}
       />
     )
     expect(screen.getByText('The dialog reports a network timeout.')).toBeInTheDocument()
-    expect(screen.getByText('Writing the answer locally')).toBeInTheDocument()
+    expect(screen.getByText('Writing on this computer…')).toBeInTheDocument()
 
     const onRetry = vi.fn()
     rerender(
-      <ControlCentre
-        {...props}
-        conversation={conversation}
-        messages={[userMessage]}
+      <SessionView
+        {...sessionBase}
         onRetry={onRetry}
         runError={{
           conversationId: conversation.id,
@@ -290,14 +303,13 @@ describe('LocalPilot Vision assistant home and capture states', () => {
         }}
       />
     )
-    expect(screen.getByText('Task did not finish')).toBeInTheDocument()
+    expect(screen.getByText('Could not finish')).toBeInTheDocument()
     screen.getByRole('button', { name: /Try again/i }).click()
     expect(onRetry).toHaveBeenCalledTimes(1)
 
     rerender(
-      <ControlCentre
-        {...props}
-        conversation={conversation}
+      <SessionView
+        {...sessionBase}
         messages={[
           userMessage,
           {
@@ -319,10 +331,11 @@ describe('LocalPilot Vision assistant home and capture states', () => {
         ]}
       />
     )
-    expect(screen.getByRole('article', { name: 'LocalPilot Vision answer' })).toHaveTextContent(
-      'The screen shows a network timeout dialog'
-    )
-    expect(screen.getByRole('button', { name: /Follow up on this capture/i })).toBeInTheDocument()
-    expect(screen.queryByRole('textbox', { name: /follow-up/i })).not.toBeInTheDocument()
+    const answer = screen.getByRole('article', { name: 'LocalPilot Vision answer' })
+    expect(answer).toHaveTextContent('The screen shows a network timeout dialog')
+    expect(within(answer).getByRole('button', { name: /^Copy$/i })).toBeInTheDocument()
+    expect(within(answer).getByRole('button', { name: /Save note/i })).toBeInTheDocument()
+    expect(screen.getByLabelText('Ask a follow-up')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Edit answer/i })).not.toBeInTheDocument()
   })
 })
