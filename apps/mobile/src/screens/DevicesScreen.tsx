@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from '../components/safe-area'
 import { isAuraError } from '@aura/core'
 import type { Device, Handoff } from '@aura/schemas'
 import { colors, layout, radii, spacing } from '../theme'
+import { useAndroidKeyboardInset } from '../hooks/useAndroidKeyboardInset'
 import { formatRelative } from '../lib/format'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
 import { Icon, type IconName } from '../components/icon'
@@ -56,6 +57,7 @@ export function DevicesScreen({
   onBack?: () => void
   onOpenConversation: (conversationId: string) => void
 }) {
+  const keyboardInset = useAndroidKeyboardInset()
   const insets = useSafeAreaInsets()
   const [url, setUrl] = useState('')
   const [anonKey, setAnonKey] = useState('')
@@ -220,7 +222,11 @@ export function DevicesScreen({
   ) : null
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={[{ flex: 1, backgroundColor: c.canvas }, keyboardInset > 0 ? { paddingBottom: keyboardInset } : null]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={0}
+    >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.sm }]}

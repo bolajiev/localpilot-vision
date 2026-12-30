@@ -91,6 +91,30 @@ describe('mobile everyday-user chat and inference budget', () => {
     expect(session).toContain('resizeMode="contain"')
   })
 
+  it('keeps the chat composer above the keyboard and asks camera vs library before attaching', () => {
+    const session = readFileSync(resolve(ROOT, 'screens/SessionScreen.tsx'), 'utf8')
+    const devices = readFileSync(resolve(ROOT, 'screens/DevicesScreen.tsx'), 'utf8')
+    const keyboardHook = readFileSync(resolve(ROOT, 'hooks/useAndroidKeyboardInset.ts'), 'utf8')
+    expect(keyboardHook).toContain("Number(Platform.Version) >= 35")
+    expect(keyboardHook).toContain("Keyboard.addListener('keyboardDidShow'")
+    expect(keyboardHook).toContain("Keyboard.addListener('keyboardDidHide'")
+    expect(session).toContain('useAndroidKeyboardInset()')
+    expect(session).toContain('paddingBottom: keyboardInset')
+    expect(session).toContain('keyboardVerticalOffset={0}')
+    expect(devices).toContain('useAndroidKeyboardInset()')
+    expect(devices).toContain('paddingBottom: keyboardInset')
+    expect(session).toContain('const openAddPhoto = () =>')
+    expect(session).toContain('const addPhotoFrom = (source:')
+    expect(session).toContain('title="Add a photo"')
+    expect(session).toContain("addPhotoFrom('camera')")
+    expect(session).toContain("addPhotoFrom('library')")
+    const plusStart = session.indexOf('accessibilityLabel="Add a photo"')
+    const plusEnd = session.indexOf('style={styles.composerPlus}', plusStart)
+    expect(plusStart).toBeGreaterThan(-1)
+    expect(plusEnd).toBeGreaterThan(plusStart)
+    expect(session.slice(plusStart, plusEnd)).toContain('onPress={openAddPhoto}')
+  })
+
   it('keeps technical model jargon out of the capture-first mobile screens', () => {
     const files = [
       'screens/WelcomeScreen.tsx',

@@ -17,6 +17,7 @@ import { isAuraError } from '@aura/core'
 import type { Attachment, Message } from '@aura/schemas'
 import { colors, fonts, radii, spacing, textStyles } from '../theme'
 import type { AuraMobileController } from '../hooks/useAuraMobile'
+import { useAndroidKeyboardInset } from '../hooks/useAndroidKeyboardInset'
 import { Icon } from '../components/icon'
 import { BrandMark } from '../components/BrandMark'
 import {
@@ -82,9 +83,11 @@ export function SessionScreen({
   const [sharingId, setSharingId] = useState<string | null>(null)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const [previewTarget, setPreviewTarget] = useState<{ uri: string; title: string } | null>(null)
+  const [addPhotoOpen, setAddPhotoOpen] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const scrollRef = useRef<ScrollViewInstance>(null)
+  const keyboardInset = useAndroidKeyboardInset()
 
   const messages = useMemo(
     () => sortMessages((aura.data?.messages ?? []).filter((message) => message.conversationId === conversationId)),
@@ -141,6 +144,15 @@ export function SessionScreen({
   const scrollToEnd = useCallback((animated = true) => {
     scrollRef.current?.scrollToEnd({ animated })
   }, [])
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
+    const showSub = Keyboard.addListener(showEvent, () => {
+      // Keep the latest message/composer context visible once the keyboard settles.
+      setTimeout(() => scrollToEnd(false), 80)
+    })
+    return () => showSub.remove()
+  }, [scrollToEnd])
 
   const previousMessageCountRef = useRef(messages.length)
   const scrollInitializedRef = useRef(false)
@@ -231,6 +243,21 @@ export function SessionScreen({
     setShareTarget(attachment)
   }
 
+  const openAddPhoto = () => {
+    if (sending || runHere || draft.images.length >= 4) return
+    Keyboard.dismiss()
+    setAddPhotoOpen(true)
+  }
+
+  const addPhotoFrom = (source: 'camera' | 'library') => {
+    setAddPhotoOpen(false)
+    if (source === 'camera') {
+      void aura.takePhoto(conversationId)
+    } else {
+      void aura.pickImages(conversationId)
+    }
+  }
+
   if (!conversation) {
     return (
       <View
@@ -265,8 +292,9 @@ export function SessionScreen({
 
   return (
     <KeyboardAvoidingView
-      style={styles.screen}
+      style={[styles.screen, keyboardInset > 0 ? { paddingBottom: keyboardInset } : null]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={0}
     >
       <View style={[styles.header, { paddingTop: insets.top + spacing.xs }]}>
         <IconButton
@@ -518,9 +546,9 @@ export function SessionScreen({
         <View style={styles.composer}>
           <PressableScale
             accessibilityRole="button"
-            accessibilityLabel="Add photos"
+            accessibilityLabel="Add a photo"
             disabled={sending || Boolean(runHere) || draft.images.length >= 4}
-            onPress={() => void aura.pickImages(conversationId)}
+            onPress={openAddPhoto}
             scaleTo={0.92}
             style={styles.composerPlus}
           >
@@ -555,6 +583,37 @@ export function SessionScreen({
           </PressableScale>
         </View>
       </View>
+
+      <BottomSheet
+        visible={addPhotoOpen}
+        onClose={() => setAddPhotoOpen(false)}
+        title="Add a photo"
+        subtitle="Take a new photo or choose one from your library."
+      >
+        <Group>
+          <Row onPress={() => addPhotoFrom('camera')} accessibilityLabel="Take photo">
+            <View style={styles.menuIcon}>
+              <Icon name="camera-outline" size={19} color={c.text} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <AppText variant="headline">Take photo</AppText>
+              <AppText variant="footnote">Open the camera</AppText>
+            </View>
+            <Icon name="chevron-forward" size={17} color={c.textFaint} />
+          </Row>
+          <Separator inset={60} />
+          <Row onPress={() => addPhotoFrom('library')} accessibilityLabel="Choose from library">
+            <View style={styles.menuIcon}>
+              <Icon name="images-outline" size={19} color={c.text} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <AppText variant="headline">Choose from library</AppText>
+              <AppText variant="footnote">Upload from your photos</AppText>
+            </View>
+            <Icon name="chevron-forward" size={17} color={c.textFaint} />
+          </Row>
+        </Group>
+      </BottomSheet>
 
       <BottomSheet
         visible={Boolean(previewTarget)}
