@@ -2,7 +2,7 @@
 
 > **See it. Know it. Keep it local.**
 
-**Current design (30 Dec 2026, Android OTA + Desktop 0.1.2): LocalPilot Vision Home dark instrument.** Both the Android app and the Electron desktop app now use the same dark rules: `#0A0B0D` canvas, `#141519` cards, `#24262C` hairline borders, `#F5F5F0` ink, `#8C9BFF` blue local accents/icons and `#FF5A14` signal orange for capture/primary actions. Bricolage Grotesque + Instrument Sans; 16–24px cards; orange full-width/primary buttons with dark ink; blue icon tiles; Copy / Save note only (no Edit UI); full-size photo preview; the same Home dark palette for every desktop surface (rail, Home, intake, Chat, History, Activity, Settings, dialogs, floating orb and quick screen chat). Desktop dark is the single theme (`data-theme="dark"`); the old Daylight light theme is no longer offered. Shared tokens: `packages/ui-tokens/src/theme.css` + `apps/mobile/src/theme.ts` + `apps/desktop/src/home.css`.
+**Current design (30 Dec 2026, Android OTA + Desktop 0.1.3): LocalPilot Vision Home dark instrument, with the desktop layout following the user-uploaded desktop design project (`Desktop`, `Intake`, `Result`, `PCHistory`, `Activity`, `PCSettings`, `Orb`, `Dialogs`).** Both the Android app and the Electron desktop app now use the same dark rules: `#0A0B0D` canvas, `#141519` cards, `#24262C` hairline borders, `#F5F5F0` ink, `#8C9BFF` blue local accents/icons and `#FF5A14` signal orange for capture/primary actions. Bricolage Grotesque + Instrument Sans; 16–24px cards; orange full-width/primary buttons with dark ink; blue icon tiles; Copy / Save note only (no Edit UI); full-size photo preview; the same Home dark palette for every desktop surface (rail, Home, intake, Chat, History, Activity, Settings, dialogs, floating orb and quick screen chat). Desktop dark is the single theme (`data-theme="dark"`); the old Daylight light theme is no longer offered. Shared tokens: `packages/ui-tokens/src/theme.css` + `apps/mobile/src/theme.ts` + `apps/desktop/src/home.css` + `apps/desktop/src/design-v2.css`.
 
 > **Historical:** the Daylights Optics language below was the previous Android/desktop design (light paper default, Night Optics optional). It is kept for history and the old design boards/marketing kit; the product UI now follows the LocalPilot Vision Home dark rules above. App UI Studio's 7 desktop mock screens still depict the previous Daylights paper design until recaptured; the real Electron app is Home dark.
 
@@ -79,7 +79,7 @@ App icons: `design/daylights-optics/assets/app-icon.svg` (`icon-1024.png`/`icon-
 
 ## 5. Layout & components
 
-### Desktop (`apps/desktop/src/home.css` final rules over `shell.css` + `styles.css`)
+### Desktop (`apps/desktop/src/design-v2.css` supplied design project over `home.css` + `shell.css` + `styles.css`)
 
 - **One dark theme** — LocalPilot Vision Home dark is forced before first paint; `useLocalStore` and the main-process store migrate older `light` settings to `dark`. Settings explains the single appearance instead of offering a light/dark toggle.
 - **Rail** — dark `#0D0E12` column with hairline rule, rounded active nav card, blue icons, orange **New capture**, dark local-save card and model status.

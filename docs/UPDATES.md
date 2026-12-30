@@ -4,6 +4,8 @@ This document explains how to build AURA with Expo, ship updates without a full
 rebuild, and avoid re-downloading VisionPsy2 model files on every update — for
 both the Android app and the desktop app.
 
+> **Desktop 0.1.3 is live (30 Dec 2026):** applies the user-uploaded **LocalPilot Vision desktop design project** (Home, Capture intake, Chat result, History, Activity, four-card Settings, dialogs, Screen orb + screen chat) to the real Electron app — cleaner rail/topbar, simplified Home scanner card, full Preview/Retake intake, always-ready follow-up composer, no Edit UI, no Light/Dark switch. Download `LocalPilot-Vision-0.1.3-Setup.exe` (282.7 MB) or `LocalPilot-Vision-0.1.3-linux-x86_64.AppImage` (351.1 MB) from [desktop-v0.1.3](https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.3). Record `evaluation/outputs/desktop-release-0.1.3.json`.
+
 > **Desktop 0.1.2 is live (30 Dec 2026):** the Electron desktop app now uses the same **LocalPilot Vision Home dark** rules as Android plus the faster-reply pass (GPU default with CPU fallback, 4 threads, 96 image tokens / 48 reply tokens / 2048 context, compact prompts, bounded follow-up history, eager preload), **Copy / Save note only** (Edit removed) and full-size photo preview. Download `LocalPilot-Vision-0.1.2-Setup.exe` (282.7 MB) or `LocalPilot-Vision-0.1.2-linux-x86_64.AppImage` (351.1 MB) from [desktop-v0.1.2](https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.2). Details in the live release section and `evaluation/outputs/desktop-release-0.1.2.json`. Desktop auto-update remains manual GitHub Releases (feed not configured).
 
 > **Chat keyboard + photo-source fixes — Android preview OTA is live (2026-12-30):** a JS-only EAS Update was published to the `preview` branch for runtimes **0.1.0, 0.2.0, 0.3.0 and 0.4.0** from source commit `20c9ccd` (message “Fix keyboard covering chat input and add camera/library chooser”; 9 font assets; IDs in the live-results section and `evaluation/outputs/mobile-ota-keyboard-fix.json`). All four manifests returned HTTP 200 with matching update IDs. Open the installed preview app → Settings → App updates → Check for updates, or relaunch. **No new APK was built** — existing binaries already target SDK 36 and contain the Android edge-to-edge/IME behavior; desktop 0.1.2 followed separately.
@@ -294,6 +296,17 @@ Executed after these changes:
   and the `expo-updates` plugin).
 - `cd apps/mobile && npx expo export --platform android` — exit 0: Hermes
   bundle (~19 MB) plus `Ionicons.ttf` (390 KB) with `expo-updates` included.
+
+### Live GitHub release — Desktop 0.1.3 (2026-12-30)
+
+Published from commit `10f8800` via `.github/workflows/release-desktop.yml` run [`52719640648`](https://github.com/bolajiev/localpilot-vision/actions/runs/52719640648) (conclusion `success`; Windows job 3m38s, Linux job 1m40s, publish 42s):
+
+- Release: <https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.3>
+- `LocalPilot-Vision-0.1.3-Setup.exe` — 282,714,133 bytes
+- `LocalPilot-Vision-0.1.3-linux-x86_64.AppImage` — 351,137,749 bytes
+- plus `LocalPilot-Vision-0.1.3-Setup.exe.blockmap`, `latest.yml`, `latest-linux.yml`
+- Verification: `npm run verify` 19 files / 144 tests; Electron Xvfb smoke **21/21** (`evaluation/outputs/desktop-smoke.json`) with screenshots refreshed from the supplied design.
+- Record: `evaluation/outputs/desktop-release-0.1.3.json`. Windows installer was built in CI and not launched on Windows here; real GPU/latency still needs the user test.
 
 ### Live GitHub release — Desktop 0.1.2 (2026-12-30)
 

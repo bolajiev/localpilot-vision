@@ -887,3 +887,37 @@ why, the trade-off, and the current verification status.
   needs the user's test. Desktop auto-update feed remains manual GitHub
   Releases; App UI Studio's 7 desktop mock screens still depict the previous
   Daylights paper design until recaptured.
+
+## D33 — Desktop follows the supplied design project (0.1.3)
+
+- **Input:** user uploaded `LocalPilot Vision-project.zip` with desktop artboards
+  (Home, Intake, Result, PCHistory, Activity, PCSettings, Orb, Dialogs) and said
+  “look at thos desktop desktop add yours and remove what not nice”.
+- **Applied:** rebuilt the real Electron UI around those artboards via
+  `apps/desktop/src/design-v2.css` and new/restructured components: cleaner rail
+  (brand, Quick scan, Home/History/Activity/Settings, local privacy card), minimal
+  topbar (title + shortcut/model pills), simplified Home scanner card + capture
+  and status cards, large preview intake with Full size/Retake + Ask about it +
+  suggestion chips, centered 760px Chat with Copy / Save note + always-ready
+  pill composer, full-page searchable History with Today/Yesterday cards,
+  two-column Activity (Events + Model runs), four-card Settings page (Local AI,
+  Sync, Privacy, Diagnostics), and restyled dialogs + Screen chat popup.
+- **Removed:** duplicate topbar breadcrumb/Link phone/Quick scan, old rail
+  phone/inbox/save footer, Daylights instrument/iris home, split History
+  contact-sheet workspace, on-demand follow-up trigger, Edit answer UI, separate
+  tabbed Settings modal as the main screen, and Light/Dark toggle.
+- **Preserved:** real local inference, fast desktop budget (96 image tokens / 48
+  reply tokens / 2048 context / 4 threads / GPU-first with CPU fallback,
+  compact prompt, 2-message history, eager preload), capture cache, History
+  storage, sync/pairing/handoff, safe actions, updates and orb/popup focus rules.
+  Advanced sync/account/device controls remain behind a subtle Settings footer
+  link; clear-all-scans is a dedicated confirm that removes local scans/photos
+  without signing out.
+- **Verification (30 Dec 2026):** `npm run verify` exit 0 — 19 files / 144 tests;
+  Electron Xvfb smoke 21/21, zero errors, screenshots refreshed; GitHub Actions
+  run `52719640648` success; release `desktop-v0.1.3` from commit `10f8800`
+  (Windows 282.7 MB, Linux 351.1 MB; record
+  `evaluation/outputs/desktop-release-0.1.3.json`).
+- **Limits:** Windows installer not launched on Windows here; no GPU/device
+  hardware for real latency test. App UI Studio desktop mock screens still show
+  the previous Daylights paper design until recaptured.

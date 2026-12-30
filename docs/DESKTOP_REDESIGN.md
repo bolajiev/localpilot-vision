@@ -8,6 +8,31 @@ cache, sync, handoff, model cache, safe-action, settings and History storage
 logic are kept.
 
 
+### Desktop design project pass (0.1.3, superscripts 0.1.2)
+
+Applied the user-uploaded `LocalPilot Vision-project.zip` desktop artboards to the real Electron app
+(`apps/desktop/src/design-v2.css`, `SettingsPage.tsx`, restructured `ControlRail`, `ControlCentre`,
+`SessionView`, `MessageItem`, `HistoryView`, `ActivityFeed`, `QuickPopup`, `CaptureModal`):
+
+- Cleaner rail (brand, Quick scan, Home/History/Activity/Settings, local privacy card) and minimal
+  topbar (page title + shortcut/model pills). Removed duplicate breadcrumb/Link phone/topbar Quick scan
+  and old rail phone/inbox/save clutter.
+- Home redesigned to the supplied scanner card + three capture cards + three status cards.
+- Intake uses the supplied large preview card (Full size preview + Retake), “Ask about it” form,
+  suggestion chips, local privacy note and full-width Analyze capture.
+- Chat result is the supplied centered 760px thread with right image/question bubble,
+  `LocalPilot · Answered on this computer`, Copy / Save note pills and an always-ready follow-up
+  composer. Edit UI removed; topbar/session clutter removed.
+- History uses search + Clear history + Today/Yesterday full-width cards (no split contact-sheet).
+- Activity uses Events + Model runs cards with Done/Stopped and honest `—` for unavailable stats.
+- Settings is the supplied four-card page (Local AI / Sync / Privacy / Diagnostics); old tabbed modal
+  stays reachable behind “Sync setup, account & advanced diagnostics…” and pairing/inbox dialogs.
+- Dialogs restyled: Choose a window selection grid, Pair your phone, Photo preview, Clear all scans?,
+  Send image to phone? with preview. Screen chat popup follows the supplied Orb board.
+- Speed configuration and eager preload from 0.1.2 are unchanged.
+
+Release: `desktop-v0.1.3` (GitHub Actions run `52719640648`, commit `10f8800`). Smoke: 21/21.
+
 ## 0. LocalPilot Vision Home dark + speed pass (current source — 0.1.2)
 
 The desktop app now uses the same **LocalPilot Vision Home dark instrument** rules as Android — see
@@ -182,15 +207,14 @@ sync, safe actions and packaging below are unchanged.
 
 ## 3. Desktop releases, slim packaging & OTA
 
-**Current release:** `desktop-v0.1.2` is published on GitHub Releases at
-<https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.2>
-(manual download): `LocalPilot-Vision-0.1.2-Setup.exe` is **282.7 MB** and
-`LocalPilot-Vision-0.1.2-linux-x86_64.AppImage` is **351.1 MB** (same slim
-runtime as 0.1.1, which cut the first preview from 792 MB / 1.02 GB). GitHub
-Actions run [`52689528785`](https://github.com/bolajiev/localpilot-vision/actions/runs/52689528785)
-from commit `2997b4f` built Windows (4m01s), Linux (1m36s) and published the
-release (30s). Record: `evaluation/outputs/desktop-release-0.1.2.json`.
-`desktop-v0.1.1` remains available as the previous release.
+**Current release:** `desktop-v0.1.3` is published on GitHub Releases at
+<https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.3>
+(manual download): `LocalPilot-Vision-0.1.3-Setup.exe` is **282.7 MB** and
+`LocalPilot-Vision-0.1.3-linux-x86_64.AppImage` is **351.1 MB**. GitHub
+Actions run [`52719640648`](https://github.com/bolajiev/localpilot-vision/actions/runs/52719640648)
+from commit `10f8800` built Windows (3m38s), Linux (1m40s) and published the
+release (42s). Record: `evaluation/outputs/desktop-release-0.1.3.json`.
+`desktop-v0.1.2` remains available as the previous release.
 
 ### Why the first installer was ~700 MB
 
