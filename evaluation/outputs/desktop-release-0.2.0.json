@@ -1,0 +1,109 @@
+{
+  "releasedAt": "2026-12-30T11:24:20Z",
+  "tag": "desktop-v0.2.0",
+  "releaseUrl": "https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.2.0",
+  "sourceCommit": "8311236",
+  "sourceCommitFull": "8311236113f54127f4f44d48e8acb26638cfd2a1",
+  "workflow": {
+    "file": ".github/workflows/release-desktop.yml",
+    "runId": 52739250182,
+    "runUrl": "https://github.com/bolajiev/localpilot-vision/actions/runs/52739250182",
+    "conclusion": "success",
+    "jobs": {
+      "windows": {
+        "id": 163228041465,
+        "conclusion": "success",
+        "duration": "3m39s"
+      },
+      "linux": {
+        "id": 163228040998,
+        "conclusion": "success",
+        "duration": "1m51s"
+      },
+      "release": {
+        "id": 163229993382,
+        "conclusion": "success",
+        "duration": "49s"
+      }
+    }
+  },
+  "assets": [
+    {
+      "name": "LocalPilot-Vision-0.2.0-Setup.exe",
+      "platform": "windows-x64",
+      "bytes": 282712140,
+      "url": "https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.2.0/LocalPilot-Vision-0.2.0-Setup.exe"
+    },
+    {
+      "name": "LocalPilot-Vision-0.2.0-linux-x86_64.AppImage",
+      "platform": "linux-x64",
+      "bytes": 351133658,
+      "url": "https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.2.0/LocalPilot-Vision-0.2.0-linux-x86_64.AppImage"
+    },
+    {
+      "name": "LocalPilot-Vision-0.2.0-Setup.exe.blockmap",
+      "platform": "windows-x64",
+      "bytes": 293723,
+      "url": "https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.2.0/LocalPilot-Vision-0.2.0-Setup.exe.blockmap"
+    },
+    {
+      "name": "latest.yml",
+      "platform": "windows-x64",
+      "bytes": 363,
+      "url": "https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.2.0/latest.yml"
+    },
+    {
+      "name": "latest-linux.yml",
+      "platform": "linux-x64",
+      "bytes": 412,
+      "url": "https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.2.0/latest-linux.yml"
+    }
+  ],
+  "assetsHttpStatus": {
+    "LocalPilot-Vision-0.2.0-Setup.exe": 200,
+    "LocalPilot-Vision-0.2.0-linux-x86_64.AppImage": 200,
+    "LocalPilot-Vision-0.2.0-Setup.exe.blockmap": 200,
+    "latest.yml": 200,
+    "latest-linux.yml": 200,
+    "releasePage": 200
+  },
+  "productShape": {
+    "mainWindow": "Setup & settings only (920x780); opens on first run, hides to tray on Finish setup; closing hides; reopen reloads from tray/double-click/second-instance.",
+    "captureBar": "462x64 opaque #141519 bar with Screen / Window / Area / Image + close; triggered by Ctrl+Shift+Space, tray click, tray Capture screen, or optional orb.",
+    "windowPicker": "540x440 opaque grid of real desktopCapturer windows with thumbnails; click captures, Esc cancels.",
+    "areaSnip": "Frozen full-display overlay with dim mask, orange selection, live pixel size; finish crops via DPR-aware cropCaptureImage into authorized temp PNG and opens waiting panel.",
+    "answerPanel": "440px opaque #101114 panel; waiting view preview + input + Explain this / Read the text / What's wrong?; nothing runs until user asks; streaming, Stop, Try again, Copy, Save note, follow-up composer, Esc/close cleanup.",
+    "recentScans": "Tray menu model status + Capture screen + Recent scans submenu from main-process store; click opens scan in answer panel; floating orb optional and off by default.",
+    "legacy": "Old dashboard components/tests remain in tree but main.tsx defaults to Setup and routes helper surfaces; legacy orb/popup kept optional for orb toggle."
+  },
+  "modelLifecycle": {
+    "owner": "Electron main process (VisionEngine + HelperAssistant); no renderer window required",
+    "preload": "Startup warms model once when cache is ready and appEnv !== smoke; kept loaded until quit",
+    "backend": "GPU requested by default with automatic CPU fallback; resolved device persisted in userData/backend.json and reused on next launch; AURA_MODEL_DEVICE=cpu|gpu overrides; actual inference backendDevice reconciled",
+    "helperPersistence": "HelperAssistant creates conversations, attachments, messages and runs directly in main-process LocalStore; no per-scan renderer model load"
+  },
+  "verification": {
+    "lint": "npm run lint exit 0",
+    "typecheck": "npm run typecheck exit 0 (all workspaces, desktop 0.2.0)",
+    "tests": "npm run test exit 0: 20 files / 150 tests",
+    "build": "npm run build exit 0 (desktop Vite + esbuild, studio Vite, mobile typecheck)",
+    "desktopSmoke": "npm run smoke:desktop exit 0: 13/13 checks under Xvfb (1920x1080 display), zero page/console errors; evaluation/outputs/desktop-smoke.json",
+    "realModelRun": "Separate non-smoke Xvfb run: main-process preload ready (VisionPsy2-850M, 32.8s load), Finish setup hid Setup, whole-screen capture waited, asked question streamed complete answer, store 1 conversation / 2 messages / 1 attachment / 1 run, backend.json cached device gpu, recent scan reopened; zero page errors",
+    "screenshots": [
+      "evaluation/outputs/helper-setup.png",
+      "evaluation/outputs/helper-capture-bar.png",
+      "evaluation/outputs/helper-panel-waiting.png",
+      "evaluation/outputs/helper-window-picker.png",
+      "evaluation/outputs/helper-snip.png",
+      "evaluation/outputs/helper-panel-area-waiting.png",
+      "evaluation/outputs/helper-panel-history.png"
+    ]
+  },
+  "limits": [
+    "Windows installer is unsigned and built in CI but not launched on a Windows host here; real Windows tray, global hotkey, snip scaling/multi-monitor and GPU behavior need the user's test.",
+    "Area snip overlay targets the primary display in this pass.",
+    "No GPU acceleration on this Linux CI/Xvfb host; real GPU/CPU latency remains for the user's PC test.",
+    "Desktop auto-update remains manual GitHub Releases (placeholder feed URL).",
+    "Old legacy dashboard components and App UI Studio desktop mocks remain in repo but the real desktop main surface is Setup/helper."
+  ]
+}

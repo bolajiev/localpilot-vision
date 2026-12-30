@@ -11,18 +11,19 @@ claim tests or device checks that did not run.
 | --- | --- | --- |
 | `npm run lint` | **pass** (0 errors, 0 warnings) | ESLint 9 + typescript-eslint across repo |
 | `npm run typecheck` | **pass** | All packages + desktop + mobile `tsc --noEmit` |
-| `npm run test` | **pass — 19 files, 144/144 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb/motion, desktop quick orb/popup suite, open-assistant flows, screen-diff and app-ui-studio data |
+| `npm run test` | **pass — 20 files, 150/150 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb/motion, desktop helper surfaces + legacy quick orb/popup suite, open-assistant flows, screen-diff and app-ui-studio data |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
 | Daylights Optics source pass | **pass** | `npm run lint`; `npm run typecheck`; 18 test files / 136 tests; desktop Vite+esbuild build; `expo export --platform android` (9 assets incl. 8 bundled font TTFs); Electron Xvfb smoke 19/19; launch film rendered 24.8 s / 744 frames / 10.8 MB (silent) |
 | App UI Studio (`apps/studio`) | **pass** | Android screens rebuilt to match the uploaded `LocalPilot Vision Home` dark 360×760 project (Home/Photo scanner, Chat, History, Settings + Welcome/Screen orb); 7 desktop screens unchanged. `npm run build -w @aura/studio` (Vite, fonts + images bundled); Playwright at 1500×1000: all 13 screens render with zero console errors/failed requests, inline copy edits persist to localStorage (`lp-app-ui-studio-v2`), component hide/restore works, Preview hides controls, PNG export (1080×2280 Android Home & Chat / 1920×1290 Desktop Assistant), JSON export → import round-trip, Copy brief; `tests/app-ui-studio.test.ts` (6). Hosted editor redeployed to the same Vercel project and re-checked. |
 | LocalPilot Vision Home dark UI OTA (EAS Update) | **pass — Published! (all four runtimes, JS-only)** | Source commit `e429f46` (docs record in the follow-up commit): `0.1.0` `01a2c338-5eda-73bd-a662-35c0cdd33b13` / `6cb494e4-3290-4a96-ad24-a07c7d338103`; `0.2.0` `01a2c33d-0380-7d07-b8db-3612df7bfacc` / `e67b8b16-3f30-4fc4-9aa2-4418cf638633`; `0.3.0` `01a2c342-3a75-7121-b031-dba28568d129` / `b08855fa-eb89-4965-b5fc-9c11a080c86b`; `0.4.0` `01a2c346-0e26-7f32-8100-31312c8d38c0` / `c8759e2c-5f58-416a-b316-d7923f7caf3f`; branch `preview`, Android, same bundle + 9 font assets; all four manifests HTTP 200 with matching IDs and preview endpoint matched; record `evaluation/outputs/mobile-ota-dark-home.json`. On-device fetch pending phone test. |
+| Desktop 0.2.0 — tray helper: Setup-only, capture bar, snip, waiting panel (GitHub release) | **pass — lint/typecheck/build, 20 files / 150 tests, smoke 13/13, release published** | Commit `8311236`; replaced dashboard with Setup & settings + main-process helper (`helper-assistant.ts`, `SetupApp`, `CaptureBar`, `WindowPicker`, `SnipOverlay`, `AnswerPanel`, `helper.css`); capture bar → waiting panel creates nothing until asked; frozen-screen DPR-cropped snip; recent scans in tray; optional orb off; persistent main-process model worker preloaded once, resolved backend cached in `userData/backend.json`; real-model run answered/persisted/cached backend; GitHub Actions run `52739250182` success (Windows 3m39s, Linux 1m51s, publish 49s), release `desktop-v0.2.0` assets Windows 282,712,140 bytes / Linux 351,133,658 bytes, all assets HTTP 200; screenshots `evaluation/outputs/helper-*.png`; record `evaluation/outputs/desktop-release-0.2.0.json`. Windows installer not launched on Windows here; real Windows tray/hotkey/snip/GPU pending user test. |
 | Desktop 0.1.3 — supplied desktop design project (GitHub release) | **pass — verify, smoke 21/21, release published** | Commit `10f8800`; applied user-uploaded desktop artboards (Home, Intake, Result, History, Activity, four-card Settings, Orb/Screen chat, dialogs) via `design-v2.css` and restructured components; removed old topbar/rail clutter, split History, Edit UI and theme switch; `npm run verify` 19 files / 144 tests; Electron Xvfb smoke 21/21; screenshots refreshed (`desktop-{control,intake,preview,history,history-empty,result,activity,settings,night,popup,orb}.png`); GitHub Actions run `52719640648` success, release `desktop-v0.1.3` assets Windows 282.7 MB / Linux 351.1 MB; record `evaluation/outputs/desktop-release-0.1.3.json`. Windows installer not launched on Windows here; real GPU/latency pending user device test. |
 | Desktop 0.1.2 — Home dark design + fast replies (previous GitHub release) | **pass — verify, smoke 22/22, release published** | Commit `2997b4f`; `npm run verify` 19 files / 144 tests; Electron Xvfb smoke 22/22 (Home dark, intake + full photo preview, History, result no Edit, Activity, Settings, single dark theme + popup sync, orb/popup/tray, zero console errors); screenshots `evaluation/outputs/desktop-{control,intake,preview,history,history-empty,result,activity,settings,night,popup,orb}.png`; benchmark old desktop config >600 s timeout vs 34.99 s new (≥17.1×, CPU-only host; GPU requested with CPU fallback), record `evaluation/outputs/desktop-speed-benchmark.json`; GitHub Actions run `52689528785` success (Windows 4m01s, Linux 1m36s, publish 30s), release `desktop-v0.1.2` assets Windows 282.7 MB / Linux 351.1 MB; record `evaluation/outputs/desktop-release-0.1.2.json`. Windows installer not launched on Windows here; real GPU/latency pending user device test. |
 | Chat keyboard + photo-source OTA (EAS Update) | **pass — Published! (all four runtimes, JS-only)** | Source commit `20c9ccd`: `0.1.0` `01a2c45f-a097-7a15-9db9-47b47a88ed52` / `fb2ee67b-cd8a-4a2c-9a05-af5bd35db2b7`; `0.2.0` `01a2c463-e9d7-710e-9400-a4991f732c26` / `6ac7c0b1-8bf2-4ebb-83d6-607e505ca18d`; `0.3.0` `01a2c468-5452-79c0-82e9-aca5dc5afe1d` / `19abf478-bf0a-4a1b-94c2-51922b0d23a8`; `0.4.0` `01a2c46c-9246-7227-9b27-17c958ec5373` / `8dc38592-a646-42ee-aded-2d13db31be6f`; branch `preview`, Android, bundle `_expo/static/js/android/index-689efc8d7a5166a62a331cba6d800c0e.hbc`, 9 font assets; all four manifests + preview endpoint HTTP 200 with matching IDs; record `evaluation/outputs/mobile-ota-keyboard-fix.json`. Real-phone keyboard lift and camera/library launch pending phone test. |
 | Mobile scan-flow + speed-fix OTA (EAS Update) | **pass — Published! (all four runtimes, JS-only)** | Source commit `40e41ec`: `0.1.0` `01a2c3c0-5d93-7555-885b-a4ce002ec10d` / `fb04cbb5-c276-4873-bf62-6fa095e17059`; `0.2.0` `01a2c3c4-9090-7d24-a78e-6adc66c59b25` / `57c0e7b1-aeef-46c5-8c98-72c759869532`; `0.3.0` `01a2c3c9-3843-758e-a321-c31215f7468c` / `92cf2f82-3bb4-4ffe-9925-ccbb3892fd1f`; `0.4.0` `01a2c3cd-db7d-72ca-aac2-555ddeef2a8e` / `7352ab1e-8665-48ab-9621-896152657d27`; branch `preview`, Android, bundle `_expo/static/js/android/index-22f60b15de708246f14e87f298c343df.hbc`, 9 font assets; all four manifests + preview endpoint HTTP 200 with matching IDs; record `evaluation/outputs/mobile-ota-speed-fix.json`. On-device GPU/latency pending phone test. |
 | Daylights Optics Android preview OTA (EAS Update) | **pass — Published! (all four runtimes, JS-only)** | Commit `344a289` + publish-script env flag: `0.1.0` `01a2bc28-baa3-782b-a01a-d293be6b1e17` / `9dc54020-ef31-4364-b818-2afa6b0a2f3c`; `0.2.0` `01a2bc2f-4b03-7700-8673-c8f152b58ef3` / `f451a4a2-39a6-4347-a892-ef38a493f7d4`; `0.3.0` `01a2bc35-84b6-7ad2-b36a-d86802ecbe8c` / `68c6f3c1-546e-4fbe-b871-c435a26b5082`; `0.4.0` `01a2bc3b-0f13-7027-9512-05b80390c9f7` / `8de7911f-e4ec-4e38-94a5-72a36284b3b8`; branch `preview`, Android, 8 font assets + Ionicons; record `evaluation/outputs/mobile-ota-daylights.json`. On-device fetch still pending phone test. |
-| `npm run smoke:desktop` | **pass — 19/19 checks** | Electron 39.8.10 built app under Xvfb; quick-scan Assistant, screen-observation cache, floating orb window + shortcut/tray, real orb click → popup error state → Escape collapse, cancelled scan cleanup, history, open result, link modal, settings, themes, close-to-tray; report + screenshots |
+| `npm run smoke:desktop` | **pass — 13/13 checks** | Electron 39.8.10 built app under Xvfb; desktop 0.2.0 helper: Setup-only first run, preload isolation, model/update/config state, invalid IPC rejection, safe note, orb off + tray/hotkey, capture bar → waiting panel (nothing runs), window picker, area snip crop, Finish setup hides window, helper works with Setup hidden and recent scans reopen, zero console/page errors; report + `helper-*.png` screenshots |
 | `npm run evaluate` | **pass (exit 0)** | Real QVAC VisionPsy2-850M CPU inference, 3 cases, 12 m 12 s |
 | `npm run evaluate -- --dry-run` | **pass** | Prints resolved model paths/settings/prompts, no inference |
 | `cd apps/mobile && npx expo export --platform android` | **pass (exit 0)** | Latest dark-UI export: 1,159 modules, 19 MB Hermes bundle + 390 KB `Ionicons.ttf` + 8 bundled Bricolage/Instrument fonts; earlier exports also passed |
@@ -300,6 +301,44 @@ and `#FF5A14` orange actions. Executed checks:
   returned HTTP 200 with matching IDs; record
   `evaluation/outputs/mobile-ota-keyboard-fix.json`. On-device keyboard lift
   and camera/library launch still require the user's phone test.
+
+### Desktop 0.2.0 helper verification (30 Dec 2026)
+
+- `npm run lint` pass (0 errors, 0 warnings).
+- `npm run typecheck` pass — all workspaces including desktop `0.2.0`,
+  mobile and studio.
+- `npm run test` pass — **20 files / 150 tests** (new
+  `tests/desktop-helper.test.tsx` with capture bar, window picker, snip overlay,
+  waiting panel + Copy/Save note, stop/retry; AI backend reconciliation test;
+  updated desktop speed test for cached-backend resolution and helper
+  ownership; packaging version guard `0.2.0`).
+- `npm run build` pass — desktop Vite renderer + main/preload esbuild, studio
+  Vite build, mobile typecheck.
+- `npm run smoke:desktop` pass — **13/13 checks** under Xvfb (1920×1080 host
+  display; the capture assertion now reads the real captured dimensions instead
+  of hard-coding 1440×900), zero page/console errors, report
+  `evaluation/outputs/desktop-smoke.json`, screenshots
+  `evaluation/outputs/helper-{setup,capture-bar,panel-waiting,window-picker,snip,panel-area-waiting,panel-history}.png`.
+  Checks: Setup-only first run + orb off; isolated preload API; config
+  `VisionPsy2-850M` / QVAC 0.27 / GPU default; model cache + dev update state;
+  invalid IPC rejected without loading model; safe note + multiline command
+  rejection; floating orb optional/tray/hotkey; capture bar → waiting panel with
+  zero conversations/model load; real window picker + Escape; drag 480×300 area
+  snip → cropped preview in panel; Finish setup hides window and persists
+  `onboarded: true`; helper works with Setup hidden and recent scan opens from
+  the main-process store; zero errors.
+- Real-model check (not smoke, separate Xvfb run): main-process startup preload
+  loaded VisionPsy2-850M once (status message `VisionPsy2-850M ready locally
+  (32.8s load)`), Finish setup hid Setup, whole-screen capture waited for input,
+  asking a question streamed a complete answer, store gained 1 conversation /
+  2 messages / 1 attachment / 1 run, `backend.json` cached `{"device":"gpu"}`,
+  recent scan reopened in the answer panel. This confirms the main-process
+  worker lifecycle and backend cache end to end; timings on this shared CPU-only
+  host are not a GPU benchmark.
+- GitHub Actions run `52739250182` success (Windows 3m39s, Linux 1m51s,
+  publish 49s); release `desktop-v0.2.0` with Windows 282,712,140 bytes and
+  Linux 351,133,658 bytes plus blockmap/latest*.yml; all assets + release page
+  HTTP 200. Record `evaluation/outputs/desktop-release-0.2.0.json`.
 
 ### Desktop 0.1.3 supplied-design verification (30 Dec 2026)
 

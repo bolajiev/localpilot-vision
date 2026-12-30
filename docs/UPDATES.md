@@ -4,7 +4,9 @@ This document explains how to build AURA with Expo, ship updates without a full
 rebuild, and avoid re-downloading VisionPsy2 model files on every update — for
 both the Android app and the desktop app.
 
-> **Desktop 0.1.3 is live (30 Dec 2026):** applies the user-uploaded **LocalPilot Vision desktop design project** (Home, Capture intake, Chat result, History, Activity, four-card Settings, dialogs, Screen orb + screen chat) to the real Electron app — cleaner rail/topbar, simplified Home scanner card, full Preview/Retake intake, always-ready follow-up composer, no Edit UI, no Light/Dark switch. Download `LocalPilot-Vision-0.1.3-Setup.exe` (282.7 MB) or `LocalPilot-Vision-0.1.3-linux-x86_64.AppImage` (351.1 MB) from [desktop-v0.1.3](https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.3). Record `evaluation/outputs/desktop-release-0.1.3.json`.
+> **Desktop 0.2.0 is live (30 Dec 2026):** turns the Electron app into a main-process **tray helper**. **Setup & settings** is the only main window; `Ctrl+Shift+Space` or the tray opens a tiny opaque capture bar (**Screen / Window / Area / Image**); the answer panel waits with preview, input and quick chips until you ask, then streams the local answer with Copy / Save note, follow-up, Stop and Try again. Screenshot **Area** is a frozen-screen drag snip with DPR crop. Recent scans live in the tray; the floating orb is optional and off by default. VisionPsy2-850M is preloaded once in the main process and the resolved GPU/CPU backend is cached in `userData/backend.json`. Download `LocalPilot-Vision-0.2.0-Setup.exe` (282.7 MB) or `LocalPilot-Vision-0.2.0-linux-x86_64.AppImage` (351.1 MB) from [desktop-v0.2.0](https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.2.0). Record `evaluation/outputs/desktop-release-0.2.0.json`.
+
+> **Desktop 0.1.3 (previous):** applies the user-uploaded **LocalPilot Vision desktop design project** (Home, Capture intake, Chat result, History, Activity, four-card Settings, dialogs, Screen orb + screen chat) to the real Electron app — cleaner rail/topbar, simplified Home scanner card, full Preview/Retake intake, always-ready follow-up composer, no Edit UI, no Light/Dark switch. Download `LocalPilot-Vision-0.1.3-Setup.exe` (282.7 MB) or `LocalPilot-Vision-0.1.3-linux-x86_64.AppImage` (351.1 MB) from [desktop-v0.1.3](https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.3). Record `evaluation/outputs/desktop-release-0.1.3.json`.
 
 > **Desktop 0.1.2 is live (30 Dec 2026):** the Electron desktop app now uses the same **LocalPilot Vision Home dark** rules as Android plus the faster-reply pass (GPU default with CPU fallback, 4 threads, 96 image tokens / 48 reply tokens / 2048 context, compact prompts, bounded follow-up history, eager preload), **Copy / Save note only** (Edit removed) and full-size photo preview. Download `LocalPilot-Vision-0.1.2-Setup.exe` (282.7 MB) or `LocalPilot-Vision-0.1.2-linux-x86_64.AppImage` (351.1 MB) from [desktop-v0.1.2](https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.2). Details in the live release section and `evaluation/outputs/desktop-release-0.1.2.json`. Desktop auto-update remains manual GitHub Releases (feed not configured).
 
@@ -20,7 +22,7 @@ both the Android app and the desktop app.
 
 | Question | Answer |
 | --- | --- |
-| Can we build the Android app with Expo? | **Yes — EAS cloud preview APK builds finish successfully.** The latest **0.4.0 Screen orb on-screen result sheet** preview build is recorded below (`@lintonsui/aura`): versionCode 4, 208 MB, APK manifest verified with `aapt2`. `eas.json` defines `production` (AAB). Desktop **0.1.2** (Home dark + fast replies) is live on GitHub Releases. |
+| Can we build the Android app with Expo? | **Yes — EAS cloud preview APK builds finish successfully.** The latest **0.4.0 Screen orb on-screen result sheet** preview build is recorded below (`@lintonsui/aura`): versionCode 4, 208 MB, APK manifest verified with `aapt2`. `eas.json` defines `production` (AAB). Desktop **0.2.0** (tray helper) is live on GitHub Releases. |
 | Can mobile updates ship without rebuilding? | **Yes — verified publishing to EAS**: for JS/UI/copy/prompt changes via **EAS Update** (`expo-updates` + `app.config.js`). The latest 0.4.0 JS/UI bundle is published to the `preview` branch for **runtime `0.1.0`, `0.2.0`, `0.3.0` and `0.4.0`**; older binaries receive compatible JS through the optional safe-area adapter and Screen orb native-module guard. Settings → **App updates (over the air)** checks/downloads/reloads; `ON_LOAD` checks on launch. Native code/dependency changes still require a new build with a higher app version. |
 | Does the floating Screen orb / on-screen answer sheet need a new build? | **Yes — the on-screen answer sheet needs the 0.4.0 APK (versionCode 4).** `ResultOverlayView` + streaming overlay bridge are native; `0.3.0` falls back to opening LocalPilot Vision for the scan; `0.1.0`/`0.2.0` show an honest unavailable notice. After installing 0.4.0, UI/logic changes remain OTA. |
 | Does mobile re-download the model on updates? | No for Android app updates/OTA JS updates: QVAC stores its `.qvac` cache under `Paths.document` (persistent app documents) and OTA replaces only the JS bundle. Uninstalling or clearing app data removes it. |
@@ -296,6 +298,17 @@ Executed after these changes:
   and the `expo-updates` plugin).
 - `cd apps/mobile && npx expo export --platform android` — exit 0: Hermes
   bundle (~19 MB) plus `Ionicons.ttf` (390 KB) with `expo-updates` included.
+
+### Live GitHub release — Desktop 0.2.0 (2026-12-30)
+
+Published from commit `8311236` via `.github/workflows/release-desktop.yml` run [`52739250182`](https://github.com/bolajiev/localpilot-vision/actions/runs/52739250182) (conclusion `success`; Windows job 3m39s, Linux job 1m51s, publish 49s):
+
+- Release: <https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.2.0>
+- `LocalPilot-Vision-0.2.0-Setup.exe` — 282,712,140 bytes (unsigned preview)
+- `LocalPilot-Vision-0.2.0-linux-x86_64.AppImage` — 351,133,658 bytes
+- plus `LocalPilot-Vision-0.2.0-Setup.exe.blockmap`, `latest.yml`, `latest-linux.yml`
+- Local verification: `npm run lint` pass; `npm run typecheck` pass; `npm run test` **20 files / 150 tests**; `npm run build` pass; Electron Xvfb smoke **13/13** (`evaluation/outputs/desktop-smoke.json`, zero errors, screenshots `evaluation/outputs/helper-*.png`); separate real-model main-process run preloaded once, answered through the waiting panel, persisted the session and cached the resolved backend.
+- Assets and release page verified **HTTP 200**; record `evaluation/outputs/desktop-release-0.2.0.json`. Windows installer built in CI but not launched on Windows here; real Windows tray/hotkey/snip/GPU behavior still needs the user test. Desktop auto-update remains manual GitHub Releases.
 
 ### Live GitHub release — Desktop 0.1.3 (2026-12-30)
 

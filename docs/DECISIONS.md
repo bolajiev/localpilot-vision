@@ -921,3 +921,52 @@ why, the trade-off, and the current verification status.
 - **Limits:** Windows installer not launched on Windows here; no GPU/device
   hardware for real latency test. App UI Studio desktop mock screens still show
   the previous Daylights paper design until recaptured.
+
+## D34 — Desktop becomes a main-process tray helper (0.2.0)
+
+- **Problem:** the 0.1.3 desktop app applied the supplied design project, but in
+  daily use the user found it still looked and felt like a mobile dashboard on a
+  PC, the capture-to-answer flow was backwards and cluttered, and the model
+  seemed to reload on every scan compared with the phone. The old quick popup
+  also showed a squished side-by-side loading card over a translucent window.
+- **Decision:** make the desktop app an invisible helper owned by the Electron
+  main process. The only main window is **Setup & settings**; everyday use is
+  tray + `Ctrl+Shift+Space` → tiny capture bar (Screen / Window / Area / Image)
+  → waiting answer panel → streamed answer, with Recent scans in the tray.
+  Optional floating orb is off by default. The approved architecture is option
+  1: main process owns helper windows, capture/snip cropping, sessions, storage
+  and inference.
+- **Implemented:** `HelperAssistant` (`electron/main/helper-assistant.ts`) owns
+  the capture bar, window picker, snip overlay and answer panel windows and
+  handles whole-screen/window/area/image capture, DPR-aware `cropCaptureImage`,
+  waiting-panel state, first question, follow-ups, retry/stop, persistence,
+  Copy/Save note and recent scans. `SetupApp.tsx` renders setup/settings only
+  and calls `setup.finish` (marks onboarded, hides to tray). New surfaces
+  (`CaptureBar`, `WindowPicker`, `SnipOverlay`, `AnswerPanel`) use compact
+  opaque PC chrome in `helper.css` with the existing dark palette. Tray menu
+  shows real model status, capture, recent scans submenu, optional orb, Setup
+  and Quit. `VisionEngine` now reports the resolved backend through
+  `QvacVisionProvider.onBackendResolved` (load result + actual inference
+  `stats.backendDevice`); `config.ts` caches it in `userData/backend.json` and
+  `resolveDevice()` prefers env override, then cached backend, then GPU.
+  Startup preloads the model once in main when the cache is ready and app env
+  is not `smoke`; helper state broadcasts on `helper:state`.
+- **Why:** the model worker no longer depends on any renderer window, so scans
+  do not pay load time or teardown; a cached CPU fallback avoids repeating a
+  failed GPU attempt on every launch; the waiting panel guarantees no
+  inference or store writes happen until the user asks; tray recents replace a
+  full dashboard page.
+- **Verification (30 Dec 2026):** `npm run lint` pass; `npm run typecheck`
+  pass (desktop `0.2.0`); `npm run test` **20 files / 150 tests** pass (new
+  `tests/desktop-helper.test.tsx`; updated AI backend reconciliation, speed and
+  packaging tests); `npm run build` pass; `npm run smoke:desktop` **13/13**
+  pass under Xvfb with zero console/page errors and screenshots
+  `evaluation/outputs/helper-*.png`. A separate real-model run loaded
+  VisionPsy2-850M once in the main process, answered through the panel,
+  persisted the session and reported/cached the backend. Source commit
+  `8311236`, tag `desktop-v0.2.0`; GitHub Actions run `52739250182` success,
+  release `desktop-v0.2.0` assets Windows 282,712,140 bytes / Linux 351,133,658
+  bytes, all assets HTTP 200; record `evaluation/outputs/desktop-release-0.2.0.json`.
+- **Limits:** Windows-native tray/global-hotkey/snip scaling/GPU behavior still
+  needs the user's Windows test; the snip overlay targets the primary display
+  in this pass; desktop updates remain manual GitHub Releases.

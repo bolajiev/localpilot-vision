@@ -8,6 +8,71 @@ cache, sync, handoff, model cache, safe-action, settings and History storage
 logic are kept.
 
 
+## 0.2.0 — Main-process helper: capture bar, screenshot snip, waiting answer panel, Setup-only
+
+The desktop app is now a quiet tray helper instead of a dashboard. The user's feedback was that the
+0.1.3 build still felt like a mobile-sized dashboard inside a PC window, the flow was backwards,
+and the model appeared to reload on every scan. 0.2.0 keeps the LocalPilot Vision Home dark palette
+but changes the product shape and the runtime ownership:
+
+- **Setup is the only main window** (`apps/desktop/src/SetupApp.tsx`): first run opens Setup with
+  Local AI (download/load/real status and backend label), how capture works, optional **Floating
+  orb** switch (off by default), Phone link (pair, handoff inbox, advanced sync/account/settings
+  modal), update check, clear scans, and **Finish setup**. Finishing saves `onboarded: true` in the
+  main-process store and hides the window to the tray. Reopening from the tray reloads Setup;
+  closing hides it. The old Home/History/Activity dashboard is no longer rendered
+  (`apps/desktop/src/main.tsx` routes by `?surface=` with Setup as default; the legacy components
+  remain in the tree only for old unit coverage).
+- **Capture bar** (`surfaces/CaptureBar.tsx`, 462×64, opaque `#141519`): opens from
+  `Ctrl+Shift+Space` / tray click / tray **Capture screen** and offers **Screen**, **Window**,
+  **Area**, **Image**; Esc or close cancels. Blur dismisses it unless a capture transition is in
+  flight.
+- **Window picker** (`surfaces/WindowPicker.tsx`): real `desktopCapturer` window thumbnails via
+  `helper.listTargets()`, click to capture, Esc cancels, hides LocalPilot windows.
+- **Area snip** (`surfaces/SnipOverlay.tsx`): a frozen full-display overlay with dim mask, orange
+  drag rectangle and live pixel size badge. On release the coordinates are cropped from the real
+  PNG with DPR scaling (`cropCaptureImage`) into an authorized temp capture, then the result opens
+  the waiting panel. Esc/right-click cancels and cleans the temp frame.
+- **Waiting answer panel** (`surfaces/AnswerPanel.tsx`, 440px wide, opaque `#101114`): shows the
+  captured preview/source name/dimensions, input and quick chips **Explain this**, **Read the
+  text**, **What's wrong?**. No conversation, model call, or attachment is created until the user
+  asks. Once asked it streams the answer with phase status, Stop, Try again, **Copy**, **Save
+  note**, follow-up composer, and Enter-to-send; Esc/close stops work and clears the pending temp
+  capture. No side-by-side loading layout and no translucent chrome.
+- **Recent scans in the tray:** the tray menu shows real model status, **Capture screen**,
+  **Recent scans** submenu (from the persisted main-process store; clicking opens that scan in the
+  answer panel), optional orb, Setup & settings, Quit. The tray tooltip includes model status and
+  the shortcut.
+- **Persistent model worker:** the main process already owned `VisionEngine`; startup now warms it
+  once when the model cache is ready and `config.appEnv !== 'smoke'`, independent of any renderer
+  window. Capture/ask runs in `HelperAssistant` (`electron/main/helper-assistant.ts`), which creates
+  conversations, persists attachments/messages/runs, and calls `VisionEngine.analyze` directly.
+  The resolved backend is reported by `QvacVisionProvider` (`onBackendResolved`, including the
+  actual `stats.backendDevice` after inference), cached in `<userData>/backend.json` via
+  `saveBackendPreference`, and reused by `resolveDevice()` on the next launch
+  (`readBackendPreference() ?? 'gpu'`); `AURA_MODEL_DEVICE=cpu|gpu` still overrides. A cached CPU
+  choice avoids repeating a failed GPU attempt, and GPU failures still retry CPU automatically
+  within a run.
+- **Renderer/helper contract:** `DesktopApi.setup.finish` and `DesktopApi.helper.*` in
+  `electron/shared/ipc.ts` / `preload/index.ts`; helper state broadcasts on `helper:state` to all
+  helper windows; panel updates on `helper:panel`. All helper windows are sandboxed,
+  context-isolated, navigation/webview-blocked, and do not expose Node APIs.
+- **Smoke rewrite (`scripts/desktop-smoke.mjs`):** 13 checks under Xvfb — first-run Setup-only
+  window with orb off, preload isolation, config/model cache/update state, invalid IPC rejection
+  without loading the model, safe note action, tray/hotkey/orb toggle, capture bar → waiting panel
+  with zero conversations/model load, window picker, area snip crop → panel, Finish setup hides
+  window + marks onboarded, helper works with Setup hidden and recent scans reopen from the store,
+  zero page/console errors. Screenshots: `evaluation/outputs/helper-*.png`.
+- **Verification (30 Dec 2026):** `npm run lint` pass; `npm run typecheck` pass (all workspaces,
+  desktop `0.2.0`); `npm run test` **20 files / 150 tests** pass (new
+  `tests/desktop-helper.test.tsx`; updated `tests/ai.test.ts` backend reconciliation,
+  `tests/desktop-speed.test.ts`, packaging version guard); `npm run build` pass; `npm run
+  smoke:desktop` **13/13** pass. A separate real-model run (production app env, not smoke) loaded
+  VisionPsy2-850M once in the main process, saved `backend.json` with the resolved device, asked
+  through the waiting panel, persisted 1 conversation / 2 messages / 1 attachment / 1 run, and
+  reopened the scan from recent. Real-device Windows tray/hotkey/snip behavior remains for the
+  user's Windows test.
+
 ### Desktop design project pass (0.1.3, superscripts 0.1.2)
 
 Applied the user-uploaded `LocalPilot Vision-project.zip` desktop artboards to the real Electron app
@@ -207,14 +272,16 @@ sync, safe actions and packaging below are unchanged.
 
 ## 3. Desktop releases, slim packaging & OTA
 
-**Current release:** `desktop-v0.1.3` is published on GitHub Releases at
-<https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.3>
-(manual download): `LocalPilot-Vision-0.1.3-Setup.exe` is **282.7 MB** and
-`LocalPilot-Vision-0.1.3-linux-x86_64.AppImage` is **351.1 MB**. GitHub
-Actions run [`52719640648`](https://github.com/bolajiev/localpilot-vision/actions/runs/52719640648)
-from commit `10f8800` built Windows (3m38s), Linux (1m40s) and published the
-release (42s). Record: `evaluation/outputs/desktop-release-0.1.3.json`.
-`desktop-v0.1.2` remains available as the previous release.
+**Current release:** `desktop-v0.2.0` is published on GitHub Releases at
+<https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.2.0>
+(manual download): `LocalPilot-Vision-0.2.0-Setup.exe` is **282,712,140 bytes
+(282.7 MB)** and `LocalPilot-Vision-0.2.0-linux-x86_64.AppImage` is
+**351,133,658 bytes (351.1 MB)**. GitHub Actions run
+[`52739250182`](https://github.com/bolajiev/localpilot-vision/actions/runs/52739250182)
+from commit `8311236` built Windows (3m39s), Linux (1m51s) and published the
+release (49s). All release assets and the release page returned HTTP 200.
+Record: `evaluation/outputs/desktop-release-0.2.0.json`.
+`desktop-v0.1.3` remains available as the previous release.
 
 ### Why the first installer was ~700 MB
 
