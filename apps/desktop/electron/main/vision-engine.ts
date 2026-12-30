@@ -9,6 +9,7 @@ import type {
   VisionStatusPayload
 } from '../shared/ipc'
 import { isAllowedImagePath } from './file-access'
+import { saveBackendPreference } from './config'
 import { buildDesktopPrompt, DESKTOP_MODEL_CONFIG } from '../shared/vision-config'
 
 type Broadcast = (channel: string, payload: unknown) => void
@@ -28,7 +29,8 @@ export class VisionEngine {
   private service: VisionService | null = null
   private activeAbort: AbortController | null = null
   private lastStatus: VisionStatus | null = null
-  private readonly deviceLabel: string
+  private resolvedDevice: 'cpu' | 'gpu'
+  private deviceLabel: string
   readonly runtimeLabel: string
 
   constructor(
@@ -36,7 +38,8 @@ export class VisionEngine {
     private readonly broadcast: Broadcast,
     private readonly resolveModelPaths?: () => { modelPath: string | null; projectionPath: string | null }
   ) {
-    this.deviceLabel = `${config.platform}-${config.vision.device}`
+    this.resolvedDevice = config.vision.device === 'cpu' ? 'cpu' : 'gpu'
+    this.deviceLabel = `${config.platform}-${this.resolvedDevice}`
     this.runtimeLabel = config.vision.runtime
   }
 
@@ -62,6 +65,12 @@ export class VisionEngine {
       predict: PREDICT_TOKENS,
       timeoutMs: INFERENCE_TIMEOUT_MS,
       deviceLabel: this.deviceLabel,
+      deviceLabelFor: (device) => `${this.config.platform}-${device}`,
+      onBackendResolved: (device) => {
+        this.resolvedDevice = device
+        this.deviceLabel = `${this.config.platform}-${device}`
+        saveBackendPreference(device)
+      },
       runtimeVersion: `${this.runtimeLabel}+bare`,
       onStatus: (status) => {
         this.lastStatus = status
@@ -104,6 +113,15 @@ export class VisionEngine {
     }
   }
 
+  getDiagnostics(): { requestedDevice: string; resolvedDevice: 'cpu' | 'gpu'; modelReady: boolean; busy: boolean } {
+    return {
+      requestedDevice: this.config.vision.device,
+      resolvedDevice: this.resolvedDevice,
+      modelReady: this.provider?.isReady() ?? false,
+      busy: this.activeAbort !== null
+    }
+  }
+
   isBusy(): boolean {
     return this.activeAbort !== null
   }
@@ -127,7 +145,7 @@ export class VisionEngine {
     return this.toPayload(this.lastStatus)
   }
 
-  async analyze(raw: unknown): Promise<VisionAnalyzeResponse> {
+  async analyze(raw: unknown, hooks?: { onToken?: (token: string) => void }): Promise<VisionAnalyzeResponse> {
     const request = validateAnalyzeRequest(raw)
     for (const path of request.imagePaths) {
       if (!isAllowedImagePath(path)) {
@@ -154,6 +172,7 @@ export class VisionEngine {
         signal: abort.signal,
         onToken: (token) => {
           this.broadcast('vision:token', { requestId: request.requestId, token })
+          hooks?.onToken?.(token)
         }
       })
       return {

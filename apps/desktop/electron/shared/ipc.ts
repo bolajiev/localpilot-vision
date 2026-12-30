@@ -212,6 +212,72 @@ export function isIpcError<T>(value: IpcResult<T>): value is IpcErrorEnvelope {
   return typeof value === 'object' && value !== null && '__auraError' in value
 }
 
+export interface HelperCaptureInfo {
+  path: string
+  name: string
+  dataUrl: string
+  width: number
+  height: number
+  sourceName: string
+  sourceType: 'screen' | 'window' | 'area' | 'image'
+  capturedAt: string
+}
+
+export interface HelperTurn {
+  question: string
+  answer: string
+  phase: QuickTurnPhase
+  error: string | null
+  errorCode: string | null
+}
+
+export interface HelperPanelState {
+  phase: 'idle' | 'waiting' | 'loading' | 'streaming' | 'complete' | 'error'
+  capture: HelperCaptureInfo | null
+  conversationId: string | null
+  question: string | null
+  text: string
+  turns: HelperTurn[]
+  error: string | null
+  errorCode: string | null
+  startedAt: number | null
+  modelId: string | null
+  durationMs: number | null
+  modelReady: boolean
+  modelPhase: string
+  modelDevice: string
+  theme: 'dark'
+}
+
+export interface HelperUiState {
+  captureBarVisible: boolean
+  panelVisible: boolean
+  pickerVisible: boolean
+  snipVisible: boolean
+}
+
+export interface SnipState {
+  imageDataUrl: string
+  displayWidth: number
+  displayHeight: number
+  imageWidth: number
+  imageHeight: number
+}
+
+export interface RecentScan {
+  id: string
+  title: string
+  updatedAt: string
+  ready: boolean
+}
+
+export interface SnipRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export interface VisionStatusPayload extends VisionStatusView {
   runtime: string
   device: string
@@ -344,6 +410,34 @@ export interface DesktopApi {
   }
   clearLocalData(): Promise<LocalStoreData>
   onMenuNewConversation(listener: () => void): () => void
+  setup: {
+    finish(): Promise<void>
+  }
+  helper: {
+    openCaptureBar(): Promise<void>
+    captureWhole(): Promise<void>
+    pickImage(): Promise<void>
+    showWindowPicker(): Promise<void>
+    listTargets(): Promise<ScreenSource[]>
+    captureTarget(sourceId: string): Promise<void>
+    startArea(): Promise<void>
+    getSnip(): Promise<SnipState | null>
+    finishSnip(rect: SnipRect): Promise<void>
+    cancelSnip(): Promise<void>
+    cancelCapture(): Promise<void>
+    getPanel(): Promise<HelperPanelState>
+    onPanel(listener: (state: HelperPanelState) => void): () => void
+    ask(question: string): Promise<void>
+    retry(): Promise<void>
+    stop(): Promise<void>
+    closePanel(): Promise<void>
+    copy(text: string): Promise<void>
+    saveNote(text: string, title?: string): Promise<{ path: string }>
+    resizePanel(height: number): Promise<void>
+    getRecent(): Promise<RecentScan[]>
+    openRecent(conversationId: string): Promise<void>
+    onState(listener: (state: HelperUiState) => void): () => void
+  }
   quick: {
     getState(): Promise<QuickUiState>
     getOverlay(): Promise<QuickOverlayState>

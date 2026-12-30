@@ -29,7 +29,7 @@ describe('slim desktop packaging invariants', () => {
       version: string
       build: { asar?: boolean; electronVersion?: string; win?: { artifactName?: string }; linux?: { artifactName?: string } }
     }
-    expect(pkg.version).toBe('0.1.3')
+    expect(pkg.version).toBe('0.2.0')
     expect(pkg.build.asar).toBe(false)
     expect(pkg.build.electronVersion).toBe('39.8.10')
     expect(pkg.build.win?.artifactName).toContain('LocalPilot-Vision')

@@ -33,6 +33,7 @@ import type { SessionStore } from './session-store'
 import type { LocalStore } from './store'
 import type { UpdateManager } from './update-manager'
 import type { VisionEngine } from './vision-engine'
+import type { HelperAssistant } from './helper-assistant'
 
 interface IpcDependencies {
   getConfig: () => AppConfig
@@ -41,6 +42,8 @@ interface IpcDependencies {
   session: SessionStore
   models: ModelManager
   updates: UpdateManager
+  helper: HelperAssistant
+  finishSetup: () => void
   quick: {
     getState: () => QuickUiState
     getOverlay: () => QuickOverlayState
@@ -103,12 +106,16 @@ function asString(value: unknown, label: string): string {
 }
 
 export function registerIpcHandlers(deps: IpcDependencies): void {
-  const { getConfig, vision, store, session, models, updates, quick } = deps
+  const { getConfig, vision, store, session, models, updates, helper, finishSetup, quick } = deps
 
   register('app:get-config', () => getConfig())
 
   register('models:get-state', () => models.getStatus())
-  register('models:download', () => models.download())
+  register('models:download', async () => {
+    const state = await models.download()
+    if (state.ready) void vision.prepare().catch(() => undefined)
+    return state
+  })
   register('models:cancel', () => {
     models.cancelDownload()
   })
@@ -148,6 +155,51 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   register('capture:discard', (path) => {
     discardCaptureFile(asString(path, 'Path'))
   })
+
+  register('setup:finish', () => {
+    finishSetup()
+  })
+  register('helper:open-capture-bar', () => helper.openCaptureBar())
+  register('helper:capture-whole', () => helper.captureWhole())
+  register('helper:pick-image', () => helper.pickImage())
+  register('helper:show-window-picker', () => helper.showWindowPicker())
+  register('helper:list-targets', () => helper.listTargets())
+  register('helper:capture-target', (sourceId) => helper.captureTarget(asString(sourceId, 'Source id')))
+  register('helper:start-area', () => helper.startArea())
+  register('helper:get-snip', () => helper.getSnipState())
+  register('helper:finish-snip', (rect) => {
+    if (!rect || typeof rect !== 'object' || Array.isArray(rect)) {
+      throw new AuraError('VALIDATION_FAILED', 'Invalid capture area', 'Drag a larger area to capture.')
+    }
+    const candidate = rect as Record<string, unknown>
+    const x = Number(candidate.x)
+    const y = Number(candidate.y)
+    const width = Number(candidate.width)
+    const height = Number(candidate.height)
+    if (![x, y, width, height].every((value) => Number.isFinite(value)) || width <= 0 || height <= 0) {
+      throw new AuraError('VALIDATION_FAILED', 'Invalid capture area', 'Drag a larger area to capture.')
+    }
+    return helper.finishSnip({ x, y, width, height })
+  })
+  register('helper:cancel-snip', () => helper.cancelSnip())
+  register('helper:cancel-capture', () => helper.cancelCapture())
+  register('helper:get-panel', () => helper.getPanelState())
+  register('helper:ask', (question) => helper.ask(asString(question, 'Question')))
+  register('helper:retry', () => helper.retry())
+  register('helper:stop', () => helper.stop())
+  register('helper:close-panel', () => helper.closePanel())
+  register('helper:copy', (text) => helper.copy(asString(text, 'Text')))
+  register('helper:save-note', (text, title) =>
+    helper.saveNote(asString(text, 'Text'), typeof title === 'string' ? title : undefined)
+  )
+  register('helper:resize-panel', (height) => {
+    if (typeof height !== 'number' || !Number.isFinite(height) || height <= 0 || height > 4000) {
+      throw new AuraError('VALIDATION_FAILED', 'Invalid panel height', 'The panel could not be sized.')
+    }
+    helper.resizePanel(height)
+  })
+  register('helper:get-recent', () => helper.getRecentScans())
+  register('helper:open-recent', (conversationId) => helper.openRecent(asString(conversationId, 'Conversation id')))
 
   register('quick:get-state', () => quick.getState())
   register('quick:get-overlay', () => quick.getOverlay())

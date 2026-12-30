@@ -52,6 +52,7 @@ export type IconName =
   | 'sync'
   | 'arrowUp'
   | 'bookmark'
+  | 'crop'
 
 const PATHS: Record<IconName, ReactNode> = {
   aura: (
@@ -303,6 +304,12 @@ const PATHS: Record<IconName, ReactNode> = {
   ),
   arrowUp: <path d="M12 19V5m-6 6 6-6 6 6" />,
   bookmark: <path d="M6 3h12v18l-6-4-6 4z" />,
+  crop: (
+    <>
+      <path d="M6 2v16h16" />
+      <path d="M2 6h16v16" />
+    </>
+  ),
   command: (
     <>
       <path d="M9 7V5.5A2.5 2.5 0 1 0 6.5 8H17.5A2.5 2.5 0 1 0 15 5.5V18.5A2.5 2.5 0 1 0 17.5 16H6.5A2.5 2.5 0 1 0 9 18.5V5.5" />

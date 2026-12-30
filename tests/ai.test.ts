@@ -176,6 +176,28 @@ describe('QvacVisionProvider with a fake SDK boundary', () => {
     })
   })
 
+  it('reconciles the reported backend after inference and caches the real device label', async () => {
+    const resolved: string[] = []
+    const sdk = fakeSdk()
+    const provider = new QvacVisionProvider({
+      modelSrc: '/m.gguf',
+      projectionModelSrc: '/p.gguf',
+      device: 'gpu',
+      deviceLabelFor: (device) => `win-${device}`,
+      onBackendResolved: (device) => resolved.push(device),
+      sdk
+    })
+    await provider.initialize()
+    const result = await provider.analyze({
+      imageUris: ['/tmp/a.png'],
+      prompt: 'What is visible?'
+    })
+    // fakeSdk stats report backendDevice: 'cpu' even though GPU was requested.
+    expect(result.stats?.backendDevice).toBe('cpu')
+    expect(result.device).toBe('win-cpu')
+    expect(resolved).toEqual(['cpu'])
+  })
+
   it('passes mobile speed settings and falls back from GPU to CPU when GPU load fails', async () => {
     const loadModel = vi
       .fn()

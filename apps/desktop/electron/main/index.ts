@@ -12,6 +12,7 @@ import { LocalStore, ensureDir, tempDir } from './store'
 import { TRAY_ICON_PNG_BASE64 } from './tray-icon'
 import { UpdateManager } from './update-manager'
 import { VisionEngine } from './vision-engine'
+import { HelperAssistant } from './helper-assistant'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const preloadPath = join(here, 'preload.cjs')
@@ -35,8 +36,8 @@ if (app.isPackaged) {
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let trayAvailable = false
-let trayMenuOrbEnabled: boolean | null = null
 let quickAssistant: QuickAssistant | null = null
+let helperAssistant: HelperAssistant | null = null
 let engine: VisionEngine | null = null
 let isQuitting = false
 
@@ -55,48 +56,85 @@ function sendToPopup(channel: string, payload: unknown): void {
   sendToWindow(quickAssistant?.getPopupWindow() ?? null, channel, payload)
 }
 
-/** Runtime/model events go to the workspace and the floating answer card. */
+/** Runtime/model events go to setup and the legacy popup bridge. */
 function broadcast(channel: string, payload: unknown): void {
   sendToMain(channel, payload)
   sendToPopup(channel, payload)
+  if (channel === 'vision:status') {
+    helperAssistant?.notifyModelStatus()
+    refreshTrayMenu()
+  }
 }
 
 function shortcutLabel(): string {
   return process.platform === 'darwin' ? 'Cmd+Shift+Space' : 'Ctrl+Shift+Space'
 }
 
-function showMainWindow(): void {
-  if (!mainWindow || mainWindow.isDestroyed()) return
-  if (quickAssistant?.getState().popupVisible) void quickAssistant.collapse()
-  if (mainWindow.isMinimized()) mainWindow.restore()
-  mainWindow.show()
-  mainWindow.focus()
-  quickAssistant?.syncMainWindowState()
+function showSetupWindow(): void {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (!mainWindow.isVisible()) {
+      mainWindow.webContents.reload()
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.show()
+      mainWindow.focus()
+    } else {
+      mainWindow.focus()
+    }
+    quickAssistant?.syncMainWindowState()
+    return
+  }
+  mainWindow = createMainWindow()
+}
+
+
+function modelTrayLabel(): string {
+  if (!engine) return 'Local model'
+  const status = engine.getStatus()
+  if (status.ready) return `Model ready (${status.status?.device ?? 'local'})`
+  if (status.status?.phase === 'loading') return 'Model warming…'
+  if (status.status?.phase === 'error') return 'Model needs attention'
+  return 'Model not loaded'
+}
+
+function trimTitle(title: string, max = 42): string {
+  return title.length > max ? `${title.slice(0, max - 1)}…` : title
 }
 
 function refreshTrayMenu(): void {
   if (!tray) return
-  const orbEnabled = quickAssistant?.getState().orbEnabled ?? true
-  if (trayMenuOrbEnabled === orbEnabled) return
-  trayMenuOrbEnabled = orbEnabled
+  const orbEnabled = quickAssistant?.getState().orbEnabled ?? false
+  const recent = helperAssistant?.getRecentScans() ?? []
+  const recentSubmenu: Electron.MenuItemConstructorOptions[] =
+    recent.length > 0
+      ? recent.map((scan) => ({
+          label: `${trimTitle(scan.title)}${scan.ready ? '' : ' · incomplete'}`,
+          click: () => {
+            void helperAssistant?.openRecent(scan.id)
+          }
+        }))
+      : [{ label: 'No scans yet', enabled: false }]
+  tray.setToolTip(`LocalPilot Vision — ${modelTrayLabel()} — ${shortcutLabel()} to capture`)
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      {
-        label: `Quick scan (${shortcutLabel()})`,
-        click: () => {
-          void quickAssistant?.triggerScan()
-        }
-      },
-      { label: 'Show LocalPilot Vision', click: () => showMainWindow() },
+      { label: modelTrayLabel(), enabled: false },
       { type: 'separator' },
       {
-        label: 'Floating scan orb',
+        label: `Capture screen  (${shortcutLabel()})`,
+        click: () => {
+          void helperAssistant?.openCaptureBar()
+        }
+      },
+      { label: 'Recent scans', submenu: recentSubmenu },
+      { type: 'separator' },
+      {
+        label: 'Floating orb (optional)',
         type: 'checkbox',
         checked: orbEnabled,
         click: (item) => {
           quickAssistant?.setOrbEnabled(item.checked)
         }
       },
+      { label: 'Setup & settings…', click: () => showSetupWindow() },
       { type: 'separator' },
       { label: 'Quit LocalPilot Vision', click: () => app.quit() }
     ])
@@ -108,9 +146,11 @@ function createTray(): void {
     const icon = nativeImage.createFromBuffer(Buffer.from(TRAY_ICON_PNG_BASE64, 'base64'))
     if (process.platform === 'darwin') icon.setTemplateImage(true)
     tray = new Tray(icon)
-    tray.setToolTip('LocalPilot Vision — quick screen scan')
-    tray.on('click', () => showMainWindow())
-    tray.on('double-click', () => showMainWindow())
+    tray.setToolTip(`LocalPilot Vision — ${shortcutLabel()} to capture`)
+    tray.on('click', () => {
+      void helperAssistant?.openCaptureBar()
+    })
+    tray.on('double-click', () => showSetupWindow())
     trayAvailable = true
     refreshTrayMenu()
   } catch {
@@ -119,7 +159,10 @@ function createTray(): void {
   }
 }
 
-function loadSurface(win: BrowserWindow, surface: 'orb' | 'popup'): void {
+function loadSurface(
+  win: BrowserWindow,
+  surface: 'orb' | 'popup' | 'capture-bar' | 'window-picker' | 'snip' | 'panel'
+): void {
   const devServer = process.env.VITE_DEV_SERVER_URL
   if (devServer) {
     const url = new URL(devServer)
@@ -133,12 +176,12 @@ function loadSurface(win: BrowserWindow, surface: 'orb' | 'popup'): void {
 
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
-    width: 1360,
-    height: 880,
-    minWidth: 1000,
-    minHeight: 660,
+    width: 920,
+    height: 780,
+    minWidth: 720,
+    minHeight: 600,
     show: false,
-    title: 'LocalPilot Vision',
+    title: 'LocalPilot Vision — Setup & Settings',
     backgroundColor: '#0a0b0d',
     autoHideMenuBar: process.platform !== 'darwin',
     webPreferences: {
@@ -174,14 +217,6 @@ function createMainWindow(): BrowserWindow {
   win.on('hide', syncOrb)
   win.on('minimize', syncOrb)
   win.on('restore', syncOrb)
-
-  win.webContents.on('did-start-loading', () => {
-    quickAssistant?.setAppReady(false)
-  })
-
-  win.webContents.on('render-process-gone', () => {
-    quickAssistant?.setAppReady(false)
-  })
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) {
@@ -237,15 +272,14 @@ function configureMenu(): void {
       label: 'File',
       submenu: [
         {
-          label: 'New Conversation',
-          accelerator: 'CmdOrCtrl+N',
-          click: () => sendToMain('menu:new-conversation', null)
+          label: `Quick capture (${shortcutLabel()})`,
+          click: () => {
+            void helperAssistant?.openCaptureBar()
+          }
         },
         {
-          label: `Quick screen scan (${shortcutLabel()})`,
-          click: () => {
-            void quickAssistant?.triggerScan()
-          }
+          label: 'Setup & settings…',
+          click: () => showSetupWindow()
         },
         { type: 'separator' },
         process.platform === 'darwin' ? { role: 'close' } : { role: 'quit' }
@@ -266,8 +300,7 @@ function configureMenu(): void {
     {
       label: 'View',
       submenu: [
-        { role: 'reload' },
-        ...(isDev ? [{ role: 'toggleDevTools' as const }] : []),
+        ...(isDev ? [{ role: 'reload' as const }, { role: 'toggleDevTools' as const }] : []),
         { type: 'separator' },
         { role: 'resetZoom' },
         { role: 'zoomIn' },
@@ -322,6 +355,18 @@ async function start(): Promise<void> {
     broadcast
   })
 
+  helperAssistant = new HelperAssistant({
+    preloadPath,
+    loadSurface,
+    store: localStore,
+    vision: engine,
+    getConfig: buildConfig,
+    onState: () => {
+      refreshTrayMenu()
+      quickAssistant?.syncMainWindowState()
+    }
+  })
+
   const assistant = new QuickAssistant({
     preloadPath,
     prefsFile: join(app.getPath('userData'), 'orb-prefs.json'),
@@ -330,7 +375,10 @@ async function start(): Promise<void> {
     isTrayAvailable: () => trayAvailable,
     isEngineBusy: () => engine?.isBusy() ?? false,
     cancelEngine: () => engine?.cancel(),
-    showMainWindow,
+    showMainWindow: showSetupWindow,
+    delegateCapture: () => {
+      void helperAssistant?.openCaptureBar()
+    },
     onState: (state) => {
       sendToMain('quick:state', state)
       refreshTrayMenu()
@@ -353,6 +401,15 @@ async function start(): Promise<void> {
     session: sessionStore,
     models: modelManager,
     updates,
+    helper: helperAssistant,
+    finishSetup: () => {
+      const data = localStore.load()
+      if (!data.settings.onboarded) {
+        localStore.save({ ...data, settings: { ...data.settings, onboarded: true } })
+      }
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide()
+      quickAssistant?.syncMainWindowState()
+    },
     quick: {
       getState: () => assistant.getState(),
       getOverlay: () => assistant.getOverlay(),
@@ -372,19 +429,27 @@ async function start(): Promise<void> {
       updateOverlay: (patch) => assistant.updateOverlay(patch),
       claimScan: (scanId) => assistant.claimScan(scanId),
       isScanActive: (scanId) => assistant.isScanActive(scanId),
-      setAppReady: (ready) => assistant.setAppReady(ready)
+      setAppReady: (ready) => {
+        assistant.setAppReady(ready)
+      }
     }
   })
 
   configureMenu()
-  mainWindow = createMainWindow()
+  const initialStore = localStore.load()
+  const initialOnboarded = Boolean(initialStore.settings.onboarded)
+  if (!initialOnboarded) {
+    mainWindow = createMainWindow()
+  }
+  helperAssistant.createWindows()
   assistant.createWindows()
+  assistant.setAppReady(true)
   createTray()
 
   let shortcutRegistered = false
   try {
     shortcutRegistered = globalShortcut.register(QUICK_SHORTCUT, () => {
-      void quickAssistant?.triggerScan()
+      void helperAssistant?.openCaptureBar()
     })
   } catch {
     shortcutRegistered = false
@@ -392,6 +457,16 @@ async function start(): Promise<void> {
   assistant.setShortcutInfo(shortcutRegistered)
   assistant.syncMainWindowState()
   updates.scheduleAutoCheck()
+
+  // Warm the local model in the main process once at startup. This is
+  // independent of any renderer window so captures never pay model load time
+  // or depend on the Setup window being open.
+  if (modelManager.getStatus().ready && config.appEnv !== 'smoke') {
+    setTimeout(() => {
+      if (!engine) return
+      void engine.prepare().catch(() => undefined)
+    }, 50)
+  }
 }
 
 const gotLock = app.requestSingleInstanceLock()
@@ -399,22 +474,23 @@ if (!gotLock) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    showMainWindow()
+    showSetupWindow()
   })
 
   void app.whenReady().then(start)
 
   app.on('activate', () => {
     if (!engine) return
-    if (mainWindow && !mainWindow.isDestroyed()) showMainWindow()
-    else if (BrowserWindow.getAllWindows().length === 0) mainWindow = createMainWindow()
+    showSetupWindow()
   })
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit()
+    // The helper lives in the tray (or stays available until explicitly quit).
+    if (isQuitting && process.platform !== 'darwin') app.quit()
   })
 
   app.on('will-quit', () => {
+    helperAssistant?.dispose()
     quickAssistant?.dispose()
     tray?.destroy()
     tray = null

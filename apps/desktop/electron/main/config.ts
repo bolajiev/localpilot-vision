@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { hostname } from 'node:os'
 import { join, resolve } from 'node:path'
 import { getModelSpec } from '@aura/ai'
@@ -38,11 +38,43 @@ export function resolveModelId(): 'VisionPsy2-850M' | 'VisionPsy2-490M' {
   return 'VisionPsy2-850M'
 }
 
+function backendPreferenceFile(): string | null {
+  try {
+    return join(app.getPath('userData'), 'backend.json')
+  } catch {
+    return null
+  }
+}
+
+export function readBackendPreference(): 'cpu' | 'gpu' | null {
+  const file = backendPreferenceFile()
+  if (!file || !existsSync(file)) return null
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8')) as { device?: unknown }
+    return parsed.device === 'cpu' || parsed.device === 'gpu' ? parsed.device : null
+  } catch {
+    return null
+  }
+}
+
+export function saveBackendPreference(device: 'cpu' | 'gpu'): void {
+  const file = backendPreferenceFile()
+  if (!file) return
+  try {
+    writeFileSync(file, JSON.stringify({ device, savedAt: new Date().toISOString() }, null, 2), { mode: 0o600 })
+  } catch {
+    // Best effort; the current session still uses the resolved backend.
+  }
+}
+
 export function resolveDevice(): 'cpu' | 'gpu' {
   const raw = (process.env.AURA_MODEL_DEVICE ?? '').trim().toLowerCase()
-  // Prefer GPU on every desktop; QvacVisionProvider retries CPU automatically
-  // when no supported GPU backend/driver is available. Set cpu to opt out.
-  return raw === 'cpu' ? 'cpu' : 'gpu'
+  if (raw === 'cpu') return 'cpu'
+  if (raw === 'gpu') return 'gpu'
+  // Reuse the last working backend so a failed GPU attempt does not repeat on
+  // every launch. QvacVisionProvider still retries CPU automatically on a new
+  // GPU failure and reports the resolved backend back here.
+  return readBackendPreference() ?? 'gpu'
 }
 
 export function platformLabel(): 'windows' | 'macos' | 'linux' {

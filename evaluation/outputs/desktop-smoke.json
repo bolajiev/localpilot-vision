@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T09:17:10.136Z",
-  "startedAt": "2026-12-30T09:16:23.474Z",
+  "generatedAt": "2026-12-30T11:19:30.838Z",
+  "startedAt": "2026-12-30T11:18:57.182Z",
   "ok": true,
   "mode": "electron-playwright (xvfb or display)",
   "environment": {
@@ -10,20 +10,19 @@
     "electron": "39.8.10",
     "chrome": "142.0.7444.265",
     "node": "22.22.1",
-    "appVersion": "0.1.3"
+    "appVersion": "0.2.0"
   },
   "checks": [
     {
-      "name": "renderer loads the LocalPilot Vision Home dark desktop design",
+      "name": "first run opens only the Setup window with model, capture and optional phone link",
       "ok": true,
       "detail": {
-        "title": "LocalPilot Vision",
-        "appReady": true,
-        "shortcut": "Ctrl+Shift+Space"
+        "setupOnlyVisible": true,
+        "orbOffByDefault": true
       }
     },
     {
-      "name": "renderer is isolated from Node and exposes only the narrow preload API",
+      "name": "preload bridge is isolated and exposes only the narrow helper/setup API",
       "ok": true,
       "detail": {
         "aura": "object",
@@ -32,53 +31,45 @@
           "clearLocalData",
           "files",
           "getConfig",
+          "helper",
           "models",
           "onMenuNewConversation",
           "quick",
           "safe",
           "session",
+          "setup",
           "store",
           "updates",
           "vision"
         ],
-        "quickKeys": [
+        "helperKeys": [
           "ask",
-          "beginOrbDrag",
-          "beginPopupDrag",
-          "claimScan",
-          "collapse",
+          "cancelCapture",
+          "cancelSnip",
+          "captureTarget",
+          "captureWhole",
+          "closePanel",
           "copy",
-          "endOrbDrag",
-          "endPopupDrag",
-          "getContext",
-          "getOverlay",
-          "getState",
-          "onContext",
-          "onFollowUp",
-          "onOpenConversation",
-          "onOverlay",
-          "onRetry",
-          "onScan",
+          "finishSnip",
+          "getPanel",
+          "getRecent",
+          "getSnip",
+          "listTargets",
+          "onPanel",
           "onState",
-          "openInApp",
-          "resizePopup",
+          "openCaptureBar",
+          "openRecent",
+          "pickImage",
+          "resizePanel",
           "retry",
-          "scan",
-          "setOrbEnabled",
-          "setReady",
-          "updateOverlay"
+          "saveNote",
+          "showWindowPicker",
+          "startArea",
+          "stop"
         ],
         "requireType": "undefined",
         "processType": "undefined",
-        "bufferType": "undefined",
         "ipcRendererType": "undefined"
-      }
-    },
-    {
-      "name": "History empty state renders in the supplied dark design",
-      "ok": true,
-      "detail": {
-        "view": "history-empty"
       }
     },
     {
@@ -86,46 +77,23 @@
       "ok": true,
       "detail": {
         "modelId": "VisionPsy2-850M",
-        "modelSource": "local",
-        "runtime": "@qvac/sdk@0.27.0 (llama.cpp local)",
         "device": "gpu",
-        "local": true,
-        "syncConfigured": false,
-        "secureStorageAvailable": false,
-        "platform": "linux"
+        "runtime": "@qvac/sdk@0.27.0 (llama.cpp local)"
       }
     },
     {
-      "name": "model cache state is exposed and desktop auto-update is disabled in dev builds",
+      "name": "model cache state and dev auto-update state are real",
       "ok": true,
       "detail": {
-        "modelReady": true,
-        "modelSource": "development",
-        "cacheDirectory": "<userData>/@aura/desktop/models",
-        "modelFiles": [
-          "model",
-          "projector"
-        ],
-        "totalBytes": 577305408,
-        "updatesEnabled": false,
-        "updatesStatus": "disabled"
-      }
-    },
-    {
-      "name": "session tokens stay in memory when OS secure storage is unavailable",
-      "ok": true,
-      "detail": {
-        "persisted": false,
-        "sessionFileExists": false
+        "modelCached": true,
+        "updateEnabled": false
       }
     },
     {
       "name": "IPC rejects unauthorized paths and malformed analysis requests without loading the model",
       "ok": true,
       "detail": {
-        "readFileCode": "INVALID_IMAGE",
-        "analyzeCode": "INVALID_IMAGE",
-        "analyzeUserMessage": "Add the image again before asking LocalPilot Vision to analyse it.",
+        "invalidPathRejected": true,
         "modelStillUnloaded": true
       }
     },
@@ -133,154 +101,77 @@
       "name": "explicit safe actions write only a note inside app data and reject multiline commands",
       "ok": true,
       "detail": {
-        "notePath": "<userData>/notes/Smoke-Note-2026-12-30T09-16-37-851Z.md",
         "noteMode": "0600",
         "multilineCommandCode": "VALIDATION_FAILED"
       }
     },
     {
-      "name": "capture intake and full-size photo preview follow the supplied capture design",
+      "name": "floating orb is optional and off by default; tray/hotkey state is real",
       "ok": true,
       "detail": {
-        "intake": true,
-        "previewDialogOpened": true,
-        "returnedHome": true
-      }
-    },
-    {
-      "name": "screen observation detects real captures and reuses cached context when unchanged",
-      "ok": true,
-      "detail": {
-        "source": "Entire screen",
-        "dimensions": "1920x1080",
-        "reusedCachedPath": true,
-        "difference": 0.015625
-      }
-    },
-    {
-      "name": "floating orb window appears over other apps with shortcut and tray state",
-      "ok": true,
-      "detail": {
-        "orbBounds": {
-          "x": 1832,
-          "y": 992,
-          "width": 64,
-          "height": 64
-        },
-        "alwaysOnTop": true,
+        "orbOffByDefault": true,
         "shortcutRegistered": true,
         "trayAvailable": true
       }
     },
     {
-      "name": "orb capture attempt opens the floating popup and Escape collapses back to the orb",
+      "name": "capture bar -> whole screen -> waiting panel (nothing runs until the user asks)",
       "ok": true,
       "detail": {
-        "popupBounds": {
-          "x": 1384,
-          "y": 754,
-          "width": 436,
-          "height": 302
-        },
-        "alwaysOnTop": true,
-        "focusStolen": false,
-        "focusedAfterOpen": null,
-        "collapsedOrbVisible": true,
-        "junkSessions": 0
+        "captureBarActions": 4,
+        "waitingForQuestion": true,
+        "conversationsCreated": 0
       }
     },
     {
-      "name": "quick capture cancelled during hidden capture leaves no empty session or inference",
+      "name": "Window option opens a picker for real open windows and can be cancelled",
       "ok": true,
       "detail": {
-        "cancelledDuringCapture": true,
-        "modelStillUnloaded": true,
-        "junkSessions": 0
+        "pickerSources": 1
       }
     },
     {
-      "name": "main window returns and local store persists conversations and History renders the session",
+      "name": "screenshot-snipping crops a selected area and sends it to the waiting panel",
       "ok": true,
       "detail": {
-        "storedFile": "aura-store.json",
-        "conversations": 1,
-        "messages": 2
+        "area": "480x300",
+        "croppedPreview": true
       }
     },
     {
-      "name": "Chat result matches the supplied result design with Copy/Save note and no Edit",
+      "name": "Finish setup hides the Setup window and marks onboarding complete",
       "ok": true,
       "detail": {
-        "resultView": "chat-result",
-        "composerAlwaysReady": true,
-        "editRemoved": true
+        "setupHidden": true,
+        "onboarded": true,
+        "processAlive": true
       }
     },
     {
-      "name": "Activity shows Events and Model runs in the supplied two-column design",
+      "name": "helper still works with Setup hidden; recent scans come from the main-process store",
       "ok": true,
       "detail": {
-        "view": "activity"
+        "recent": 1,
+        "openedWithSetupHidden": true
       }
     },
     {
-      "name": "Link phone opens the pairing flow from Settings",
-      "ok": true,
-      "detail": {
-        "dialogClosedWithEscape": true
-      }
-    },
-    {
-      "name": "Settings matches the supplied four-card design",
-      "ok": true,
-      "detail": {
-        "view": "settings-page",
-        "themeToggles": 0
-      }
-    },
-    {
-      "name": "LocalPilot Vision Home dark is the single desktop theme and syncs to the popup",
-      "ok": true,
-      "detail": {
-        "initialTheme": "dark",
-        "palette": {
-          "theme": "dark",
-          "canvas": "#0a0b0d",
-          "accent": "#ff5a14",
-          "text": "#f5f5f0"
-        },
-        "overlayTheme": "dark"
-      }
-    },
-    {
-      "name": "closing the main window hides to tray and brings the floating orb back",
-      "ok": true,
-      "detail": {
-        "keptInTray": true,
-        "orbVisible": true
-      }
-    },
-    {
-      "name": "renderer reported no uncaught errors or console errors",
+      "name": "all helper windows reported no uncaught errors or console errors",
       "ok": true,
       "detail": {
         "pageErrors": 0,
         "consoleErrors": 0,
-        "windows": 3
+        "windows": 6
       }
     }
   ],
   "screenshots": {
-    "control": "evaluation/outputs/desktop-control.png",
-    "result": "evaluation/outputs/desktop-result.png",
-    "history": "evaluation/outputs/desktop-history.png",
-    "orb": "evaluation/outputs/desktop-orb.png",
-    "popup": "evaluation/outputs/desktop-popup.png",
-    "settings": "evaluation/outputs/desktop-settings.png",
-    "night": "evaluation/outputs/desktop-night.png",
-    "intake": "evaluation/outputs/desktop-intake.png",
-    "preview": "evaluation/outputs/desktop-preview.png",
-    "activity": "evaluation/outputs/desktop-activity.png",
-    "historyEmpty": "evaluation/outputs/desktop-history-empty.png"
+    "setup": "evaluation/outputs/helper-setup.png",
+    "captureBar": "evaluation/outputs/helper-capture-bar.png",
+    "panelWaiting": "evaluation/outputs/helper-panel-waiting.png",
+    "panelArea": "evaluation/outputs/helper-panel-area-waiting.png",
+    "windowPicker": "evaluation/outputs/helper-window-picker.png",
+    "snip": "evaluation/outputs/helper-snip.png",
+    "panelHistory": "evaluation/outputs/helper-panel-history.png"
   }
 }

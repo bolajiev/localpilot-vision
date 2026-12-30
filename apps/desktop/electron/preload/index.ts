@@ -15,6 +15,11 @@ import type {
   QuickRetryPayload,
   QuickScanPayload,
   QuickUiState,
+  HelperPanelState,
+  HelperUiState,
+  RecentScan,
+  SnipRect,
+  SnipState,
   ScreenSource,
   ScreenObservation,
   StoredSession,
@@ -86,6 +91,36 @@ const api: DesktopApi = {
   },
   clearLocalData: () => invoke<LocalStoreData>('app:clear-local-data'),
   onMenuNewConversation: (listener: () => void) => subscribe<null>('menu:new-conversation', () => listener()),
+  setup: {
+    finish: () => invoke<void>('setup:finish')
+  },
+  helper: {
+    openCaptureBar: () => invoke<void>('helper:open-capture-bar'),
+    captureWhole: () => invoke<void>('helper:capture-whole'),
+    pickImage: () => invoke<void>('helper:pick-image'),
+    showWindowPicker: () => invoke<void>('helper:show-window-picker'),
+    listTargets: () => invoke<ScreenSource[]>('helper:list-targets'),
+    captureTarget: (sourceId: string) => invoke<void>('helper:capture-target', sourceId),
+    startArea: () => invoke<void>('helper:start-area'),
+    getSnip: () => invoke<SnipState | null>('helper:get-snip'),
+    finishSnip: (rect: SnipRect) => invoke<void>('helper:finish-snip', rect),
+    cancelSnip: () => invoke<void>('helper:cancel-snip'),
+    cancelCapture: () => invoke<void>('helper:cancel-capture'),
+    getPanel: () => invoke<HelperPanelState>('helper:get-panel'),
+    onPanel: (listener: (state: HelperPanelState) => void) =>
+      subscribe<HelperPanelState>('helper:panel', listener),
+    ask: (question: string) => invoke<void>('helper:ask', question),
+    retry: () => invoke<void>('helper:retry'),
+    stop: () => invoke<void>('helper:stop'),
+    closePanel: () => invoke<void>('helper:close-panel'),
+    copy: (text: string) => invoke<void>('helper:copy', text),
+    saveNote: (text: string, title?: string) => invoke<{ path: string }>('helper:save-note', text, title),
+    resizePanel: (height: number) => invoke<void>('helper:resize-panel', height),
+    getRecent: () => invoke<RecentScan[]>('helper:get-recent'),
+    openRecent: (conversationId: string) => invoke<void>('helper:open-recent', conversationId),
+    onState: (listener: (state: HelperUiState) => void) =>
+      subscribe<HelperUiState>('helper:state', listener)
+  },
   quick: {
     getState: () => invoke<QuickUiState>('quick:get-state'),
     getOverlay: () => invoke<QuickOverlayState>('quick:get-overlay'),

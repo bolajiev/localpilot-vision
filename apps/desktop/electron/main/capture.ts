@@ -1,4 +1,4 @@
-import { desktopCapturer, screen, type NativeImage } from 'electron'
+import { desktopCapturer, nativeImage, screen, type NativeImage } from 'electron'
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { AuraError } from '@aura/core'
@@ -224,6 +224,51 @@ export async function saveCaptureSource(sourceId: string): Promise<CaptureResult
   }
   const observation = await observeScreen(sourceId, { force: true })
   return observation.capture
+}
+
+export function cropCaptureImage(
+  sourcePath: string,
+  rect: { x: number; y: number; width: number; height: number },
+  displaySize: { width: number; height: number }
+): CaptureResult {
+  const image = nativeImage.createFromPath(sourcePath)
+  if (image.isEmpty()) {
+    throw new AuraError('INVALID_IMAGE', 'Captured frame could not be read for cropping', 'Capture the area again.')
+  }
+  const imageSize = image.getSize()
+  const scaleX = imageSize.width / Math.max(1, displaySize.width)
+  const scaleY = imageSize.height / Math.max(1, displaySize.height)
+  const left = Math.max(0, Math.round(rect.x * scaleX))
+  const top = Math.max(0, Math.round(rect.y * scaleY))
+  const width = Math.min(imageSize.width - left, Math.round(rect.width * scaleX))
+  const height = Math.min(imageSize.height - top, Math.round(rect.height * scaleY))
+  if (width < 8 || height < 8) {
+    throw new AuraError('VALIDATION_FAILED', 'Selected area is too small', 'Drag a larger area to capture.')
+  }
+  const cropped = image.crop({ x: left, y: top, width, height })
+  const png = cropped.toPNG()
+  if (png.length <= 0) {
+    throw new AuraError('INVALID_IMAGE', 'Cropped capture produced an empty image', 'Capture the area again.')
+  }
+  if (png.length > MAX_ATTACHMENT_BYTES) {
+    throw new AuraError('ATTACHMENT_TOO_LARGE', 'Cropped capture exceeds the attachment size limit', 'Select a smaller area.')
+  }
+  ensureDir(tempDir())
+  const filePath = resolve(tempDir(), `area-${crypto.randomUUID()}.png`)
+  writeFileSync(filePath, png, { mode: 0o600 })
+  authorizePath(filePath)
+  return {
+    path: filePath,
+    name: `Area capture — ${width}×${height}`,
+    size: png.length,
+    mimeType: 'image/png',
+    dataUrl: cropped.toDataURL(),
+    width,
+    height,
+    capturedAt: new Date().toISOString(),
+    sourceName: 'Selected area',
+    sourceType: 'screen'
+  }
 }
 
 export function discardCaptureFile(path: string): void {

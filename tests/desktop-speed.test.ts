@@ -33,7 +33,7 @@ describe('desktop fast reply configuration', () => {
     }
   })
 
-  it('wires the speed budget, GPU preference with CPU fallback, and bounded history into the desktop app', () => {
+  it('wires the speed budget, cached backend resolution and persistent helper inference into the desktop app', () => {
     const engine = read('electron/main/vision-engine.ts')
     expect(engine).toContain('DESKTOP_MODEL_CONFIG.contextSize')
     expect(engine).toContain('DESKTOP_MODEL_CONFIG.imageMaxTokens')
@@ -41,23 +41,29 @@ describe('desktop fast reply configuration', () => {
     expect(engine).toContain('threads: DESKTOP_MODEL_CONFIG.threads')
     expect(engine).toContain('threadsBatch: DESKTOP_MODEL_CONFIG.threads')
     expect(engine).toContain('promptBuilder: buildDesktopPrompt')
+    expect(engine).toContain('saveBackendPreference(device)')
+    expect(engine).toContain('onBackendResolved')
 
     const config = read('electron/main/config.ts')
-    expect(config).toContain("return raw === 'cpu' ? 'cpu' : 'gpu'")
+    expect(config).toContain('readBackendPreference')
+    expect(config).toContain('saveBackendPreference')
+    expect(config).toContain("return readBackendPreference() ?? 'gpu'")
+    expect(config).toContain("if (raw === 'cpu') return 'cpu'")
     expect(read('../../.env.example')).toContain('AURA_MODEL_DEVICE=gpu')
 
     const provider = read('../../packages/ai/src/qvac/qvac-provider.ts')
     expect(provider).toContain('baseModelConfig.threads')
     expect(provider).toContain('baseModelConfig.threadsBatch')
     expect(provider).toContain("device: 'cpu'")
+    expect(provider).toContain('onBackendResolved')
 
-    const app = read('src/App.tsx')
-    expect(app).toContain('DESKTOP_HISTORY_LIMITS')
-    expect(app).toContain('persisted.length > 0')
-    expect(app).not.toContain('maxMessages: 10')
-    expect(app).not.toContain('maxChars: 5000')
-    expect(app).toContain('Warm the local model')
-    expect(app).toContain('void vision.prepare()')
+    const helper = read('electron/main/helper-assistant.ts')
+    expect(helper).toContain('DESKTOP_HISTORY_LIMITS')
+    expect(helper).toContain('buildModelHistory(conversationMessages, DESKTOP_HISTORY_LIMITS)')
+    expect(helper).not.toContain('maxMessages: 10')
+    expect(helper).not.toContain('maxChars: 5000')
+    expect(read('electron/main/index.ts')).toContain('void engine.prepare()')
+    expect(helper).toContain('runAnalysis')
   })
 
   it('uses the LocalPilot Vision Home dark design rules, has no Edit UI, and opens image previews', () => {

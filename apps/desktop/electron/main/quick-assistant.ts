@@ -58,6 +58,8 @@ interface QuickAssistantOptions {
   onFollowUp: (payload: QuickFollowUpPayload) => void
   onRetry: (payload: QuickRetryPayload) => void
   onOpenConversation: (payload: { conversationId: string | null }) => void
+  /** When set, capture is delegated to the main-process helper instead of the legacy popup scan. */
+  delegateCapture?: () => void
 }
 
 function sleep(ms: number): Promise<void> {
@@ -89,7 +91,7 @@ export class QuickAssistant {
   private popupWindow: BrowserWindow | null = null
   private orbReady: Promise<void> = Promise.resolve()
   private popupReady: Promise<void> = Promise.resolve()
-  private prefs: QuickPreferences = { enabled: true, x: null, y: null, popupX: null, popupY: null }
+  private prefs: QuickPreferences = { enabled: false, x: null, y: null, popupX: null, popupY: null }
   private orbVisible = false
   private popupVisible = false
   private appReady = false
@@ -121,7 +123,7 @@ export class QuickAssistant {
         popupY: nullableNumber(raw.popupY)
       }
     } catch {
-      this.prefs = { enabled: true, x: null, y: null, popupX: null, popupY: null }
+      this.prefs = { enabled: false, x: null, y: null, popupX: null, popupY: null }
     }
   }
 
@@ -182,7 +184,7 @@ export class QuickAssistant {
       orb.once('ready-to-show', () => this.refreshOrbVisibility())
     }
 
-    if (!this.popupWindow || this.popupWindow.isDestroyed()) {
+    if (!this.options.delegateCapture && (!this.popupWindow || this.popupWindow.isDestroyed())) {
       const popup = new BrowserWindow({
         width: POPUP_WIDTH,
         height: this.popupHeight,
@@ -579,6 +581,10 @@ export class QuickAssistant {
 
   async triggerScan(): Promise<QuickUiState> {
     if (this.disposed) return this.getState()
+    if (this.options.delegateCapture) {
+      this.options.delegateCapture()
+      return this.getState()
+    }
     if (this.captureInFlight || this.overlay.phase === 'loading' || this.overlay.phase === 'streaming') {
       return this.getState()
     }

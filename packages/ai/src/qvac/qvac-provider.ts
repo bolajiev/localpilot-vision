@@ -35,6 +35,10 @@ export interface QvacVisionProviderOptions {
   timeoutMs?: number
   /** Human-readable device label recorded with every result. */
   deviceLabel?: string
+  /** Optional label builder once the actual backend (GPU or CPU fallback) is known. */
+  deviceLabelFor?: (device: 'cpu' | 'gpu') => string
+  /** Reports the backend that actually loaded (GPU or CPU fallback). */
+  onBackendResolved?: (device: 'cpu' | 'gpu') => void
   runtimeVersion?: string
   onStatus?: (status: VisionStatus) => void
   /** Injectable for tests; production uses the real @qvac/sdk. */
@@ -74,6 +78,7 @@ export class QvacVisionProvider implements VisionProvider {
   private loadPromise: Promise<void> | null = null
   private activeRun: { requestId: string } | null = null
   private disposed = false
+  private resolvedDevice: 'cpu' | 'gpu' | null = null
 
   constructor(options: QvacVisionProviderOptions = {}) {
     this.options = options
@@ -91,6 +96,9 @@ export class QvacVisionProvider implements VisionProvider {
   }
 
   get deviceLabel(): string {
+    if (this.resolvedDevice && this.options.deviceLabelFor) {
+      return this.options.deviceLabelFor(this.resolvedDevice)
+    }
     return this.options.deviceLabel ?? `${this.options.device ?? 'cpu'}-device`
   }
 
@@ -196,6 +204,9 @@ export class QvacVisionProvider implements VisionProvider {
           modelConfig: { ...baseModelConfig, device: 'cpu' },
           onProgress
         })
+        // This load definitely succeeded after an explicit GPU-to-CPU retry.
+        this.resolvedDevice = 'cpu'
+        this.options.onBackendResolved?.('cpu')
       }
 
       if (typeof modelHandle !== 'string' || !modelHandle) {
@@ -271,7 +282,6 @@ export class QvacVisionProvider implements VisionProvider {
 
     const sdk = this.sdk
     const runtime = this.runtimeLabel
-    const device = this.deviceLabel
     const started = this.now()
     const timeoutMs = input.timeoutMs ?? this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS
 
@@ -416,6 +426,11 @@ export class QvacVisionProvider implements VisionProvider {
           backendDevice: typeof rawStats.backendDevice === 'string' ? rawStats.backendDevice : undefined
         }
       : undefined
+    const reportedBackend = stats?.backendDevice === 'cpu' || stats?.backendDevice === 'gpu' ? stats.backendDevice : null
+    if (reportedBackend && reportedBackend !== this.resolvedDevice) {
+      this.resolvedDevice = reportedBackend
+      this.options.onBackendResolved?.(reportedBackend)
+    }
 
     this.emit({
       phase: 'ready',
@@ -429,7 +444,7 @@ export class QvacVisionProvider implements VisionProvider {
       modelId: this.spec.id,
       runtime,
       durationMs,
-      device,
+      device: this.deviceLabel,
       stats
     }
   }
