@@ -74,7 +74,7 @@ Android uses the dark instrument tokens above; desktop uses the Daylights tokens
 
 - This is an **editable design canvas** of the app/desktop UI screens and windows. It mirrors the dark Android prototype from your `LocalPilot Vision Home` project; the real Android app source separately implements the same dark design (commit `e429f46`) and was published as a JS-only preview OTA on 29 Dec 2026. This studio does not itself rebuild the APK, publish OTA or rebuild the desktop app.
 - The `hand.jpg` and `bottle.jpg` sample photos in Chat and History come directly from your uploaded project; the other desktop evidence images are the Daylights sample assets.
-- Android native orb/result-sheet colours and the new app icon are source-only until a future APK build; the Android preview OTA is JS-only. Desktop Daylights Optics is source-built here but not released publicly yet (`desktop-v0.1.1` remains the previous UI). The studio does not imply otherwise.
+- Android native orb/result-sheet colours and the new app icon are source-only until a future APK build; the Android preview OTA is JS-only. The desktop studio mock screens above still show Daylights; the actual Electron desktop app is Home dark in release `desktop-v0.1.2`.
 - Text editing, component hide/restore and screen switching are supported. Adding brand-new components, drag-to-reorder, undo history, custom colours, interactive toggle state or multi-user collaboration are not in this version.
 - PNG export uses `html-to-image` against the DOM; if an image/font fails to inline, retry or reload. All assets are local/same-origin.
 

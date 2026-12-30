@@ -182,13 +182,15 @@ sync, safe actions and packaging below are unchanged.
 
 ## 3. Desktop releases, slim packaging & OTA
 
-**Current release:** `desktop-v0.1.1` is published on GitHub Releases at
-<https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.1>
-(manual download): `LocalPilot-Vision-0.1.1-Setup.exe` is **282 MB** (down
-from 792 MB in the first preview) and `LocalPilot-Vision-0.1.1-linux-x86_64.AppImage`
-is **351 MB** (down from 1.02 GB). The GitHub Actions workflow
-`.github/workflows/release-desktop.yml` builds both on native
-`windows-latest` / `ubuntu-latest` runners and publishes the assets.
+**Current release:** `desktop-v0.1.2` is published on GitHub Releases at
+<https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.2>
+(manual download): `LocalPilot-Vision-0.1.2-Setup.exe` is **282.7 MB** and
+`LocalPilot-Vision-0.1.2-linux-x86_64.AppImage` is **351.1 MB** (same slim
+runtime as 0.1.1, which cut the first preview from 792 MB / 1.02 GB). GitHub
+Actions run [`52689528785`](https://github.com/bolajiev/localpilot-vision/actions/runs/52689528785)
+from commit `2997b4f` built Windows (4m01s), Linux (1m36s) and published the
+release (30s). Record: `evaluation/outputs/desktop-release-0.1.2.json`.
+`desktop-v0.1.1` remains available as the previous release.
 
 ### Why the first installer was ~700 MB
 
@@ -285,15 +287,17 @@ manual GitHub downloads. To make desktop OTA live:
   9. main window restore, seeded local store reload, History list + open session;
   10. open Assistant result view with no permanent composer/preset tags;
   11. Link phone modal; New capture returns home;
-  12. Settings local model diagnostics; light/dark theme switch synced to chat
-      overlay theme;
-  13. closing the main window keeps the app in the tray with the orb visible;
-  14. zero console/page errors across all three windows.
-- Screenshots written by the smoke: `evaluation/outputs/desktop-control.png`
-  (home), `desktop-result.png` (open session), `desktop-history.png`
-  (History + session), `desktop-orb.png` (floating orb), `desktop-popup.png`
-  (floating screen chat error state), `desktop-settings.png`,
-  `desktop-light.png`.
+  12. History empty, intake + full-size photo preview, Activity, Settings local
+      model diagnostics, single Home dark theme synced to the chat overlay;
+  13. result view has Copy / Save note only (no Edit answer button);
+  14. closing the main window keeps the app in the tray with the orb visible;
+  15. zero console/page errors across all three windows.
+- Screenshots written by the smoke (22/22 checks): `evaluation/outputs/desktop-control.png`
+  (Home), `desktop-intake.png`, `desktop-preview.png`, `desktop-history.png`
+  (History + session), `desktop-history-empty.png`, `desktop-result.png`
+  (open session, no Edit), `desktop-activity.png`, `desktop-settings.png`,
+  `desktop-night.png` (Home dark palette), `desktop-orb.png` (floating orb),
+  `desktop-popup.png` (floating screen chat error state).
 - Multi-turn chat loading/streaming/complete/follow-up/error/light layouts were
   inspected in the real built Electron popup window via renderer overlay
   updates; automated coverage is in jsdom tests (`desktop-quick`, `desktop-app`)

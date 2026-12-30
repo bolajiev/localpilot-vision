@@ -840,3 +840,50 @@ why, the trade-off, and the current verification status.
 - **Limits:** no physical Android device in this environment; real-phone
   keyboard lift and camera/library launches still need the user's phone test.
   No APK rebuilt; native orb/sheet overlay and icon unchanged.
+
+## D32 — Desktop Home dark parity + fast replies (0.1.2)
+
+- **Goal:** apply the same design rules and speed rules to the Electron desktop
+  app as the phone app, end to end, and ship an actual desktop release.
+- **Design:** desktop now uses the **LocalPilot Vision Home dark instrument**
+  system on every surface (`apps/desktop/src/home.css` + dark-first tokens in
+  `packages/ui-tokens/src/theme.css`): `#0A0B0D` canvas, `#141519` cards,
+  `#24262C` hairlines, `#F5F5F0` ink, `#8C9BFF` blue icons/links and `#FF5A14`
+  signal orange. Dark is the single theme; `main.tsx` sets it before paint,
+  `useLocalStore` + the main-process store migrate old `light` stores, and
+  Settings explains the single appearance (theme toggle removed). Surfaces:
+  rail, topbar, Home instrument + dark cards, capture intake, Chat, History
+  cards, Activity, Settings, capture picker, dialogs, orb and screen chat.
+- **Interaction parity:** desktop answer actions are **Copy / Save note** only;
+  Edit state/UI and `saveEdit` callback removed (legacy edited messages still
+  expose the preserved original). Intake previews, pending follow-up images
+  and chat attachments open a full-size **Photo preview** dialog
+  (`ImagePreviewDialog`).
+- **Speed:** `apps/desktop/electron/shared/vision-config.ts` defines compact
+  desktop config: `ctxSize 2048`, `imageMaxTokens 96`, `predict 48`, threads 4,
+  timeout 300 s, compact prompts + 25-word answer instruction, history
+  2 messages / 1200 chars and empty when a new image is attached. VisionEngine
+  wires the budget/threads and `VisionService` prompt builder. GPU is requested
+  by default with automatic CPU retry (`AURA_MODEL_DEVICE=cpu` opts out).
+  Desktop preloads the model after startup when app + cache are ready
+  (production/development only; smoke/test remain lazy).
+- **Why:** mobile and desktop should feel like one product; the old desktop
+  full prompt/1024 image tokens/640 predict tokens/10-message history made
+  replies impractically slow. Reusing the compact 850M path keeps the cached
+  550 MB model and avoids a multi-GB model download.
+- **Verification (30 Dec 2026):** `npm run verify` exit 0 — **19 files / 144
+  tests** (new `tests/desktop-speed.test.ts`; updated desktop UI/app/theme/
+  packaging tests); Electron Xvfb smoke **22/22** with zero console errors and
+  refreshed dark screenshots; benchmark old desktop config timed out at 600 s
+  vs **34.99 s** new (first token 14.90 s, 172 prompt tokens, 34 generated,
+  CPU-only host with GPU fallback) — **≥17.1×**; mobile benchmark remains
+  10.48× / 6.79×. GitHub Actions run `52689528785` success; release
+  `desktop-v0.1.2` published from commit `2997b4f` with Windows installer
+  282.7 MB and Linux AppImage 351.1 MB (records
+  `evaluation/outputs/desktop-speed-benchmark.json`,
+  `evaluation/outputs/desktop-release-0.1.2.json`).
+- **Limits:** Windows installer was not launched on Windows here; no GPU or
+  physical device in this environment, so real GPU acceleration/latency still
+  needs the user's test. Desktop auto-update feed remains manual GitHub
+  Releases; App UI Studio's 7 desktop mock screens still depict the previous
+  Daylights paper design until recaptured.

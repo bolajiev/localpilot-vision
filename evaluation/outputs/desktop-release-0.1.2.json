@@ -1,0 +1,87 @@
+{
+  "releasedAt": "2026-12-30T05:52:52Z",
+  "tag": "desktop-v0.1.2",
+  "releaseUrl": "https://github.com/bolajiev/localpilot-vision/releases/tag/desktop-v0.1.2",
+  "sourceCommit": "2997b4f5902008ba09a8bbe484b972f4856cd651",
+  "sourceCommitShort": "2997b4f",
+  "workflow": {
+    "file": ".github/workflows/release-desktop.yml",
+    "runId": 52689528785,
+    "runUrl": "https://github.com/bolajiev/localpilot-vision/actions/runs/52689528785",
+    "conclusion": "success",
+    "jobs": {
+      "windows": {
+        "id": 163062701074,
+        "conclusion": "success",
+        "duration": "4m1s"
+      },
+      "linux": {
+        "id": 163062701461,
+        "conclusion": "success",
+        "duration": "1m36s"
+      },
+      "release": {
+        "id": 163064420697,
+        "conclusion": "success",
+        "duration": "30s"
+      }
+    }
+  },
+  "assets": [
+    {
+      "name": "LocalPilot-Vision-0.1.2-Setup.exe",
+      "platform": "windows-x64",
+      "bytes": 282711105,
+      "url": "https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.2/LocalPilot-Vision-0.1.2-Setup.exe"
+    },
+    {
+      "name": "LocalPilot-Vision-0.1.2-linux-x86_64.AppImage",
+      "platform": "linux-x64",
+      "bytes": 351133659,
+      "url": "https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.2/LocalPilot-Vision-0.1.2-linux-x86_64.AppImage"
+    },
+    {
+      "name": "LocalPilot-Vision-0.1.2-Setup.exe.blockmap",
+      "platform": "windows-x64",
+      "bytes": 293706,
+      "url": "https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.2/LocalPilot-Vision-0.1.2-Setup.exe.blockmap"
+    },
+    {
+      "name": "latest.yml",
+      "platform": "windows-x64",
+      "bytes": 363,
+      "url": "https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.2/latest.yml"
+    },
+    {
+      "name": "latest-linux.yml",
+      "platform": "linux-x64",
+      "bytes": 412,
+      "url": "https://github.com/bolajiev/localpilot-vision/releases/download/desktop-v0.1.2/latest-linux.yml"
+    }
+  ],
+  "verification": {
+    "verify": "npm run verify exit 0: lint, typecheck, 19 test files / 144 tests, desktop 0.1.2 + studio builds + mobile typecheck",
+    "desktopSmoke": "22/22 checks passed under Xvfb; evaluation/outputs/desktop-smoke.json",
+    "screenshots": [
+      "evaluation/outputs/desktop-control.png",
+      "evaluation/outputs/desktop-intake.png",
+      "evaluation/outputs/desktop-preview.png",
+      "evaluation/outputs/desktop-history.png",
+      "evaluation/outputs/desktop-history-empty.png",
+      "evaluation/outputs/desktop-result.png",
+      "evaluation/outputs/desktop-activity.png",
+      "evaluation/outputs/desktop-settings.png",
+      "evaluation/outputs/desktop-night.png",
+      "evaluation/outputs/desktop-popup.png",
+      "evaluation/outputs/desktop-orb.png"
+    ],
+    "desktopBenchmark": "evaluation/outputs/desktop-speed-benchmark.json: old desktop config exceeded 600 s timeout; optimized same-model/case run 34.99 s (lower-bound >=17.1x), 172 prompt tokens, 34 generated tokens, TTFT 14.9 s on CPU-only host (GPU requested, CPU fallback)",
+    "mobileBenchmark": "evaluation/outputs/mobile-speed-benchmark.json: 247.3 s -> 23.6 s run (10.48x), first token 92.3 s -> 13.6 s (6.79x)"
+  },
+  "limits": [
+    "Windows installer is unsigned and not launched on a Windows host here; Linux AppImage built in CI and packaged locally.",
+    "No GPU or physical Android/Windows device in this environment; GPU acceleration and real-device latency remain for the user test.",
+    "Desktop auto-update feed is still manual GitHub Releases (placeholder feed URL); download and install 0.1.2 manually.",
+    "App UI Studio desktop mock screens remain previous Daylights paper until recaptured; the real desktop app is Home dark."
+  ]
+}
