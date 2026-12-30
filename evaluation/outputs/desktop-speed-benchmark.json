@@ -1,0 +1,76 @@
+{
+  "recordedAt": "2026-12-30T05:40:31.850Z",
+  "host": "headless Linux x64 VPS, AMD EPYC, 6 vCPU, CPU-only (no GPU visible); GPU path falls back to CPU here",
+  "model": "VisionPsy2-850M q4_k_m + mmproj q8 (same cached model on both apps)",
+  "caseImage": "evaluation/cases/case-a-clear-component.png",
+  "question": "What is this? Explain it simply.",
+  "desktop": {
+    "before": {
+      "source": "previous apps/desktop/electron/main/vision-engine.ts config, benchmark run 2026-12-30",
+      "outcome": "timed out at the 600,000 ms desktop inference timeout before completion (run exceeded 10 minutes)",
+      "timeoutMs": 600000,
+      "config": {
+        "contextSize": 8192,
+        "imageMaxTokens": 1024,
+        "predictTokens": 640,
+        "device": "cpu default (AURA_MODEL_DEVICE=gpu opt-in)",
+        "threads": "runtime default",
+        "history": "10 messages / 5000 chars",
+        "prompt": "full buildPrompt"
+      }
+    },
+    "after": {
+      "source": "clean local benchmark 2026-12-30 with desktop compact prompt + new desktop config (same case image)",
+      "modelLoadMs": 20615,
+      "runMs": 34987,
+      "timeToFirstTokenMs": 14898.65,
+      "firstTokenEventMs": 15370,
+      "promptTokens": 172,
+      "generatedTokens": 34,
+      "tokensPerSecond": 1.7265,
+      "promptTokensPerSecond": 11.5447,
+      "backendDevice": "cpu",
+      "output": "This is a blue board labeled \"AURA DEV BOARD\" featuring an MCU chip and USB-C connection ports. It appears to be a development board for electronic circuit design.",
+      "config": {
+        "contextSize": 2048,
+        "imageMaxTokens": 96,
+        "predictTokens": 48,
+        "threads": 4,
+        "threadsBatch": 4,
+        "timeoutMs": 300000,
+        "deviceRequested": "gpu",
+        "history": "2 messages / 1200 chars; none when a new image is attached",
+        "prompt": "compact buildDesktopPrompt + 25-word answer instruction",
+        "preload": "eager prepare() after app + model cache ready (production/development)"
+      }
+    },
+    "improvement": {
+      "runSpeedupVsTimeoutLowerBound": 17.15,
+      "runMs": 34987,
+      "note": "Old desktop config exceeded the 600 s timeout; at least 17.1x faster total run and an actual completed answer now."
+    }
+  },
+  "mobile": {
+    "source": "evaluation/outputs/mobile-speed-benchmark.json (same host/model/case, 2026-12-29)",
+    "beforeRunMs": 247311,
+    "afterRunMs": 23592,
+    "runSpeedup": 10.48,
+    "beforeFirstTokenMs": 92294,
+    "afterFirstTokenMs": 13597,
+    "firstTokenSpeedup": 6.79
+  },
+  "codeChanges": [
+    "Desktop requests GPU by default (Vulkan/CUDA/Metal where available) and QvacVisionProvider retries CPU if GPU load fails; AURA_MODEL_DEVICE=cpu still forces CPU.",
+    "Desktop passes threads=4 and threadsBatch=4 to QVAC.",
+    "Desktop context 8192 -> 2048, imageMaxTokens 1024 -> 96, predict 640 -> 48, timeout 600 s -> 300 s.",
+    "Desktop compact system prompts + 25-word answer instruction via VisionService promptBuilder; same visual honesty and no-action safety rules.",
+    "Desktop follow-up history capped at 2 messages / 1200 chars and skipped when a new image is attached.",
+    "Desktop model preloads after startup when app and cache are ready, moving load time off the first capture.",
+    "Mobile keeps its existing speed pass: Android GPU/OpenCL cache with CPU fallback, 4 threads, 96 image tokens, 48 reply tokens, 2048 context, compact prompt, eager preload (10.48x run / 6.79x first-token speedup recorded)."
+  ],
+  "limits": [
+    "No GPU or physical Android/Windows device in this environment; GPU acceleration and on-device latency remain for the user device test on both platforms.",
+    "Desktop before-run was stopped by the 600 s benchmark timeout; speedup is therefore reported as a lower bound, with exact old prompt-token stats unavailable.",
+    "Desktop 0.1.2 ships the new UI and speed configuration; desktop auto-update feed remains manual GitHub Releases until configured."
+  ]
+}

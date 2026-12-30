@@ -1,13 +1,20 @@
-# LocalPilot Vision Desktop
+# LocalPilot Vision Desktop 0.1.2
 
-Desktop PC build of LocalPilot Vision: floating quick-scan orb, small non-focus-stealing multi-turn screen chat, and the open cardless Assistant / History / Activity workspace.
+Desktop PC build of LocalPilot Vision: the same **LocalPilot Vision Home dark instrument design** as the phone app, a floating quick-scan orb, a small non-focus-stealing multi-turn screen chat, and the open Assistant / History / Activity workspace.
 
-**Slim package:** this build bundles only the llama.cpp vision runtime the PC app uses. It excludes mobile/Expo dependencies, unused QVAC audio/image/OCR engines, non-target OS prebuilds, source maps/types and extra Electron locales, so the download is much smaller than the first preview: **282 MB** for the Windows installer (down from 792 MB) and **351 MB** for the Linux AppImage (down from 1.02 GB). The remaining size is mostly the bundled QVAC native vision runtime and Electron itself.
+## What changed in 0.1.2
+
+- **LocalPilot Vision Home dark design on every desktop surface:** near-black canvas (`#0A0B0D`), charcoal cards (`#141519`), hairline borders (`#24262C`), blue local accents (`#8C9BFF`) and signal orange (`#FF5A14`) for capture and primary actions. Applies to Home, capture intake, Chat, History, Activity, Settings, dialogs, the floating orb and the quick screen chat. Dark is now the single theme.
+- **Faster replies:** the desktop uses the compact local vision budget (`imageMaxTokens 96`, `predict 48`, context `2048`), 4 CPU threads, GPU requested by default with automatic CPU fallback, compact honesty/safety prompts with a 25-word answer limit, bounded 2-message / 1200-character follow-up history (no history when a new image is attached), and eager model preload after startup. `AURA_MODEL_DEVICE=cpu` still forces CPU.
+- **Same interaction rules as mobile:** the answer action row is **Copy / Save note** only (the Edit answer UI is removed; older edited messages still show their preserved original), and attachment / intake / pending images open a full-size photo preview dialog.
+- **Floating orb + screen chat** keep the same always-on-top, non-focus-stealing, drag, Escape/Stop, copy and Open in app behavior.
+
+**Slim package:** the build bundles only the llama.cpp vision runtime the PC app uses. It excludes mobile/Expo dependencies, unused QVAC audio/image/OCR engines, non-target OS prebuilds, source maps/types and extra Electron locales.
 
 ## Download
 
-- **Windows x64:** `LocalPilot-Vision-0.1.1-Setup.exe` — unsigned preview installer. Windows SmartScreen may show "Windows protected your PC"; choose **More info → Run anyway** only if you trust this build.
-- **Linux x64:** `LocalPilot-Vision-0.1.1-linux-x86_64.AppImage` — `chmod +x` then run.
+- **Windows x64:** `LocalPilot-Vision-0.1.2-Setup.exe` — unsigned preview installer. Windows SmartScreen may show "Windows protected your PC"; choose **More info → Run anyway** only if you trust this build.
+- **Linux x64:** `LocalPilot-Vision-0.1.2-linux-x86_64.AppImage` — `chmod +x` then run.
 
 ## First run notes
 

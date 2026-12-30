@@ -272,7 +272,7 @@ describe('floating screen chat', () => {
         modelId: 'VisionPsy2-850M',
         durationMs: 4200,
         reused: true,
-        theme: 'light',
+        theme: 'dark',
         turns: [
           {
             question: defaultQuestion,
@@ -286,7 +286,7 @@ describe('floating screen chat', () => {
     )
     render(<QuickPopup />)
     expect(await screen.findByText(firstAnswer)).toBeInTheDocument()
-    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(document.documentElement.dataset.theme).toBe('dark')
     expect(screen.getByText('Entire screen · cached frame reused')).toBeInTheDocument()
     expect(screen.getByText(/VisionPsy2-850M/)).toBeInTheDocument()
     expect(screen.getByText(/4\.2 s/)).toBeInTheDocument()

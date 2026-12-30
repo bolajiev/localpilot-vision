@@ -9,12 +9,12 @@ import {
 } from '../lib/format'
 import type { SafeActionRequest } from '../types'
 import { ApertureMark, Icon } from './Icons'
+import { ImagePreviewDialog } from './ImagePreviewDialog'
 
 interface MessageItemProps {
   message: Message
   attachmentMap: Record<string, Attachment>
   imageUrls: Record<string, string>
-  onSaveEdit: (content: string) => void
   onSafeAction: (request: SafeActionRequest) => void
   onShareAttachment: (attachment: Attachment) => void
   onDownloadAttachment: (attachment: Attachment) => void
@@ -31,33 +31,19 @@ export function MessageItem({
   message,
   attachmentMap,
   imageUrls,
-  onSaveEdit,
   onSafeAction,
   onShareAttachment,
   onDownloadAttachment,
   sharingId,
   downloadingId
 }: MessageItemProps) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(message.content)
   const [showOriginal, setShowOriginal] = useState(false)
+  const [preview, setPreview] = useState<{ src: string; title: string } | null>(null)
   const isAssistant = message.role === 'assistant'
   const attachmentIds = message.attachmentIds ?? []
   const commands = isAssistant ? extractSuggestedCommands(message.content) : []
   const wasEdited =
     isAssistant && Boolean(message.editedAt) && message.originalContent !== message.content
-
-  const startEditing = () => {
-    setDraft(message.content)
-    setEditing(true)
-  }
-
-  const saveEdit = () => {
-    const content = draft.trim()
-    if (!content) return
-    if (content !== message.content) onSaveEdit(content)
-    setEditing(false)
-  }
 
   const requestCopy = () => {
     onSafeAction({
@@ -160,12 +146,19 @@ export function MessageItem({
               }
               return (
                 <figure key={id} className="lp-attachment">
-                  <img
-                    src={url}
-                    alt={`Attached image: ${attachment.filename}`}
-                    loading="lazy"
-                    draggable={false}
-                  />
+                  <button
+                    type="button"
+                    className="lp-attachment-open"
+                    aria-label={`Preview image: ${attachment.filename}`}
+                    onClick={() => setPreview({ src: url, title: attachment.filename })}
+                  >
+                    <img
+                      src={url}
+                      alt={`Attached image: ${attachment.filename}`}
+                      loading="lazy"
+                      draggable={false}
+                    />
+                  </button>
                   <figcaption>
                     <span className="lp-attachment-name" title={attachment.filename}>
                       {attachment.filename}
@@ -223,37 +216,7 @@ export function MessageItem({
         </div>
       ) : null}
 
-      {editing ? (
-        <div className="lp-edit-box">
-          <label htmlFor={`edit-${message.id}`} className="sr-only">
-            Edit answer text
-          </label>
-          <textarea
-            id={`edit-${message.id}`}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            rows={Math.min(12, Math.max(4, draft.split('\n').length + 1))}
-            autoFocus
-          />
-          <p className="lp-edit-note">
-            Editing changes the text on this device now. The original model output stays attached to this
-            message for review.
-          </p>
-          <div className="lp-edit-actions">
-            <button type="button" className="lp-quiet-btn" onClick={() => setEditing(false)}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="lp-solid-btn"
-              onClick={saveEdit}
-              disabled={!draft.trim() || draft.trim() === message.content}
-            >
-              Save edit
-            </button>
-          </div>
-        </div>
-      ) : isAssistant ? (
+      {isAssistant ? (
         <div className="lp-answer-text">{message.content}</div>
       ) : (
         <div className="lp-instruction-text">{message.content}</div>
@@ -274,7 +237,7 @@ export function MessageItem({
         </div>
       ) : null}
 
-      {isAssistant && commands.length > 0 && !editing ? (
+      {isAssistant && commands.length > 0 ? (
         <div className="lp-command" aria-label="Suggested commands">
           <div className="lp-command-head">
             <Icon name="terminal" size={15} />
@@ -296,16 +259,17 @@ export function MessageItem({
         </div>
       ) : null}
 
-      {isAssistant && !editing ? (
+      {preview ? (
+        <ImagePreviewDialog src={preview.src} title={preview.title} onClose={() => setPreview(null)} />
+      ) : null}
+
+      {isAssistant ? (
         <footer className="lp-msg-actions">
           <button type="button" className="lp-text-action" onClick={requestCopy}>
             <Icon name="copy" size={14} /> Copy
           </button>
           <button type="button" className="lp-text-action" onClick={requestNote}>
             <Icon name="note" size={14} /> Save note
-          </button>
-          <button type="button" className="lp-text-action" onClick={startEditing}>
-            <Icon name="pencil" size={14} /> Edit answer
           </button>
           {wasEdited ? (
             <span className="lp-msg-note">

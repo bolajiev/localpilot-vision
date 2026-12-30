@@ -1,15 +1,81 @@
 /*
- * LocalPilot Vision — Daylights Optics.
- * Light is the primary instrument surface. Night Optics swaps roles, never hue meaning:
- * orange = capture / scan, cobalt = understanding / local trust.
+ * LocalPilot Vision — shared instrument tokens.
+ * LocalPilot Vision Home dark is the default palette on phone and computer:
+ * near-black canvas, charcoal cards, soft light ink, lavender-blue local
+ * accents and a single signal orange for capture / primary actions.
+ * The legacy Daylight palette remains available only when a caller explicitly
+ * sets data-theme="light"; the product UI always uses dark.
  */
 :root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --lp-paper: #0a0b0d;
+  --lp-paper-raised: #141519;
+  --lp-paper-sunken: #101216;
+  --lp-ink: #f5f5f0;
+  --lp-ink-soft: #e4e5e1;
+  --lp-ink-muted: #a4a7af;
+  --lp-ink-faint: #8a8e97;
+  --lp-rule: #24262c;
+  --lp-rule-strong: #2b2e35;
+  --lp-orange: #ff5a14;
+  --lp-orange-pressed: #e84a08;
+  --lp-orange-wash: #2a1810;
+  --lp-cobalt: #8c9bff;
+  --lp-cobalt-pressed: #6c7cff;
+  --lp-cobalt-wash: #1a2144;
+  --lp-on-orange: #0a0b0d;
+  --lp-on-cobalt: #0a0b0d;
+  --lp-danger: #ff8a5c;
+  --lp-danger-wash: #2a1d17;
+  --lp-warning: #ffb489;
+
+  --lp-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Instrument Sans Variable',
+    'Segoe UI', system-ui, sans-serif;
+  --lp-sans: 'Instrument Sans Variable', 'Instrument Sans', 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+  --lp-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+
+  /* Legacy semantic variables resolve to the same dark instrument system. */
+  --aura-canvas: var(--lp-paper);
+  --aura-surface: var(--lp-paper-raised);
+  --aura-surface-raised: #15171b;
+  --aura-surface-hover: #1d2027;
+  --aura-surface-sunken: var(--lp-paper-sunken);
+  --aura-border: var(--lp-rule);
+  --aura-border-strong: var(--lp-rule-strong);
+  --aura-text: var(--lp-ink);
+  --aura-text-muted: var(--lp-ink-muted);
+  --aura-text-faint: var(--lp-ink-faint);
+  --aura-accent: var(--lp-orange);
+  --aura-accent-hover: var(--lp-orange-pressed);
+  --aura-accent-muted: var(--lp-orange-wash);
+  --aura-on-accent: var(--lp-on-orange);
+  --aura-local: var(--lp-cobalt);
+  --aura-local-muted: var(--lp-cobalt-wash);
+  --aura-cloud: var(--lp-ink-muted);
+  --aura-danger: var(--lp-danger);
+  --aura-danger-muted: var(--lp-danger-wash);
+  --aura-warning: var(--lp-warning);
+  --aura-info: var(--lp-cobalt);
+  --aura-focus: var(--lp-cobalt);
+  --aura-overlay: rgba(10, 11, 13, 0.72);
+
+  --aura-radius-sm: 8px;
+  --aura-radius-md: 12px;
+  --aura-radius-lg: 16px;
+  --aura-font-display: var(--lp-display);
+  --aura-font-sans: var(--lp-sans);
+  --aura-font-mono: var(--lp-mono);
+  --aura-shadow: 0 18px 44px rgba(0, 0, 0, 0.46);
+}
+
 :root[data-theme='light'] {
   color-scheme: light;
 
   --lp-paper: #f7f7f2;
   --lp-paper-raised: #fffefa;
-  --lp-paper-sunken: #ecedE5;
+  --lp-paper-sunken: #ecede5;
   --lp-ink: #0c0d0f;
   --lp-ink-soft: #3d4045;
   --lp-ink-muted: #5b5e62;
@@ -28,12 +94,6 @@
   --lp-danger-wash: #fce7df;
   --lp-warning: #9a4200;
 
-  --lp-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Instrument Sans Variable',
-    'Segoe UI', system-ui, sans-serif;
-  --lp-sans: 'Instrument Sans Variable', 'Instrument Sans', 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
-  --lp-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
-
-  /* Legacy semantic variables now resolve to the Daylights system. */
   --aura-canvas: var(--lp-paper);
   --aura-surface: var(--lp-paper-raised);
   --aura-surface-raised: #ffffff;
@@ -57,66 +117,7 @@
   --aura-info: var(--lp-cobalt);
   --aura-focus: var(--lp-cobalt);
   --aura-overlay: rgba(12, 13, 15, 0.46);
-
-  --aura-radius-sm: 8px;
-  --aura-radius-md: 12px;
-  --aura-radius-lg: 16px;
-  --aura-font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Instrument Sans Variable',
-    'Segoe UI', system-ui, sans-serif;
-  --aura-font-sans: 'Instrument Sans Variable', 'Instrument Sans', 'Segoe UI', 'Helvetica Neue', system-ui,
-    sans-serif;
-  --aura-font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
   --aura-shadow: 0 28px 70px rgba(12, 13, 15, 0.18), 0 2px 0 rgba(12, 13, 15, 0.08);
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-
-  --lp-paper: #0c0d0f;
-  --lp-paper-raised: #15171a;
-  --lp-paper-sunken: #090a0c;
-  --lp-ink: #f7f7f2;
-  --lp-ink-soft: #d4d5d0;
-  --lp-ink-muted: #a7aaa7;
-  --lp-ink-faint: #7c8083;
-  --lp-rule: #2e3238;
-  --lp-rule-strong: #484c54;
-  --lp-orange: #ff5a14;
-  --lp-orange-pressed: #ff6d30;
-  --lp-orange-wash: #3a2016;
-  --lp-cobalt: #7d93ff;
-  --lp-cobalt-pressed: #98a9ff;
-  --lp-cobalt-wash: #1b2350;
-  --lp-on-orange: #0c0d0f;
-  --lp-on-cobalt: #0c0d0f;
-  --lp-danger: #ff7a52;
-  --lp-danger-wash: #3b1a10;
-  --lp-warning: #ffb057;
-
-  --aura-canvas: var(--lp-paper);
-  --aura-surface: var(--lp-paper-raised);
-  --aura-surface-raised: #1c1f24;
-  --aura-surface-hover: #252930;
-  --aura-surface-sunken: var(--lp-paper-sunken);
-  --aura-border: var(--lp-rule);
-  --aura-border-strong: var(--lp-rule-strong);
-  --aura-text: var(--lp-ink);
-  --aura-text-muted: var(--lp-ink-muted);
-  --aura-text-faint: var(--lp-ink-faint);
-  --aura-accent: var(--lp-orange);
-  --aura-accent-hover: var(--lp-orange-pressed);
-  --aura-accent-muted: var(--lp-orange-wash);
-  --aura-on-accent: var(--lp-on-orange);
-  --aura-local: var(--lp-cobalt);
-  --aura-local-muted: var(--lp-cobalt-wash);
-  --aura-cloud: var(--lp-ink-muted);
-  --aura-danger: var(--lp-danger);
-  --aura-danger-muted: var(--lp-danger-wash);
-  --aura-warning: var(--lp-warning);
-  --aura-info: var(--lp-cobalt);
-  --aura-focus: var(--lp-orange);
-  --aura-overlay: rgba(0, 0, 0, 0.66);
-  --aura-shadow: 0 28px 70px rgba(0, 0, 0, 0.5), 0 2px 0 rgba(0, 0, 0, 0.36);
 }
 
 * {

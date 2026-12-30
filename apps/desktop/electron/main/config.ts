@@ -40,7 +40,9 @@ export function resolveModelId(): 'VisionPsy2-850M' | 'VisionPsy2-490M' {
 
 export function resolveDevice(): 'cpu' | 'gpu' {
   const raw = (process.env.AURA_MODEL_DEVICE ?? '').trim().toLowerCase()
-  return raw === 'gpu' ? 'gpu' : 'cpu'
+  // Prefer GPU on every desktop; QvacVisionProvider retries CPU automatically
+  // when no supported GPU backend/driver is available. Set cpu to opt out.
+  return raw === 'cpu' ? 'cpu' : 'gpu'
 }
 
 export function platformLabel(): 'windows' | 'macos' | 'linux' {

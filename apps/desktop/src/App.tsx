@@ -3,11 +3,11 @@ import {
   buildModelHistory,
   createMessage,
   deriveConversationTitle,
-  editMessage,
   updateConversation,
   type HistoryMessage
 } from '@aura/core'
 import { LOCAL_USER_ID, type Attachment, type CapabilityPreset, type Conversation, type Message, type ModelRun, type ModelRunCreate } from '@aura/schemas'
+import { DESKTOP_HISTORY_LIMITS } from '../electron/shared/vision-config'
 import type {
   AppConfig,
   PickedImage,
@@ -282,11 +282,28 @@ export function App() {
     modelReadyRef.current = ready
   }, [models.state?.ready, loadConfig])
 
+  // Warm the local model once the app and model cache are ready so the first
+  // capture pays only inference time, not model load time. A real error is
+  // left for the user to retry explicitly.
+  const preloadStartedRef = useRef(false)
+  const preloadReady = Boolean(
+    data &&
+      config &&
+      models.state?.ready &&
+      (config.appEnv === 'production' || config.appEnv === 'development')
+  )
+  useEffect(() => {
+    if (!preloadReady || preloadStartedRef.current) return
+    if (vision.ready || vision.status?.phase === 'loading') return
+    preloadStartedRef.current = true
+    void vision.prepare()
+  }, [preloadReady, vision.ready, vision.status?.phase, vision.prepare])
+
   // --- Theme + document title ---------------------------------------------
   useEffect(() => {
-    const theme = data?.settings.theme ?? 'light'
-    document.documentElement.dataset.theme = theme
-    void window.aura.quick.updateOverlay({ theme }).catch(() => undefined)
+    // The LocalPilot Vision Home dark instrument design is the single theme.
+    document.documentElement.dataset.theme = 'dark'
+    void window.aura.quick.updateOverlay({ theme: 'dark' }).catch(() => undefined)
   }, [data?.settings.theme])
 
   const lastVisionPhaseRef = useRef<string | null>(null)
@@ -582,7 +599,7 @@ export function App() {
             modelId: null,
             durationMs: null,
             startedAt,
-            theme: dataRef.current?.settings.theme
+            theme: 'dark'
           })
           .catch(() => undefined)
       }
@@ -1006,7 +1023,7 @@ export function App() {
         })
         return
       }
-      const history = buildModelHistory(conversationMessages, { maxMessages: 10, maxChars: 5000 })
+      const history = buildModelHistory(conversationMessages, DESKTOP_HISTORY_LIMITS)
       const now = new Date().toISOString()
       const userMessage = createMessage(
         {
@@ -1310,7 +1327,12 @@ export function App() {
         return
       }
 
-      const history = buildModelHistory(conversationMessages, { maxMessages: 10, maxChars: 5000 })
+      // A newly attached image starts a fresh visual context; follow-ups keep only
+      // the tiny bounded tail so prompt processing stays fast.
+      const history =
+        persisted.length > 0
+          ? []
+          : buildModelHistory(conversationMessages, DESKTOP_HISTORY_LIMITS)
       const deviceId = snapshot.deviceId
       const userMessage = createMessage(
         {
@@ -1382,32 +1404,7 @@ export function App() {
     })
   }, [runAnalysis, runError])
 
-  // --- Edits + attachments -------------------------------------------------
-  const saveEdit = useCallback(
-    (message: Message, content: string) => {
-      const snapshot = dataRef.current
-      if (!snapshot) return
-      const now = new Date().toISOString()
-      const edited = editMessage(message, {
-        content,
-        editedAt: now,
-        editedByDeviceId: snapshot.deviceId
-      })
-      update((previous) => ({
-        ...previous,
-        messages: previous.messages.map((item) => (item.id === message.id ? edited : item)),
-        conversations: previous.conversations.map((conversation) =>
-          conversation.id === message.conversationId ? { ...conversation, updatedAt: now } : conversation
-        )
-      }))
-      pushToast('success', 'Answer edited. The original model output is preserved on the message.')
-      if (sync.signedIn && dataRef.current?.settings.syncEnabled) {
-        void sync.syncConversationNow(message.conversationId, { silent: true })
-      }
-    },
-    [dataRef, pushToast, sync, update]
-  )
-
+  // --- Attachments ---------------------------------------------------------
   const confirmShareAttachment = useCallback(async () => {
     if (!shareTarget) return
     setSharingId(shareTarget.id)
@@ -1725,7 +1722,6 @@ export function App() {
                 onRetry={retryAnalysis}
                 onCancel={() => void cancelAnalysis()}
                 onDismissError={() => setRunError(null)}
-                onSaveEdit={saveEdit}
                 onSafeAction={setSafeAction}
                 onShareAttachment={setShareTarget}
                 onDownloadAttachment={(attachment) => void downloadSharedAttachment(attachment)}
@@ -1777,8 +1773,7 @@ export function App() {
                       onRetry={retryAnalysis}
                       onCancel={() => void cancelAnalysis()}
                       onDismissError={() => setRunError(null)}
-                      onSaveEdit={saveEdit}
-                      onSafeAction={setSafeAction}
+                            onSafeAction={setSafeAction}
                       onShareAttachment={setShareTarget}
                       onDownloadAttachment={(attachment) => void downloadSharedAttachment(attachment)}
                       sharingId={sharingId}

@@ -33,7 +33,7 @@ const EMPTY_OVERLAY: QuickOverlayState = {
   modelId: null,
   durationMs: null,
   startedAt: null,
-  theme: 'light',
+  theme: 'dark',
   turns: []
 }
 
@@ -107,7 +107,7 @@ export function QuickPopup() {
   }, [])
 
   useEffect(() => {
-    document.documentElement.dataset.theme = overlay.theme
+    document.documentElement.dataset.theme = 'dark'
   }, [overlay.theme])
 
   useEffect(() => {
@@ -386,7 +386,7 @@ export function QuickPopup() {
               )}
             </span>
             <div className="quick-popup-title">
-              <span className="quick-popup-kicker">Field notes</span>
+              <span className="quick-popup-kicker">Screen chat</span>
               <span className="quick-popup-source" title={sourceLabel ?? undefined}>
                 {sourceLabel ?? (showStandaloneError ? 'Capture unavailable' : 'Current screen')}
               </span>

@@ -36,7 +36,7 @@ export function HistoryView({
       <aside className="lp-history-list" aria-label="Conversation history">
         <header className="lp-history-head">
           <div>
-            <p className="lp-eyebrow">Contact sheet</p>
+            <p className="lp-eyebrow">Kept local</p>
             <div className="lp-history-title-row">
               <h1>Sessions</h1>
               {conversations.length > 0 ? (
@@ -141,7 +141,7 @@ export function HistoryView({
               <span className="lp-history-empty-art" aria-hidden="true">
                 <ApertureMark size={96} />
               </span>
-              <p className="lp-eyebrow">Observation sheet</p>
+              <p className="lp-eyebrow">On-device answer</p>
               <h2>Select a session</h2>
               <p>
                 Open a saved screen scan or capture to review the evidence, instruction and answer. New

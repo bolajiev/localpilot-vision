@@ -76,7 +76,6 @@ export function SettingsModal({
     setTab(initialTab)
   }, [initialTab])
 
-  const theme = data.settings.theme
   const syncEnabled = data.settings.syncEnabled
   const status = vision.status
   const modelState = models.state
@@ -99,10 +98,6 @@ export function SettingsModal({
     downloading: 'Downloading',
     downloaded: 'Ready to install',
     error: 'Update error'
-  }
-
-  const setTheme = (next: 'dark' | 'light') => {
-    update((previous) => ({ ...previous, settings: { ...previous.settings, theme: next } }))
   }
 
   const setSyncEnabled = (next: boolean) => {
@@ -241,25 +236,11 @@ export function SettingsModal({
             <>
               <section className="settings-card">
                 <h3>Appearance</h3>
-                <p>Light is Daylight Optics, the default. Dark is Night Optics with the same signal roles: orange captures, cobalt explains.</p>
-                <div className="theme-picker" role="group" aria-label="Theme">
-                  <button
-                    type="button"
-                    className={`theme-option${theme === 'dark' ? ' theme-option-active' : ''}`}
-                    aria-pressed={theme === 'dark'}
-                    onClick={() => setTheme('dark')}
-                  >
-                    <Icon name="moon" size={17} /> Dark
-                  </button>
-                  <button
-                    type="button"
-                    className={`theme-option${theme === 'light' ? ' theme-option-active' : ''}`}
-                    aria-pressed={theme === 'light'}
-                    onClick={() => setTheme('light')}
-                  >
-                    <Icon name="sun" size={17} /> Light
-                  </button>
-                </div>
+                <p>
+                  LocalPilot Vision Home dark is used on this computer and your phone: near-black
+                  canvas, charcoal cards, blue local accents and signal orange for capture and primary
+                  actions.
+                </p>
               </section>
 
               <section className="settings-card">

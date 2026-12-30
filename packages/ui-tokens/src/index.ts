@@ -97,6 +97,30 @@ export const nightColors = {
   overlay: 'rgba(0, 0, 0, 0.66)'
 } as const
 
+/** LocalPilot Vision Home dark instrument palette (app + desktop default). */
+export const homeColors = {
+  paper: '#0A0B0D',
+  paperRaised: '#141519',
+  paperSunken: '#101216',
+  ink: '#F5F5F0',
+  inkSoft: '#E4E5E1',
+  inkMuted: '#A4A7AF',
+  inkFaint: '#8A8E97',
+  rule: '#24262C',
+  ruleStrong: '#2B2E35',
+  orange: '#FF5A14',
+  orangePressed: '#E84A08',
+  orangeWash: '#2A1810',
+  cobalt: '#8C9BFF',
+  cobaltPressed: '#6C7CFF',
+  cobaltWash: '#1A2144',
+  onOrange: '#0A0B0D',
+  onCobalt: '#0A0B0D',
+  danger: '#FF8A5C',
+  dangerMuted: '#2A1D17',
+  warning: '#FFB489'
+} as const
+
 export const spacing = [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64] as const
 export const radii = { xs: 4, sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const
 

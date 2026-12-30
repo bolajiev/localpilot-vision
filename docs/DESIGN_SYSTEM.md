@@ -1,11 +1,10 @@
-# LocalPilot Vision — Daylights Optics design system
+# LocalPilot Vision — LocalPilot Vision Home design system
 
 > **See it. Know it. Keep it local.**
 
-Daylights Optics is the single visual language for LocalPilot Vision on Android and desktop.
+**Current design (30 Dec 2026, Android OTA + Desktop 0.1.2): LocalPilot Vision Home dark instrument.** Both the Android app and the Electron desktop app now use the same dark rules: `#0A0B0D` canvas, `#141519` cards, `#24262C` hairline borders, `#F5F5F0` ink, `#8C9BFF` blue local accents/icons and `#FF5A14` signal orange for capture/primary actions. Bricolage Grotesque + Instrument Sans; 16–24px cards; orange full-width/primary buttons with dark ink; blue icon tiles; Copy / Save note only (no Edit UI); full-size photo preview; the same Home dark palette for every desktop surface (rail, Home, intake, Chat, History, Activity, Settings, dialogs, floating orb and quick screen chat). Desktop dark is the single theme (`data-theme="dark"`); the old Daylight light theme is no longer offered. Shared tokens: `packages/ui-tokens/src/theme.css` + `apps/mobile/src/theme.ts` + `apps/desktop/src/home.css`.
 
-> **Android companion update (29 Dec 2026):** the Android app now uses the dark **LocalPilot Vision Home** instrument palette (`#0A0B0D` canvas, `#141519` cards, `#24262C` borders, `#F5F5F0` ink, `#8C9BFF` blue icons, `#FF5A14` orange actions) via `apps/mobile/src/theme.ts` — see [MOBILE_COMPANION.md](MOBILE_COMPANION.md). The Daylights Optics system below continues to govern desktop and the studio desktop screens.
- It treats the product as a **private optical instrument**, not a chatbot: paper for thinking, ink for evidence, signal orange for capture, cobalt for understanding, and a lens that stays on your device.
+> **Historical:** the Daylights Optics language below was the previous Android/desktop design (light paper default, Night Optics optional). It is kept for history and the old design boards/marketing kit; the product UI now follows the LocalPilot Vision Home dark rules above. App UI Studio's 7 desktop mock screens still depict the previous Daylights paper design until recaptured; the real Electron app is Home dark.
 
 | Board / asset | File |
 | --- | --- |
@@ -80,18 +79,19 @@ App icons: `design/daylights-optics/assets/app-icon.svg` (`icon-1024.png`/`icon-
 
 ## 5. Layout & components
 
-### Desktop (`apps/desktop/src/shell.css`, `styles.css`)
+### Desktop (`apps/desktop/src/home.css` final rules over `shell.css` + `styles.css`)
 
-- **Rail (232px)** — open paper column separated by an ink rule, not a dark sidebar. Orange *New capture* button, nav with an orange left mark, real local seal + model state at the foot.
-- **Top bar (64px)** — brand / page in Bricolage, *Link phone* quiet action, orange *Quick scan* button with shortcut.
-- **Home** — single bold object: the **ink instrument stage** with an animated aperture viewfinder and orange shutter bar. Left: tagline, `What do you see?`, plain lede, real local model state, privacy seal. Below: three ruled capture actions (`Observe screen`, `Choose window`, `Attach image`) and three open status columns (`Screen orb`, `Phone link`, `Local model`). No boxed cards.
-- **Capture intake** — new observation sheet: framed evidence print with orange pin on the left, ruled question form on the right, orange *Analyze capture* action.
-- **Observation sheet (session)** — user frame as a printed evidence image, `You asked` + orange rule, answer with aperture mark, `Local` seal, cobalt rule, real model/duration metadata, copy/edit/note safe actions and on-demand follow-up composer.
-- **History** — left **contact sheet**: 2-column prints with pins, index stamps, captions, hover actions; right observation workspace. Empty state uses the large Daylight Sight.
-- **Activity** — open ruled log, no cards.
-- **Floating orb (64×64 window)** — ink disc, paper open ring, orange sun, cobalt arc, sighting ticks; hover opens the sun. Always dark on any wallpaper so it stays legible.
-- **Field notes (436px popup)** — paper card with a 4px orange→cobalt top rule and ink border. Header shows the captured frame as a **pinned proof tile** (orange pin) plus source and cached-frame state. Turns show `You asked` (cobalt rule), the answer in Bricolage (cobalt rule), a local footer (`On this computer · model · duration`), `Copy` / `Open in app`, and the always-ready follow-up composer. Loading uses a rotating orange/cobalt iris. Stop/scan/close/drag/Esc behavior is unchanged.
-- **Dialogs/settings/capture picker** — Daylights overrides in `styles.css`: paper sheets with ink border, offset print shadow, Bricolage headings, ruled settings sections with alternating cobalt/orange left bars, no pill buttons or blurred glass.
+- **One dark theme** — LocalPilot Vision Home dark is forced before first paint; `useLocalStore` and the main-process store migrate older `light` settings to `dark`. Settings explains the single appearance instead of offering a light/dark toggle.
+- **Rail** — dark `#0D0E12` column with hairline rule, rounded active nav card, blue icons, orange **New capture**, dark local-save card and model status.
+- **Top bar (64px)** — dark canvas, page title, blue-icon *Link phone* quiet action and orange **Quick scan** pill with shortcut.
+- **Home** — dark hero + `#141519` instrument card, dark viewfinder, orange Quick scan bar, three dark action cards with blue icon tiles (`Observe screen`, `Choose window`, `Attach image`) and three dark status cards (`Screen orb`, `Phone link`, `Local model`).
+- **Capture intake** — dark evidence card with rounded photo button (click opens a full-size **Photo preview** dialog), orange pin, dark question form and orange *Analyze capture*.
+- **Chat** — dark thread: attachment images open the full-size preview dialog; right-aligned `#22242A` question bubble; orange-dot `LocalPilot Vision · On-device` answer; **Copy / Save note** only (no Edit answer UI); on-demand follow-up composer with pending-image previews.
+- **History** — left list of dark scan cards with 72px rounded thumbnails, answer snippet, relative time/status and hover actions; right dark session workspace.
+- **Activity** — dark cards/rows with blue icon tiles and labelled model-run pills.
+- **Floating orb (64×64)** — dark disc, light open ring, orange sun, blue arc; always legible over other apps.
+- **Screen chat (436px popup)** — dark canvas card with orange top rule, rounded captured-frame proof tile, right-aligned dark question bubble, readable answer, Copy / Open in app, and dark rounded composer with circular orange Send. Same non-focus-stealing, drag, Stop/Scan again/Esc behavior.
+- **Dialogs / Settings / capture picker** — dark `#141519` sheets, hairline borders, rounded cards, blue settings icons, orange primary actions, dark inputs and image preview modal.
 
 ### Mobile (`apps/mobile/src/`)
 
@@ -143,4 +143,4 @@ One idea: **the aperture closes to scan and opens with the answer.**
 - `launch-copy.md` — launch post, short/long descriptions, social posts and release notes copy.
 - `launch-film/` — 20-second launch film rendered from actual app captures + Daylights motion with HyperFrames.
 
-**Publishing status:** the **Android Daylights OTA is live on the `preview` branch** for runtimes `0.1.0`–`0.4.0` (published 28 Dec 2026 after approval; IDs in `docs/UPDATES.md` and `evaluation/outputs/mobile-ota-daylights.json`). It is JS-only — the app icon and native overlay palette still need a new APK. The public `desktop-v0.1.1` installers still carry the previous UI; the desktop Daylights release is deferred until after the Android test.
+**Publishing status:** Android is on the Home dark preview OTA through `0.1.0`–`0.4.0` (latest IDs in `docs/UPDATES.md`). Desktop 0.1.2 ships the Home dark design + faster reply pass (see `docs/DESKTOP_REDESIGN.md` and the release notes); public desktop auto-update remains manual GitHub Releases until a signed installer and HTTPS feed are configured. Older Daylights OTA/release records remain in `evaluation/outputs/` for history.

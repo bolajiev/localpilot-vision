@@ -327,7 +327,7 @@ function createApi(options: { analyze: (request: VisionAnalyzeRequest) => Promis
 }
 
 describe('desktop application flow', () => {
-  it('runs attach -> intake -> fail -> retry -> edit while preserving the original model output locally', async () => {
+  it('runs attach -> preview -> intake -> fail -> retry and keeps copy/save actions without Edit', async () => {
     let calls = 0
     const harness = createApi({
       analyze: async () => {
@@ -362,6 +362,12 @@ fireEvent.click(screen.getByRole('button', { name: /Attach image/i }))
 expect(await screen.findByText('board.png')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Ask about this capture.' })).toBeInTheDocument()
 
+    fireEvent.click(screen.getByRole('button', { name: 'Preview board.png' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByAltText('Preview image: board.png')).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByAltText('Preview image: board.png')).not.toBeInTheDocument())
+
     const input = screen.getByLabelText('What do you want to know?')
 fireEvent.change(input, { target: { value: 'What is this object?' } })
 fireEvent.click(screen.getByRole('button', { name: 'Analyze capture' }))
@@ -392,26 +398,20 @@ expect(
     expect(screen.getByText('4.3 s')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'What is this object?' })).toBeInTheDocument()
 
-    // Human review: edit the answer; the original generated content stays available.
-const answer = screen.getByRole('article', { name: 'LocalPilot Vision answer' })
-    fireEvent.click(within(answer).getByRole('button', { name: /Edit answer/i }))
-    const editor = within(answer).getByLabelText('Edit answer text')
-fireEvent.change(editor, { target: { value: 'Human-reviewed: AURA DEV BOARD, model A-850. Verify specs elsewhere.' } })
-fireEvent.click(within(answer).getByRole('button', { name: 'Save edit' }))
-expect(within(answer).getByText('Edited · original kept')).toBeInTheDocument()
-    expect(within(answer).getByText('Human-reviewed: AURA DEV BOARD, model A-850. Verify specs elsewhere.')).toBeInTheDocument()
-    fireEvent.click(within(answer).getByRole('button', { name: /View original model output/i }))
-    expect(
-      within(answer).getByText('Visible label reads AURA DEV BOARD, model A-850. Exact specifications are not visible.')
-    ).toBeInTheDocument()
+    // Answer actions are Copy / Save note only — no Edit UI.
+    const answer = screen.getByRole('article', { name: 'LocalPilot Vision answer' })
+    expect(within(answer).getByRole('button', { name: /^Copy$/i })).toBeInTheDocument()
+    expect(within(answer).getByRole('button', { name: /Save note/i })).toBeInTheDocument()
+    expect(within(answer).queryByRole('button', { name: /Edit answer/i })).not.toBeInTheDocument()
+    expect(within(answer).queryByLabelText('Edit answer text')).not.toBeInTheDocument()
 
-await waitFor(() => {
+    await waitFor(() => {
       const latest = harness.saved.at(-1)
-      const edited = latest?.messages.find((message) => message.role === 'assistant')
-      expect(edited?.content).toBe('Human-reviewed: AURA DEV BOARD, model A-850. Verify specs elsewhere.')
-      expect(edited?.originalContent).toBe(
+      const assistant = latest?.messages.find((message) => message.role === 'assistant')
+      expect(assistant?.content).toBe(
         'Visible label reads AURA DEV BOARD, model A-850. Exact specifications are not visible.'
       )
+      expect(assistant?.originalContent).toBe(assistant?.content)
       expect(latest?.runs.at(-1)).toMatchObject({ success: true, modelId: 'VisionPsy2-850M', durationMs: 4321 })
     })
   }, 60_000)

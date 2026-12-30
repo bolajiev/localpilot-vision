@@ -11,7 +11,7 @@ function fallbackStore(): LocalStoreData {
     messages: [],
     attachments: [],
     runs: [],
-    settings: { syncEnabled: false, theme: 'light', onboarded: false }
+    settings: { syncEnabled: false, theme: 'dark', onboarded: false }
   }
 }
 
@@ -34,9 +34,14 @@ export function useLocalStore() {
       .load()
       .then((loaded) => {
         if (cancelled) return
-        dataRef.current = loaded
-        skipNextSave.current = true
-        setData(loaded)
+        const migrated =
+          loaded.settings.theme === 'dark'
+            ? loaded
+            : { ...loaded, settings: { ...loaded.settings, theme: 'dark' as const } }
+        dataRef.current = migrated
+        // Persist the one-time migration from the legacy Daylight theme.
+        skipNextSave.current = migrated === loaded
+        setData(migrated)
       })
       .catch((error: unknown) => {
         if (cancelled) return

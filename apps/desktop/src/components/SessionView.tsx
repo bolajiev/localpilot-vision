@@ -5,6 +5,7 @@ import { formatBytes } from '../lib/format'
 import type { ActiveRun, Draft, RunErrorState, SafeActionRequest } from '../types'
 import { ApertureMark, Icon } from './Icons'
 import { MessageItem } from './MessageItem'
+import { ImagePreviewDialog } from './ImagePreviewDialog'
 
 export interface SessionSyncInfo {
   configured: boolean
@@ -33,7 +34,6 @@ export interface SessionViewProps {
   onRetry: () => void
   onCancel: () => void
   onDismissError: () => void
-  onSaveEdit: (message: Message, content: string) => void
   onSafeAction: (request: SafeActionRequest) => void
   onShareAttachment: (attachment: Attachment) => void
   onDownloadAttachment: (attachment: Attachment) => void
@@ -72,7 +72,6 @@ export function SessionView({
   onRetry,
   onCancel,
   onDismissError,
-  onSaveEdit,
   onSafeAction,
   onShareAttachment,
   onDownloadAttachment,
@@ -85,6 +84,7 @@ export function SessionView({
   const busyElsewhere = Boolean(activeRun) && !activeHere
   const status = visionStatus
   const [followUpOpen, setFollowUpOpen] = useState(false)
+  const [preview, setPreview] = useState<{ src: string; title: string } | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)
 
@@ -185,7 +185,7 @@ export function SessionView({
     <section className="lp-session" aria-label={`Conversation: ${conversation.title}`}>
       <header className="lp-session-head">
         <div className="lp-session-title">
-          <span className="lp-eyebrow">Observation sheet</span>
+          <span className="lp-eyebrow">Chat</span>
           <h1 title={conversation.title}>{conversation.title}</h1>
         </div>
         <div className="lp-session-actions">
@@ -244,7 +244,6 @@ export function SessionView({
               message={message}
               attachmentMap={attachmentMap}
               imageUrls={imageUrls}
-              onSaveEdit={(content) => onSaveEdit(message, content)}
               onSafeAction={onSafeAction}
               onShareAttachment={onShareAttachment}
               onDownloadAttachment={onDownloadAttachment}
@@ -362,7 +361,14 @@ export function SessionView({
             <div className="lp-pending-row" aria-label="Images ready to attach">
               {draft.images.map((image) => (
                 <div key={image.id} className="lp-pending-chip">
-                  <img src={image.dataUrl} alt="" draggable={false} />
+                  <button
+                    type="button"
+                    className="lp-pending-open"
+                    aria-label={`Preview ${image.name}`}
+                    onClick={() => setPreview({ src: image.dataUrl, title: image.name })}
+                  >
+                    <img src={image.dataUrl} alt="" draggable={false} />
+                  </button>
                   <span className="lp-pending-name" title={image.name}>
                     {image.name}
                   </span>
@@ -437,6 +443,10 @@ export function SessionView({
             </div>
           </div>
         </form>
+      ) : null}
+
+      {preview ? (
+        <ImagePreviewDialog src={preview.src} title={preview.title} onClose={() => setPreview(null)} />
       ) : null}
     </section>
   )

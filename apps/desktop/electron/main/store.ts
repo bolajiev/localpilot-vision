@@ -21,7 +21,7 @@ import { pruneEmptyConversations } from './store-clean'
 
 const LocalSettingsSchema = z.object({
   syncEnabled: z.boolean().catch(false).default(false),
-  theme: z.enum(['dark', 'light']).catch('light').default('light'),
+  theme: z.enum(['dark', 'light']).catch('dark').default('dark'),
   onboarded: z.boolean().catch(false).default(false)
 })
 
@@ -72,7 +72,7 @@ export function createDefaultStore(deviceId?: string): LocalStoreData {
     messages: [],
     attachments: [],
     runs: [],
-    settings: { syncEnabled: false, theme: 'light', onboarded: false }
+    settings: { syncEnabled: false, theme: 'dark', onboarded: false }
   }
 }
 
@@ -93,14 +93,18 @@ export class LocalStore {
       const parsed = LocalStoreSchema.safeParse(raw)
       if (parsed.success) {
         this.defaultDeviceId = parsed.data.deviceId
+        const themed: LocalStoreData =
+          parsed.data.settings.theme === 'dark'
+            ? parsed.data
+            : { ...parsed.data, settings: { ...parsed.data.settings, theme: 'dark' } }
         // A session row with no message or image is only left over from an
         // interrupted capture. Drop it so History and local data stay clean.
-        const cleaned = pruneEmptyConversations(parsed.data)
+        const cleaned = pruneEmptyConversations(themed)
         if (cleaned !== parsed.data) {
           this.save(cleaned)
           return cleaned
         }
-        return parsed.data
+        return cleaned
       }
       this.quarantineCorruptFile()
     } catch {

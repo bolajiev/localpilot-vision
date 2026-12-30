@@ -14,7 +14,7 @@
  *     and Escape collapses it back to the orb with no junk session saved
  *   - a successful quick capture cancelled before inference leaves no session
  *   - local store persistence, History, the cardless result view, pairing,
- *     Settings and the light theme all work
+ *     Settings and the LocalPilot Vision Home dark theme all work
  *
  * It does NOT run real model inference (loading the model takes minutes); the
  * real on-device inference evidence lives in evaluation/RESULTS.md.
@@ -95,8 +95,11 @@ async function main() {
     orb: join(OUT_DIR, 'desktop-orb.png'),
     popup: join(OUT_DIR, 'desktop-popup.png'),
     settings: join(OUT_DIR, 'desktop-settings.png'),
-    light: join(OUT_DIR, 'desktop-light.png'),
-    night: join(OUT_DIR, 'desktop-night.png')
+    night: join(OUT_DIR, 'desktop-night.png'),
+    intake: join(OUT_DIR, 'desktop-intake.png'),
+    preview: join(OUT_DIR, 'desktop-preview.png'),
+    activity: join(OUT_DIR, 'desktop-activity.png'),
+    historyEmpty: join(OUT_DIR, 'desktop-history-empty.png')
   }
   const checks = []
   const consoleErrors = []
@@ -172,6 +175,8 @@ async function main() {
       assert.equal(await page.getByText('Phone link', { exact: true }).first().isVisible(), true)
       assert.equal(await page.getByText('Local model', { exact: true }).first().isVisible(), true)
       assert.equal(await page.getByRole('button', { name: /^(Understand|Read|Work)$/ }).count(), 0)
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark')
+      assert.equal(await page.getByText('On-device', { exact: true }).first().isVisible(), true)
       const state = await waitFor(
         async () => {
           const next = await page.evaluate(() => window.aura.quick.getState())
@@ -223,12 +228,23 @@ async function main() {
     await page.screenshot({ path: screenshots.control })
     console.log(`  screenshot ${screenshots.control}`)
 
+    await check('History empty state renders in the Home dark design', async () => {
+      await page.getByRole('button', { name: 'History', exact: true }).click()
+      await page.getByText(/Screen scans and analyzed captures appear here/i).waitFor({ timeout: 5000 })
+      await page.waitForTimeout(200)
+      await page.screenshot({ path: screenshots.historyEmpty })
+      console.log(`  screenshot ${screenshots.historyEmpty}`)
+      await page.getByRole('button', { name: 'Assistant', exact: true }).click()
+      await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 5000 })
+      return { view: 'history-empty' }
+    })
+
     let config
     await check('config resolves local VisionPsy2-850M with QVAC 0.27 runtime', async () => {
       config = await page.evaluate(() => window.aura.getConfig())
       assert.equal(config.vision.local, true)
       assert.equal(config.vision.modelId, 'VisionPsy2-850M')
-      assert.equal(config.vision.device, 'cpu')
+      assert.equal(config.vision.device, 'gpu')
       assert.match(config.vision.runtime, /@qvac\/sdk@0\.27\.0/)
       assert.equal(config.vision.license, 'Apache-2.0')
       const localModelExpected = existsSync(join(ROOT, '.models/VisionPsy2-850M-q4_k_m-imat.gguf'))
@@ -262,7 +278,7 @@ async function main() {
       assert.equal(runtime.updates.enabled, false)
       assert.equal(runtime.updates.configured, false)
       assert.equal(runtime.updates.status, 'disabled')
-      assert.equal(runtime.updates.currentVersion, '0.1.1')
+      assert.equal(runtime.updates.currentVersion, '0.1.2')
       return {
         modelReady: runtime.models.ready,
         modelSource: runtime.models.source,
@@ -359,6 +375,26 @@ async function main() {
         noteMode: '0600',
         multilineCommandCode: result.badCommand.code
       }
+    })
+
+    await check('capture intake and full-size photo preview work in the Home dark design', async () => {
+      await page.getByRole('button', { name: 'Observe screen', exact: true }).click()
+      await page.getByRole('heading', { name: 'Ask about this capture.' }).waitFor({ timeout: 10000 })
+      await page.waitForTimeout(250)
+      await page.screenshot({ path: screenshots.intake })
+      console.log(`  screenshot ${screenshots.intake}`)
+      await page.getByRole('button', { name: /^Preview / }).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.waitFor({ timeout: 5000 })
+      await dialog.getByAltText(/Preview image:/).waitFor({ timeout: 5000 })
+      await page.waitForTimeout(250)
+      await page.screenshot({ path: screenshots.preview })
+      console.log(`  screenshot ${screenshots.preview}`)
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'detached', timeout: 5000 })
+      await page.getByRole('button', { name: 'Discard', exact: true }).click()
+      await page.getByRole('heading', { name: 'What do you see?' }).waitFor({ timeout: 5000 })
+      return { intake: true, previewDialogOpened: true, discarded: true }
     })
 
     await check('screen observation detects real captures and reuses cached context when unchanged', async () => {
@@ -634,10 +670,24 @@ async function main() {
       assert.equal(await page.getByRole('button', { name: /Follow up on this capture/i }).isVisible(), true)
       assert.equal(await page.getByRole('textbox').count(), 0)
       assert.equal(await page.getByRole('button', { name: /^(Understand|Read|Work)$/ }).count(), 0)
+      assert.equal(await page.getByRole('button', { name: /Edit answer/i }).count(), 0)
+      assert.equal(await answer.getByRole('button', { name: /^Copy$/i }).isVisible(), true)
+      assert.equal(await answer.getByRole('button', { name: /Save note/i }).isVisible(), true)
       await page.waitForTimeout(300)
       await page.screenshot({ path: screenshots.result })
       console.log(`  screenshot ${screenshots.result}`)
       return { resultView: 'open-session', permanentComposer: false }
+    })
+
+    await check('Activity shows the real dark event and run log', async () => {
+      await page.getByRole('button', { name: 'Activity', exact: true }).click()
+      await page.getByRole('heading', { name: 'What happened locally' }).waitFor({ timeout: 5000 })
+      await page.waitForTimeout(250)
+      await page.screenshot({ path: screenshots.activity })
+      console.log(`  screenshot ${screenshots.activity}`)
+      await page.getByRole('button', { name: 'Assistant', exact: true }).click()
+      await page.getByRole('heading', { name: 'Review desktop status panel' }).waitFor({ timeout: 5000 })
+      return { view: 'activity' }
     })
 
     await check('Link phone opens the pairing flow', async () => {
@@ -671,15 +721,10 @@ async function main() {
       return { dialogClosedWithEscape: true }
     })
 
-    await check('Daylights opens in light paper, switches to Night Optics and back, and syncs the popup theme', async () => {
+    await check('LocalPilot Vision Home dark is the single desktop theme and syncs to the popup', async () => {
       const initialTheme = await page.evaluate(() => document.documentElement.dataset.theme)
-      assert.equal(initialTheme, 'light')
-      await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
-      let dialog = page.getByRole('dialog')
-      await dialog.waitFor({ timeout: 5000 })
-      await dialog.getByRole('button', { name: 'General', exact: true }).click()
-      await dialog.getByRole('button', { name: /^Dark$/i }).click()
-      const nightPalette = await page.evaluate(() => {
+      assert.equal(initialTheme, 'dark')
+      const palette = await page.evaluate(() => {
         const style = getComputedStyle(document.documentElement)
         return {
           theme: document.documentElement.dataset.theme,
@@ -688,56 +733,31 @@ async function main() {
           text: style.getPropertyValue('--aura-text').trim()
         }
       })
-      assert.equal(nightPalette.theme, 'dark')
-      assert.equal(nightPalette.canvas, '#0c0d0f')
-      assert.equal(nightPalette.accent, '#ff5a14')
-      assert.equal(nightPalette.text, '#f7f7f2')
+      assert.equal(palette.theme, 'dark')
+      assert.equal(palette.canvas, '#0a0b0d')
+      assert.equal(palette.accent, '#ff5a14')
+      assert.equal(palette.text, '#f5f5f0')
+      await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
+      const dialog = page.getByRole('dialog')
+      await dialog.waitFor({ timeout: 5000 })
+      await dialog.getByRole('button', { name: 'General', exact: true }).click()
+      assert.equal(await dialog.getByRole('button', { name: /^Light$/i }).count(), 0)
+      assert.equal(await dialog.getByRole('button', { name: /^Dark$/i }).count(), 0)
+      assert.equal(await dialog.getByText(/LocalPilot Vision Home dark is used on this computer/i).isVisible(), true)
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'detached', timeout: 5000 })
-      const nightOverlay = await waitFor(
+      const overlayTheme = await waitFor(
         async () => {
           const overlay = await page.evaluate(() => window.aura.quick.getOverlay())
           return overlay.theme === 'dark' ? overlay.theme : null
         },
         3000,
-        'popup theme synced to Night Optics'
+        'popup theme synced to Home dark'
       )
       await page.waitForTimeout(250)
       await page.screenshot({ path: screenshots.night })
       console.log(`  screenshot ${screenshots.night}`)
-
-      await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
-      dialog = page.getByRole('dialog')
-      await dialog.waitFor({ timeout: 5000 })
-      await dialog.getByRole('button', { name: 'General', exact: true }).click()
-      await dialog.getByRole('button', { name: /^Light$/i }).click()
-      const lightPalette = await page.evaluate(() => {
-        const style = getComputedStyle(document.documentElement)
-        return {
-          theme: document.documentElement.dataset.theme,
-          canvas: style.getPropertyValue('--aura-canvas').trim(),
-          accent: style.getPropertyValue('--aura-accent').trim(),
-          text: style.getPropertyValue('--aura-text').trim()
-        }
-      })
-      assert.equal(lightPalette.theme, 'light')
-      assert.equal(lightPalette.canvas, '#f7f7f2')
-      assert.equal(lightPalette.accent, '#ff4d00')
-      assert.equal(lightPalette.text, '#0c0d0f')
-      await page.keyboard.press('Escape')
-      await dialog.waitFor({ state: 'detached', timeout: 5000 })
-      await page.waitForTimeout(300)
-      await page.screenshot({ path: screenshots.light })
-      console.log(`  screenshot ${screenshots.light}`)
-      const overlayTheme = await waitFor(
-        async () => {
-          const overlay = await page.evaluate(() => window.aura.quick.getOverlay())
-          return overlay.theme === 'light' ? overlay.theme : null
-        },
-        3000,
-        'popup theme synced to Daylight'
-      )
-      return { initialTheme, nightPalette, nightOverlay, lightPalette, overlayTheme }
+      return { initialTheme, palette, overlayTheme }
     })
 
     await check('closing the main window hides to tray and brings the floating orb back', async () => {

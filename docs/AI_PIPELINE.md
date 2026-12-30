@@ -44,9 +44,12 @@ interface VisionProvider {
 
 `VisionService` wraps any provider and is shared by desktop and mobile:
 
-- lazily initializes the model on the first analysis (or explicit "Load model
-  now"), emitting `loading → ready / error` status with local-only flag;
-- composes the previewed versioned preset prompt (`buildPrompt`);
+- initializes the model on the first analysis or explicit preload (both apps
+  warm it after startup when the cache is ready), emitting
+  `loading → ready / error` status with local-only flag;
+- composes the versioned preset prompt (`buildPrompt` by default) or a platform
+  compact prompt builder with the same honesty/safety rules and a 25-word
+  answer limit;
 - forwards streaming tokens, cancellation signal, and timeout;
 - normalizes load/inference/empty-output failures into `AuraError` with a
   user-facing `userMessage` and internal `message` kept separate;
@@ -57,7 +60,9 @@ interface VisionProvider {
 1. Dynamically loads `@qvac/sdk` unless an SDK object is injected (tests only).
 2. Calls `loadModel` with `modelType: 'llamacpp-completion'` and
    `modelConfig: { projectionModelSrc, device, ctxSize, imageMinTokens,
-   imageMaxTokens, imageMaxMegapixels, imageTileMode: 'disabled', verbosity }`.
+   imageMaxTokens, imageMaxMegapixels, imageTileMode: 'disabled', threads,
+   threadsBatch, openclCacheDir?, verbosity }`. If GPU loading fails on a GPU
+   request, the provider retries the same model on CPU.
 3. Builds the QVAC `history`: prior text turns first, then the current user turn
    containing one `{type: 'media', path}` per image (file URIs decoded/encoded
    safely for QVAC) followed by `{type: 'text', text: prompt}`.
@@ -67,7 +72,7 @@ interface VisionProvider {
    `completionDone`/`final.stopReason === 'error'`; falls back to `final.content`
    only if it is non-empty; otherwise raises `INFERENCE_FAILED` ("empty response").
 6. Races the run against `AbortSignal` and a timeout (default 180 s; desktop and
-   mobile configure 600 s), calls `sdk.cancel({ requestId })`, and maps outcomes to
+   mobile configure 300 s), calls `sdk.cancel({ requestId })`, and maps outcomes to
    `INFERENCE_CANCELLED` / `INFERENCE_TIMEOUT`.
 7. Records `modelId`, runtime label, device label, wall duration, and available
    stats (`promptTokens`, `generatedTokens`, `tokensPerSecond`,
@@ -76,18 +81,20 @@ interface VisionProvider {
 
 ## 2. Model catalog and runtime settings
 
-| Setting | Desktop `VisionEngine` | Mobile `services/vision.ts` | Evaluation runner |
+| Setting | Desktop `VisionEngine` | Mobile `services/vision.ts` | Evaluation runner (historical baseline) |
 | --- | --- | --- | --- |
 | Model | VisionPsy2-850M | VisionPsy2-850M | VisionPsy2-850M |
 | Files | `.models/` local GGUFs (or SDK registry if absent) | SDK registry constants (`registry://hf/qvac/VisionPsy2-850M-GGUF/...`) | `.models/` local GGUFs (or `AURA_MODEL_PATH` / `AURA_MMPROJ_PATH`) |
-| Device | `cpu` default (`AURA_MODEL_DEVICE=gpu` opt-in) | `cpu` | `cpu` |
-| `ctxSize` | 8192 | 8192 | 8192 |
+| Device | `gpu` default with automatic CPU fallback (`AURA_MODEL_DEVICE=cpu` forces CPU) | `gpu` on Android with automatic CPU fallback; `cpu` on other platforms | `cpu` |
+| `ctxSize` | 2048 | 2048 | 8192 |
 | `imageMinTokens` | 64 | 64 | 64 |
-| `imageMaxTokens` | 1024 | 1024 | 512 |
+| `imageMaxTokens` | 96 | 96 | 512 |
 | `imageMaxMegapixels` | 1000 | 1000 | 1000 |
 | `imageTileMode` | `disabled` | `disabled` | `disabled` |
-| `predict` | 640 | 640 | per case: 180 / 220 / 200 |
-| Timeout | 600 s | 600 s | SDK default (none set) |
+| `threads` / `threadsBatch` | 4 / 4 | 4 / 4 | runtime default |
+| `predict` | 48 | 48 | per case: 180 / 220 / 200 |
+| Timeout | 300 s | 300 s | SDK default (none set) |
+| Prompt | compact `buildDesktopPrompt` + 25-word answer instruction | compact `buildMobilePrompt` + 25-word answer instruction | full `buildPrompt` |
 | Runtime label | `@qvac/sdk@0.27.0 (llama.cpp local)` (result adds `+bare`) | `@qvac/sdk@0.27.0+expo` | `scripts/run-evaluation.ts` record |
 
 Model catalog (`packages/ai/src/models.ts`): `VisionPsy2-850M` is primary
@@ -154,7 +161,12 @@ Rules:
 ```
 
 `buildPrompt(preset, question)` returns `<system>\n\nUser question:\n<trimmed question>`
-and rejects empty questions. UI components never talk to QVAC directly; they send
+and rejects empty questions. It remains the shared full prompt/evaluation
+baseline. The apps pass a compact platform builder to `VisionService`
+(`apps/mobile/src/lib/vision-config.ts` and
+`apps/desktop/electron/shared/vision-config.ts`) that keeps the visual-honesty
+and safe-action rules in fewer tokens and appends the 25-word answer
+instruction. UI components never talk to QVAC directly; they send
 `{preset, question}` and the service builds the prompt.
 
 **Structured extraction helper.** `buildStructuredExtractionPrompt` appends a
@@ -170,8 +182,10 @@ area. Natural-language answers are not forced into JSON.
 
 - **Text history:** `buildModelHistory` keeps the most recent role/content turns
   bounded by count (default 12 messages) and characters (default 6000), stopping
-  before exceeding the char budget. Desktop IPC independently clamps to the last
-  16 history items and 12,000 chars per item.
+  before exceeding the char budget. Both apps use a fast follow-up budget of
+  2 messages / 1200 characters and skip history when a new image is attached.
+  Desktop IPC independently clamps to the last 16 history items and 12,000
+  chars per item as an outer safety bound.
 - **Images:** every analysis request includes the image(s) explicitly attached to
   that question (1–4 allowed on desktop/mobile). Earlier images are not
   re-uploaded or re-sent automatically; attachment bytes are never placed in

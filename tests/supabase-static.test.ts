@@ -103,7 +103,7 @@ describe('repository hygiene', () => {
       expect(values.get(key), key).toBe('')
     }
     expect(values.get('AURA_MODEL_ID')).toBe('VisionPsy2-850M')
-    expect(values.get('AURA_MODEL_DEVICE')).toBe('cpu')
+    expect(values.get('AURA_MODEL_DEVICE')).toBe('gpu')
     const gitignore = readFileSync(resolve(process.cwd(), '.gitignore'), 'utf8')
     expect(gitignore).toMatch(/^\.env$/m)
     expect(gitignore).toMatch(/^\.models\/$/m)

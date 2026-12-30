@@ -5,6 +5,7 @@ import '@fontsource-variable/instrument-sans/index.css'
 import '@aura/ui-tokens/theme.css'
 import './styles.css'
 import './shell.css'
+import './home.css'
 import { App } from './App'
 import { OrbSurface } from './components/OrbSurface'
 import { QuickPopup } from './components/QuickPopup'
@@ -13,6 +14,8 @@ const params = new URLSearchParams(window.location.search)
 const surfaceParam = params.get('surface')
 const surface = surfaceParam === 'orb' || surfaceParam === 'popup' ? surfaceParam : 'main'
 document.documentElement.dataset.surface = surface
+// LocalPilot Vision Home dark instrument design is the single product theme.
+document.documentElement.dataset.theme = 'dark'
 
 const container = document.getElementById('root')
 if (!container) {

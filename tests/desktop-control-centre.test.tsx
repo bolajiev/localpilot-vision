@@ -158,7 +158,6 @@ function baseProps() {
     onRetry: vi.fn(),
     onCancel: vi.fn(),
     onDismissError: vi.fn(),
-    onSaveEdit: vi.fn(),
     onSafeAction: vi.fn(),
     onShareAttachment: vi.fn(),
     onDownloadAttachment: vi.fn(),

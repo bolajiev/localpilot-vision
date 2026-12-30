@@ -105,11 +105,10 @@ describe('accessible confirmation modal', () => {
   })
 })
 
-describe('generated answer review and edit', () => {
+describe('generated answer review and preview', () => {
   const baseProps = {
     attachmentMap: {},
     imageUrls: {},
-    onSaveEdit: vi.fn(),
     onSafeAction: vi.fn(),
     onShareAttachment: vi.fn(),
     onDownloadAttachment: vi.fn(),
@@ -117,13 +116,11 @@ describe('generated answer review and edit', () => {
     downloadingId: null
   }
 
-  it('shows edit history metadata, preserves the original, and submits corrected text', async () => {
+  it('shows legacy edit metadata, preserves the original for review, and has no Edit button', async () => {
     const user = userEvent.setup()
-    const onSaveEdit = vi.fn()
     render(
       <MessageItem
         {...baseProps}
-        onSaveEdit={onSaveEdit}
         message={baseMessage({
           content: 'Visible label reads AURA DEV BOARD, model A-850.',
           originalContent: 'Visible label reads AURA DEV BOARD.',
@@ -138,14 +135,32 @@ describe('generated answer review and edit', () => {
     await user.click(screen.getByRole('button', { name: /view original model output/i }))
     expect(screen.getByText('Visible label reads AURA DEV BOARD.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /hide original model output/i })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByRole('button', { name: /edit answer/i })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Edit answer text')).not.toBeInTheDocument()
+  })
 
-    await user.click(screen.getByRole('button', { name: /edit answer/i }))
-    const textarea = screen.getByLabelText('Edit answer text')
-    expect(textarea).toHaveValue('Visible label reads AURA DEV BOARD, model A-850.')
-    await user.clear(textarea)
-    await user.type(textarea, 'Corrected human answer')
-    await user.click(screen.getByRole('button', { name: 'Save edit' }))
-    expect(onSaveEdit).toHaveBeenCalledWith('Corrected human answer')
+  it('opens a full-size preview when an attachment image is clicked', async () => {
+    const user = userEvent.setup()
+    const local = attachment()
+    render(
+      <MessageItem
+        {...baseProps}
+        attachmentMap={{ [ATTACHMENT_A]: local }}
+        imageUrls={{ [ATTACHMENT_A]: 'data:image/png;base64,AAAA' }}
+        message={baseMessage({
+          role: 'user',
+          content: 'What is this?',
+          attachmentIds: [ATTACHMENT_A],
+          modelId: null,
+          durationMs: null
+        })}
+      />
+    )
+    await user.click(screen.getByRole('button', { name: 'Preview image: board.png' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByAltText('Preview image: board.png')).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByAltText('Preview image: board.png')).not.toBeInTheDocument())
   })
 
   it('routes copy, note and suggested-command actions through explicit confirmation requests', async () => {

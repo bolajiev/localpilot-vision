@@ -8,9 +8,36 @@ cache, sync, handoff, model cache, safe-action, settings and History storage
 logic are kept.
 
 
-## 0. Daylights Optics pass (current source)
+## 0. LocalPilot Vision Home dark + speed pass (current source — 0.1.2)
 
-The desktop surface now uses **Daylights Optics** — see
+The desktop app now uses the same **LocalPilot Vision Home dark instrument** rules as Android — see
+[`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md), `apps/desktop/src/home.css` and the 30 Dec 2026 decision
+D32 in [`docs/DECISIONS.md`](DECISIONS.md):
+
+- **One dark theme across every surface:** `#0A0B0D` canvas, `#141519` cards, `#24262C` hairlines,
+  `#F5F5F0` ink, `#8C9BFF` blue local accents/icons and `#FF5A14` signal orange for capture/primary
+  actions. `main.tsx` sets dark before first paint; `useLocalStore` and the main-process store
+  migrate older `light` settings to dark; Settings explains the single appearance instead of a
+  light/dark toggle. All surfaces follow it: rail, topbar, Home, capture intake, Chat, History,
+  Activity, Settings, capture picker, dialogs, floating orb and quick screen chat.
+- **Same interaction rules:** answer actions are **Copy / Save note** only — the Edit answer UI and
+  callback are removed (older edited messages still expose the preserved original for review).
+  Intake previews, pending follow-up images and chat attachment images open a full-size **Photo
+  preview** dialog.
+- **Faster replies (top priority):** compact desktop budget (`ctxSize 2048`, `imageMaxTokens 96`,
+  `predict 48`, 4 CPU threads/4 batch threads, 300 s timeout), GPU requested by default with
+  automatic CPU fallback (`AURA_MODEL_DEVICE=cpu` forces CPU), compact desktop system prompts with
+  the same honesty/safety rules + 25-word answer instruction, follow-up history capped at 2
+  messages / 1200 chars and cleared when a new image is attached, and eager model preload after the
+  app + model cache are ready (production/development only; smoke/test stay lazy). Benchmark numbers
+  are recorded in `evaluation/outputs/desktop-speed-benchmark.json`; the shared mobile benchmark is
+  `evaluation/outputs/mobile-speed-benchmark.json`.
+
+The previous Daylights Optics pass is kept below as history:
+
+### Historical — Daylights Optics pass (previous source)
+
+The desktop surface used **Daylights Optics** — see
 [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md). In brief: a 232px paper rail with
 orange *New capture* and a real local seal; a topbar with page title and orange
 *Quick scan*; a home built around one dark **instrument stage** (animated
@@ -22,10 +49,9 @@ Daylight lens, and the 436px popup is compact **Field notes**: captured frame
 pinned as a proof tile, orange→cobalt top rule, `You asked` / answer cobalt
 rules, local footer, Copy/Open in app, rotating iris while reading, and the
 same draggable header, non-focus-stealing `showInactive`, composer, Stop/Esc
-and quick-scan gates described below. Light (**Daylight**) is now the default
-for new stores; **Night Optics** is Dark in Settings → General. All behavior,
-IPC, focus rules, cache, storage, sync, safe actions and packaging below are
-unchanged.
+and quick-scan gates described below. Light was the default for new stores;
+Night Optics was optional. All behavior, IPC, focus rules, cache, storage,
+sync, safe actions and packaging below are unchanged.
 
 ## 1. Floating quick scan + non-focus-stealing screen chat
 
@@ -114,8 +140,7 @@ unchanged.
   available. Closing a scan started from the main window restores that window;
   closing one started from the orb leaves the orb. The engine is disposed
   gracefully on quit.
-- **Theme sync:** the selected light/dark theme is mirrored to the chat state so
-  the floating panel follows the app palette.
+- **Theme sync:** the Home dark palette is mirrored to the chat state and floating panel; legacy light state is normalized to dark.
 
 ## 2. Open, cardless desktop workspace
 
@@ -139,7 +164,7 @@ unchanged.
   **Analyze capture** action plus Discard/Attach/Observe/Change window tools.
 - **Session/result view:** open typography without bubbles or nested cards:
   instruction with image previews, model metadata, 19px readable answer,
-  quiet Copy/Save note/Edit answer actions, original-output reveal with a
+  quiet Copy/Save note actions (Edit answer UI removed in 0.1.2), legacy original-output reveal with a
   left rule, suggested-command copy block, real model loading/streaming state
   with elapsed time and Stop, inline error with Try again/Dismiss, and a
   **Follow up on this capture** button that reveals the follow-up form on

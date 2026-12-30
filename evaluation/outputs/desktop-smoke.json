@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28T01:21:50.417Z",
-  "startedAt": "2026-12-28T01:21:09.587Z",
+  "generatedAt": "2026-12-30T05:42:43.819Z",
+  "startedAt": "2026-12-30T05:42:10.234Z",
   "ok": true,
   "mode": "electron-playwright (xvfb or display)",
   "environment": {
@@ -10,7 +10,7 @@
     "electron": "39.8.10",
     "chrome": "142.0.7444.265",
     "node": "22.22.1",
-    "appVersion": "0.1.1"
+    "appVersion": "0.1.2"
   },
   "checks": [
     {
@@ -75,13 +75,20 @@
       }
     },
     {
+      "name": "History empty state renders in the Home dark design",
+      "ok": true,
+      "detail": {
+        "view": "history-empty"
+      }
+    },
+    {
       "name": "config resolves local VisionPsy2-850M with QVAC 0.27 runtime",
       "ok": true,
       "detail": {
         "modelId": "VisionPsy2-850M",
         "modelSource": "local",
         "runtime": "@qvac/sdk@0.27.0 (llama.cpp local)",
-        "device": "cpu",
+        "device": "gpu",
         "local": true,
         "syncConfigured": false,
         "secureStorageAvailable": false,
@@ -126,9 +133,18 @@
       "name": "explicit safe actions write only a note inside app data and reject multiline commands",
       "ok": true,
       "detail": {
-        "notePath": "<userData>/notes/Smoke-Note-2026-12-28T01-21-29-333Z.md",
+        "notePath": "<userData>/notes/Smoke-Note-2026-12-30T05-42-19-838Z.md",
         "noteMode": "0600",
         "multilineCommandCode": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "name": "capture intake and full-size photo preview work in the Home dark design",
+      "ok": true,
+      "detail": {
+        "intake": true,
+        "previewDialogOpened": true,
+        "discarded": true
       }
     },
     {
@@ -162,9 +178,9 @@
       "detail": {
         "popupBounds": {
           "x": 1384,
-          "y": 812,
+          "y": 808,
           "width": 436,
-          "height": 244
+          "height": 248
         },
         "alwaysOnTop": true,
         "focusStolen": false,
@@ -200,6 +216,13 @@
       }
     },
     {
+      "name": "Activity shows the real dark event and run log",
+      "ok": true,
+      "detail": {
+        "view": "activity"
+      }
+    },
+    {
       "name": "Link phone opens the pairing flow",
       "ok": true,
       "detail": {
@@ -221,24 +244,17 @@
       }
     },
     {
-      "name": "Daylights opens in light paper, switches to Night Optics and back, and syncs the popup theme",
+      "name": "LocalPilot Vision Home dark is the single desktop theme and syncs to the popup",
       "ok": true,
       "detail": {
-        "initialTheme": "light",
-        "nightPalette": {
+        "initialTheme": "dark",
+        "palette": {
           "theme": "dark",
-          "canvas": "#0c0d0f",
+          "canvas": "#0a0b0d",
           "accent": "#ff5a14",
-          "text": "#f7f7f2"
+          "text": "#f5f5f0"
         },
-        "nightOverlay": "dark",
-        "lightPalette": {
-          "theme": "light",
-          "canvas": "#f7f7f2",
-          "accent": "#ff4d00",
-          "text": "#0c0d0f"
-        },
-        "overlayTheme": "light"
+        "overlayTheme": "dark"
       }
     },
     {
@@ -266,7 +282,10 @@
     "orb": "evaluation/outputs/desktop-orb.png",
     "popup": "evaluation/outputs/desktop-popup.png",
     "settings": "evaluation/outputs/desktop-settings.png",
-    "light": "evaluation/outputs/desktop-light.png",
-    "night": "evaluation/outputs/desktop-night.png"
+    "night": "evaluation/outputs/desktop-night.png",
+    "intake": "evaluation/outputs/desktop-intake.png",
+    "preview": "evaluation/outputs/desktop-preview.png",
+    "activity": "evaluation/outputs/desktop-activity.png",
+    "historyEmpty": "evaluation/outputs/desktop-history-empty.png"
   }
 }

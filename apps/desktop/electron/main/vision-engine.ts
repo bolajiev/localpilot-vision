@@ -9,13 +9,14 @@ import type {
   VisionStatusPayload
 } from '../shared/ipc'
 import { isAllowedImagePath } from './file-access'
+import { buildDesktopPrompt, DESKTOP_MODEL_CONFIG } from '../shared/vision-config'
 
 type Broadcast = (channel: string, payload: unknown) => void
 
-const MODEL_CONTEXT_SIZE = 8192
-const IMAGE_MAX_TOKENS = 1024
-const PREDICT_TOKENS = 640
-const INFERENCE_TIMEOUT_MS = 600_000
+const MODEL_CONTEXT_SIZE = DESKTOP_MODEL_CONFIG.contextSize
+const IMAGE_MAX_TOKENS = DESKTOP_MODEL_CONFIG.imageMaxTokens
+const PREDICT_TOKENS = DESKTOP_MODEL_CONFIG.predictTokens
+const INFERENCE_TIMEOUT_MS = DESKTOP_MODEL_CONFIG.timeoutMs
 
 /**
  * Owns the local QVAC VisionPsy2 runtime inside the Electron main process.
@@ -56,6 +57,8 @@ export class VisionEngine {
       imageMinTokens: 64,
       imageMaxTokens: IMAGE_MAX_TOKENS,
       imageMaxMegapixels: 1000,
+      threads: DESKTOP_MODEL_CONFIG.threads,
+      threadsBatch: DESKTOP_MODEL_CONFIG.threads,
       predict: PREDICT_TOKENS,
       timeoutMs: INFERENCE_TIMEOUT_MS,
       deviceLabel: this.deviceLabel,
@@ -82,7 +85,7 @@ export class VisionEngine {
       }
     })
 
-    const service = new VisionService(provider)
+    const service = new VisionService(provider, { promptBuilder: buildDesktopPrompt })
     service.attachStatusListener((status) => {
       if (!status) return
       this.lastStatus = status

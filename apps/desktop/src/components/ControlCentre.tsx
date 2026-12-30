@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Attachment, Conversation, Message } from '@aura/schemas'
 import type { AppConfig, QuickUiState, ScreenObservation } from '../../electron/shared/ipc'
 import type { ModelsController } from '../hooks/useRuntime'
@@ -12,6 +13,7 @@ import type {
 import { ApertureMark, Icon } from './Icons'
 import { Reveal } from './motion'
 import { SessionView, type SessionSyncInfo } from './SessionView'
+import { ImagePreviewDialog } from './ImagePreviewDialog'
 
 export interface ControlCentreProps {
   config: AppConfig
@@ -44,7 +46,6 @@ export interface ControlCentreProps {
   onRetry: () => void
   onCancel: () => void
   onDismissError: () => void
-  onSaveEdit: (message: Message, content: string) => void
   onSafeAction: (request: SafeActionRequest) => void
   onShareAttachment: (attachment: Attachment) => void
   onDownloadAttachment: (attachment: Attachment) => void
@@ -86,7 +87,6 @@ export function ControlCentre({
   onRetry,
   onCancel,
   onDismissError,
-  onSaveEdit,
   onSafeAction,
   onShareAttachment,
   onDownloadAttachment,
@@ -96,6 +96,7 @@ export function ControlCentre({
   onDiscardIntake,
   onPrepareVision
 }: ControlCentreProps) {
+  const [preview, setPreview] = useState<{ src: string; title: string } | null>(null)
   const hasIntake = !conversation && (draft.images.length > 0 || Boolean(screenContext))
 
   if (conversation) {
@@ -120,7 +121,6 @@ export function ControlCentre({
           onRetry={onRetry}
           onCancel={onCancel}
           onDismissError={onDismissError}
-          onSaveEdit={onSaveEdit}
           onSafeAction={onSafeAction}
           onShareAttachment={onShareAttachment}
           onDownloadAttachment={onDownloadAttachment}
@@ -175,15 +175,22 @@ export function ControlCentre({
                 {previews.map((preview) => (
                   <figure key={preview.id} className="lp-intake-figure">
                     <div className="lp-intake-print">
-                      <img
-                        src={preview.dataUrl}
-                        alt={
-                          preview.removable
-                            ? `Image ready to analyze: ${preview.name}`
-                            : `Observed screen context: ${preview.name}`
-                        }
-                        draggable={false}
-                      />
+                      <button
+                        type="button"
+                        className="lp-intake-open"
+                        aria-label={`Preview ${preview.name}`}
+                        onClick={() => setPreview({ src: preview.dataUrl, title: preview.name })}
+                      >
+                        <img
+                          src={preview.dataUrl}
+                          alt={
+                            preview.removable
+                              ? `Image ready to analyze: ${preview.name}`
+                              : `Observed screen context: ${preview.name}`
+                          }
+                          draggable={false}
+                        />
+                      </button>
                       <span className="lp-print-pin" aria-hidden="true" />
                     </div>
                     <figcaption>
@@ -300,6 +307,9 @@ export function ControlCentre({
             </div>
           </div>
         </Reveal>
+        {preview ? (
+          <ImagePreviewDialog src={preview.src} title={preview.title} onClose={() => setPreview(null)} />
+        ) : null}
       </div>
     )
   }
@@ -391,7 +401,7 @@ export function ControlCentre({
               <span className="lp-instrument-label">Screen scan</span>
               <span className="lp-instrument-status">
                 <span className="lp-instrument-led" aria-hidden="true" />
-                Daylights optics
+                On-device
               </span>
             </div>
             <button
@@ -429,15 +439,21 @@ export function ControlCentre({
 
         <div className="lp-home-actions" role="group" aria-label="Bring a capture into LocalPilot Vision">
           <button type="button" className="lp-tool-btn" onClick={onObserveScreen} disabled={observingScreen}>
-            <Icon name="eye" size={16} />
+            <span className="lp-tool-icon" aria-hidden="true">
+              <Icon name="eye" size={17} />
+            </span>
             <span>{observingScreen ? 'Observing…' : 'Observe screen'}</span>
           </button>
           <button type="button" className="lp-tool-btn" onClick={onChooseWindow} disabled={observingScreen}>
-            <Icon name="layout" size={16} />
+            <span className="lp-tool-icon" aria-hidden="true">
+              <Icon name="layout" size={17} />
+            </span>
             <span>Choose window</span>
           </button>
           <button type="button" className="lp-tool-btn" onClick={onAttachImage} disabled={observingScreen}>
-            <Icon name="paperclip" size={16} />
+            <span className="lp-tool-icon" aria-hidden="true">
+              <Icon name="paperclip" size={17} />
+            </span>
             <span>Attach image</span>
           </button>
         </div>
