@@ -809,3 +809,34 @@ why, the trade-off, and the current verification status.
 - **Limits:** no Android device/GPU in this environment; actual phone GPU
   acceleration and latency are unverified until the user tests the OTA. No APK
   rebuilt; native orb/sheet overlay and icon unchanged on existing 0.4.0.
+
+## D31 — Chat keyboard lift + camera/library source chooser (Android OTA)
+
+- **Problem:** on Android 15/16 the app targets SDK 36 and React Native runs
+  edge-to-edge; the window no longer resizes for the keyboard. `SessionScreen`
+  only used `KeyboardAvoidingView` padding on iOS, so on Android the keyboard
+  covered the composer and users could not see what they were typing. The Chat
+  **+** button also went straight to the photo library with no camera/upload
+  choice.
+- **Fix:** `useAndroidKeyboardInset` listens to `keyboardDidShow`/
+  `keyboardDidHide` on Android API 35+ and applies the IME height (minus the
+  navigation-bar inset already padded by the dock) as root bottom padding;
+  older Android versions keep native `adjustResize`. `SessionScreen` uses the
+  hook and scrolls the thread to the end when the keyboard opens; `DevicesScreen`
+  uses the same hook so its form fields stay visible too. The Chat **+** button
+  now dismisses the keyboard and opens the shared `BottomSheet` titled **Add a
+  photo** with **Take photo** (camera) and **Choose from library** (upload)
+  rows, wired to `aura.takePhoto` and `aura.pickImages`.
+- **Why:** Android edge-to-edge requires JS to consume IME insets; native
+  `adjustResize` alone is insufficient. A single chooser in Chat matches the
+  Assistant screen's explicit Camera/Library actions.
+- **Verification (2026-12-30):** `npm run verify` exit 0 — 18 files / **140
+  tests** (added keyboard-inset + source-chooser assertions); RN Web harness
+  screenshot `docs/ui-audit/mobile-dark/chat-add-photo.png` with sheet opening
+  and zero console/page errors; `npx expo export --platform android` 1,160
+  modules, 19 MB HBC, 9 font assets. Preview OTA published to all four runtimes:
+  `0.1.0` `01a2c45f-a097-7a15-9db9-47b47a88ed52` / `fb2ee67b-cd8a-4a2c-9a05-af5bd35db2b7`; `0.2.0` `01a2c463-e9d7-710e-9400-a4991f732c26` / `6ac7c0b1-8bf2-4ebb-83d6-607e505ca18d`; `0.3.0` `01a2c468-5452-79c0-82e9-aca5dc5afe1d` / `19abf478-bf0a-4a1b-94c2-51922b0d23a8`; `0.4.0` `01a2c46c-9246-7227-9b27-17c958ec5373` / `8dc38592-a646-42ee-aded-2d13db31be6f`; all manifests HTTP 200, branch `preview`, app `LocalPilot
+  Vision`; record `evaluation/outputs/mobile-ota-keyboard-fix.json`.
+- **Limits:** no physical Android device in this environment; real-phone
+  keyboard lift and camera/library launches still need the user's phone test.
+  No APK rebuilt; native orb/sheet overlay and icon unchanged.

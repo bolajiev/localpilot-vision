@@ -11,12 +11,13 @@ claim tests or device checks that did not run.
 | --- | --- | --- |
 | `npm run lint` | **pass** (0 errors, 0 warnings) | ESLint 9 + typescript-eslint across repo |
 | `npm run typecheck` | **pass** | All packages + desktop + mobile `tsc --noEmit` |
-| `npm run test` | **pass — 18 files, 139/139 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb/motion, desktop quick orb/popup suite, open-assistant flows, screen-diff and app-ui-studio data |
+| `npm run test` | **pass — 18 files, 140/140 tests** | Vitest 4, jsdom for desktop UI tests; includes mobile invariants/OTA/UX/Screen Orb/motion, desktop quick orb/popup suite, open-assistant flows, screen-diff and app-ui-studio data |
 | `npm run build` | **pass** | Vite renderer + esbuild main/preload + mobile typecheck |
 | `npm run verify` | **pass (exit 0)** | lint → typecheck → test → build |
 | Daylights Optics source pass | **pass** | `npm run lint`; `npm run typecheck`; 18 test files / 136 tests; desktop Vite+esbuild build; `expo export --platform android` (9 assets incl. 8 bundled font TTFs); Electron Xvfb smoke 19/19; launch film rendered 24.8 s / 744 frames / 10.8 MB (silent) |
 | App UI Studio (`apps/studio`) | **pass** | Android screens rebuilt to match the uploaded `LocalPilot Vision Home` dark 360×760 project (Home/Photo scanner, Chat, History, Settings + Welcome/Screen orb); 7 desktop screens unchanged. `npm run build -w @aura/studio` (Vite, fonts + images bundled); Playwright at 1500×1000: all 13 screens render with zero console errors/failed requests, inline copy edits persist to localStorage (`lp-app-ui-studio-v2`), component hide/restore works, Preview hides controls, PNG export (1080×2280 Android Home & Chat / 1920×1290 Desktop Assistant), JSON export → import round-trip, Copy brief; `tests/app-ui-studio.test.ts` (6). Hosted editor redeployed to the same Vercel project and re-checked. |
 | LocalPilot Vision Home dark UI OTA (EAS Update) | **pass — Published! (all four runtimes, JS-only)** | Source commit `e429f46` (docs record in the follow-up commit): `0.1.0` `01a2c338-5eda-73bd-a662-35c0cdd33b13` / `6cb494e4-3290-4a96-ad24-a07c7d338103`; `0.2.0` `01a2c33d-0380-7d07-b8db-3612df7bfacc` / `e67b8b16-3f30-4fc4-9aa2-4418cf638633`; `0.3.0` `01a2c342-3a75-7121-b031-dba28568d129` / `b08855fa-eb89-4965-b5fc-9c11a080c86b`; `0.4.0` `01a2c346-0e26-7f32-8100-31312c8d38c0` / `c8759e2c-5f58-416a-b316-d7923f7caf3f`; branch `preview`, Android, same bundle + 9 font assets; all four manifests HTTP 200 with matching IDs and preview endpoint matched; record `evaluation/outputs/mobile-ota-dark-home.json`. On-device fetch pending phone test. |
+| Chat keyboard + photo-source OTA (EAS Update) | **pass — Published! (all four runtimes, JS-only)** | Source commit `20c9ccd`: `0.1.0` `01a2c45f-a097-7a15-9db9-47b47a88ed52` / `fb2ee67b-cd8a-4a2c-9a05-af5bd35db2b7`; `0.2.0` `01a2c463-e9d7-710e-9400-a4991f732c26` / `6ac7c0b1-8bf2-4ebb-83d6-607e505ca18d`; `0.3.0` `01a2c468-5452-79c0-82e9-aca5dc5afe1d` / `19abf478-bf0a-4a1b-94c2-51922b0d23a8`; `0.4.0` `01a2c46c-9246-7227-9b27-17c958ec5373` / `8dc38592-a646-42ee-aded-2d13db31be6f`; branch `preview`, Android, bundle `_expo/static/js/android/index-689efc8d7a5166a62a331cba6d800c0e.hbc`, 9 font assets; all four manifests + preview endpoint HTTP 200 with matching IDs; record `evaluation/outputs/mobile-ota-keyboard-fix.json`. Real-phone keyboard lift and camera/library launch pending phone test. |
 | Mobile scan-flow + speed-fix OTA (EAS Update) | **pass — Published! (all four runtimes, JS-only)** | Source commit `40e41ec`: `0.1.0` `01a2c3c0-5d93-7555-885b-a4ce002ec10d` / `fb04cbb5-c276-4873-bf62-6fa095e17059`; `0.2.0` `01a2c3c4-9090-7d24-a78e-6adc66c59b25` / `57c0e7b1-aeef-46c5-8c98-72c759869532`; `0.3.0` `01a2c3c9-3843-758e-a321-c31215f7468c` / `92cf2f82-3bb4-4ffe-9925-ccbb3892fd1f`; `0.4.0` `01a2c3cd-db7d-72ca-aac2-555ddeef2a8e` / `7352ab1e-8665-48ab-9621-896152657d27`; branch `preview`, Android, bundle `_expo/static/js/android/index-22f60b15de708246f14e87f298c343df.hbc`, 9 font assets; all four manifests + preview endpoint HTTP 200 with matching IDs; record `evaluation/outputs/mobile-ota-speed-fix.json`. On-device GPU/latency pending phone test. |
 | Daylights Optics Android preview OTA (EAS Update) | **pass — Published! (all four runtimes, JS-only)** | Commit `344a289` + publish-script env flag: `0.1.0` `01a2bc28-baa3-782b-a01a-d293be6b1e17` / `9dc54020-ef31-4364-b818-2afa6b0a2f3c`; `0.2.0` `01a2bc2f-4b03-7700-8673-c8f152b58ef3` / `f451a4a2-39a6-4347-a892-ef38a493f7d4`; `0.3.0` `01a2bc35-84b6-7ad2-b36a-d86802ecbe8c` / `68c6f3c1-546e-4fbe-b871-c435a26b5082`; `0.4.0` `01a2bc3b-0f13-7027-9512-05b80390c9f7` / `8de7911f-e4ec-4e38-94a5-72a36284b3b8`; branch `preview`, Android, 8 font assets + Ionicons; record `evaluation/outputs/mobile-ota-daylights.json`. On-device fetch still pending phone test. |
 | `npm run smoke:desktop` | **pass — 19/19 checks** | Electron 39.8.10 built app under Xvfb; quick-scan Assistant, screen-observation cache, floating orb window + shortcut/tray, real orb click → popup error state → Escape collapse, cancelled scan cleanup, history, open result, link modal, settings, themes, close-to-tray; report + screenshots |
@@ -281,6 +282,22 @@ and `#FF5A14` orange actions. Executed checks:
   `0.1.0` `01a2c3c0-5d93-7555-885b-a4ce002ec10d`; `0.2.0` `01a2c3c4-9090-7d24-a78e-6adc66c59b25`; `0.3.0` `01a2c3c9-3843-758e-a321-c31215f7468c`; `0.4.0` `01a2c3cd-db7d-72ca-aac2-555ddeef2a8e`. All four direct manifests and the preview-channel endpoint
   returned HTTP 200 with matching IDs; record
   `evaluation/outputs/mobile-ota-speed-fix.json`.
+
+### Chat keyboard + photo-source verification (2026-12-30)
+
+- `npm run verify` pass — 18 files / **140 tests** (added composer
+  keyboard-inset and camera/library chooser assertions in
+  `tests/mobile-ux.test.ts`).
+- RN Web harness: Chat **+** opened the **Add a photo** sheet with **Take
+  photo** and **Choose from library**, zero console/page errors; screenshot
+  `docs/ui-audit/mobile-dark/chat-add-photo.png`.
+- `cd apps/mobile && npx expo export --platform android` exit 0: 1,160
+  modules, 19 MB Hermes bundle, 9 font assets; OTA bundle `_expo/static/js/android/index-689efc8d7a5166a62a331cba6d800c0e.hbc`.
+- Preview OTA published for runtimes `0.1.0`–`0.4.0` from commit `20c9ccd`:
+  `0.1.0` `01a2c45f-a097-7a15-9db9-47b47a88ed52`; `0.2.0` `01a2c463-e9d7-710e-9400-a4991f732c26`; `0.3.0` `01a2c468-5452-79c0-82e9-aca5dc5afe1d`; `0.4.0` `01a2c46c-9246-7227-9b27-17c958ec5373`. All four direct manifests and the preview-channel endpoint
+  returned HTTP 200 with matching IDs; record
+  `evaluation/outputs/mobile-ota-keyboard-fix.json`. On-device keyboard lift
+  and camera/library launch still require the user's phone test.
 
 ## 4. Real model evaluation (`npm run evaluate`)
 

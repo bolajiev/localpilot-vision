@@ -4,6 +4,8 @@ This document explains how to build AURA with Expo, ship updates without a full
 rebuild, and avoid re-downloading VisionPsy2 model files on every update — for
 both the Android app and the desktop app.
 
+> **Chat keyboard + photo-source fixes — Android preview OTA is live (2026-12-30):** a JS-only EAS Update was published to the `preview` branch for runtimes **0.1.0, 0.2.0, 0.3.0 and 0.4.0** from source commit `20c9ccd` (message “Fix keyboard covering chat input and add camera/library chooser”; 9 font assets; IDs in the live-results section and `evaluation/outputs/mobile-ota-keyboard-fix.json`). All four manifests returned HTTP 200 with matching update IDs. Open the installed preview app → Settings → App updates → Check for updates, or relaunch. **No new APK was built** — existing binaries already target SDK 36 and contain the Android edge-to-edge/IME behavior; desktop is untouched/deferred.
+
 > **Mobile scan-flow + speed fixes — Android preview OTA is live (29 Dec 2026):** approved via “start making changes in app use OTA as we agreed”, a JS-only EAS Update was published to the `preview` branch for runtimes **0.1.0, 0.2.0, 0.3.0 and 0.4.0** from source commit `40e41ec` (message “Faster local scans, fresh-session fix, image preview, no Edit button”; 9 font assets; IDs in the live-results section and `evaluation/outputs/mobile-ota-speed-fix.json`). All four manifests returned HTTP 200 with matching update IDs. Open the installed preview app → Settings → App updates → Check for updates, or relaunch. **No new APK was built**; GPU acceleration uses the Vulkan/OpenCL libs already in the APK. Desktop untouched/deferred.
 
 > **LocalPilot Vision Home dark instrument UI — Android preview OTA is live (29 Dec 2026):** approved by the user (“Ok start making changes in app use OTA as we agreed 👍”), a JS-only EAS Update was published to the `preview` branch for runtimes **0.1.0, 0.2.0, 0.3.0 and 0.4.0** from source commit `e429f46` (same bundle, 8 bundled fonts + Ionicons; IDs in the live-results section and `evaluation/outputs/mobile-ota-dark-home.json`). All four manifest lookups returned HTTP 200 with matching update IDs. Open the installed preview app → Settings → App updates → Check for updates, or relaunch. **No new APK was built**, so the existing `0.4.0` binary keeps its previous native orb/result-sheet overlay and app icon until a future native build (the Kotlin overlay source is recoloured to the dark palette); the app screens themselves use the new dark UI. Desktop is untouched and remains deferred.
@@ -290,6 +292,17 @@ Executed after these changes:
   and the `expo-updates` plugin).
 - `cd apps/mobile && npx expo export --platform android` — exit 0: Hermes
   bundle (~19 MB) plus `Ionicons.ttf` (390 KB) with `expo-updates` included.
+
+### Live EAS cloud results — chat keyboard + photo-source fixes OTA (2026-12-30)
+
+Published from source commit `20c9ccd` (message “Fix keyboard covering chat input and add camera/library chooser”), branch `preview`, platform Android, via `scripts/publish-ota.mjs`:
+
+- runtime `0.1.0`: update `01a2c45f-a097-7a15-9db9-47b47a88ed52`, group `fb2ee67b-cd8a-4a2c-9a05-af5bd35db2b7`
+- runtime `0.2.0`: update `01a2c463-e9d7-710e-9400-a4991f732c26`, group `6ac7c0b1-8bf2-4ebb-83d6-607e505ca18d`
+- runtime `0.3.0`: update `01a2c468-5452-79c0-82e9-aca5dc5afe1d`, group `19abf478-bf0a-4a1b-94c2-51922b0d23a8`
+- runtime `0.4.0`: update `01a2c46c-9246-7227-9b27-17c958ec5373`, group `8dc38592-a646-42ee-aded-2d13db31be6f`
+
+Bundle `_expo/static/js/android/index-689efc8d7a5166a62a331cba6d800c0e.hbc` (1,160 modules, 19 MB; launch asset key `af182a062d399fc2b14cd15b47e427fd`) with 9 font assets (Bricolage Grotesque 500–800, Instrument Sans 400–700, Ionicons). Manifest checks: direct update URLs and the preview-channel endpoint returned **HTTP 200** for all four runtimes with matching `expo-update-id` headers, `branchName: preview`, 9 font assets and `LocalPilot Vision`. Record: `evaluation/outputs/mobile-ota-keyboard-fix.json`. Changes: Android 15+ edge-to-edge IME inset lifts the Chat composer above the keyboard (and the Devices form too); opening the keyboard scrolls Chat to the newest message; the Chat **+** button now opens an **Add a photo** sheet with **Take photo** (camera) and **Choose from library** (upload) instead of jumping straight to the library. Real-phone keyboard lift and camera/library launch remain for the user's phone test.
 
 ### Live EAS cloud results — mobile scan-flow + speed fixes OTA (2026-12-29)
 

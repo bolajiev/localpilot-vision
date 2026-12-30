@@ -1,0 +1,97 @@
+{
+  "publishedAt": "2026-12-30T00:49:39.398Z",
+  "branch": "preview",
+  "platform": "android",
+  "message": "Fix keyboard covering chat input and add camera/library chooser",
+  "projectId": "0a872acd-9d05-4718-96ed-36bc68568912",
+  "owner": "lintonsui",
+  "sourceBaseCommit": "20c9ccd",
+  "bundle": "_expo/static/js/android/index-689efc8d7a5166a62a331cba6d800c0e.hbc",
+  "launchAssetKey": "af182a062d399fc2b14cd15b47e427fd",
+  "assetCount": 9,
+  "assetsNote": "8 bundled Bricolage Grotesque / Instrument Sans fonts + Ionicons; installed binaries unchanged",
+  "changes": [
+    "Android edge-to-edge keyboard inset on Android 15+ lifts the Session composer (and Devices form) above the IME instead of leaving it behind the keyboard.",
+    "Keyboard open scrolls the chat thread to the newest message so the input and latest reply stay visible.",
+    "Chat + button now opens an Add a photo sheet with Take photo (camera) and Choose from library (upload), dismissing the keyboard first.",
+    "RN Web harness verified the Add a photo sheet opens with both choices and no console/page errors."
+  ],
+  "runtimes": [
+    {
+      "runtimeVersion": "0.1.0",
+      "updateGroupId": "fb2ee67b-cd8a-4a2c-9a05-af5bd35db2b7",
+      "androidUpdateId": "01a2c45f-a097-7a15-9db9-47b47a88ed52",
+      "manifestUrl": "https://u.expo.dev/update/01a2c45f-a097-7a15-9db9-47b47a88ed52",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-30T00:35:31.095Z"
+    },
+    {
+      "runtimeVersion": "0.2.0",
+      "updateGroupId": "6ac7c0b1-8bf2-4ebb-83d6-607e505ca18d",
+      "androidUpdateId": "01a2c463-e9d7-710e-9400-a4991f732c26",
+      "manifestUrl": "https://u.expo.dev/update/01a2c463-e9d7-710e-9400-a4991f732c26",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-30T00:40:11.991Z"
+    },
+    {
+      "runtimeVersion": "0.3.0",
+      "updateGroupId": "19abf478-bf0a-4a1b-94c2-51922b0d23a8",
+      "androidUpdateId": "01a2c468-5452-79c0-82e9-aca5dc5afe1d",
+      "manifestUrl": "https://u.expo.dev/update/01a2c468-5452-79c0-82e9-aca5dc5afe1d",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-30T00:45:01.394Z"
+    },
+    {
+      "runtimeVersion": "0.4.0",
+      "updateGroupId": "8dc38592-a646-42ee-aded-2d13db31be6f",
+      "androidUpdateId": "01a2c46c-9246-7227-9b27-17c958ec5373",
+      "manifestUrl": "https://u.expo.dev/update/01a2c46c-9246-7227-9b27-17c958ec5373",
+      "manifestHttp": 200,
+      "createdAt": "2026-12-30T00:49:39.398Z"
+    }
+  ],
+  "manifestChecks": {
+    "previewChannelEndpoint": "https://u.expo.dev/0a872acd-9d05-4718-96ed-36bc68568912",
+    "http": 200,
+    "allRuntimeHeadersMatched": true,
+    "branchName": "preview",
+    "assetsPerManifest": 9,
+    "fontAssetsPerManifest": 9,
+    "appName": "LocalPilot Vision",
+    "directManifests": [
+      {
+        "runtime": "0.1.0",
+        "http": 200,
+        "headerMatched": true,
+        "manifestRuntime": "0.1.0",
+        "branch": "preview"
+      },
+      {
+        "runtime": "0.2.0",
+        "http": 200,
+        "headerMatched": true,
+        "manifestRuntime": "0.2.0",
+        "branch": "preview"
+      },
+      {
+        "runtime": "0.3.0",
+        "http": 200,
+        "headerMatched": true,
+        "manifestRuntime": "0.3.0",
+        "branch": "preview"
+      },
+      {
+        "runtime": "0.4.0",
+        "http": 200,
+        "headerMatched": true,
+        "manifestRuntime": "0.4.0",
+        "branch": "preview"
+      }
+    ]
+  },
+  "limits": [
+    "JS-only OTA: existing APK natives unchanged (native orb/result-sheet overlay and icon remain for a future build).",
+    "No physical Android device in this environment: the edge-to-edge keyboard fix is verified by source/unit tests and RN Web sheet rendering, but real-phone keyboard lift and camera/library launches remain for the user phone test.",
+    "Desktop app is untouched and its release stays deferred."
+  ]
+}
